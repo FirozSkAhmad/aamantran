@@ -1,0 +1,91 @@
+# Aamantran
+
+Cinematic 3D invitation websites (weddings, engagements, first birthdays) for India.
+A customer picks a template, adds their details in the studio, pays for a plan, and
+gets a link (`name.yourdomain.in`) that guests open from WhatsApp, almost always on
+a phone. Plain HTML, CSS and ES modules (three.js, GSAP, Lenis from jsDelivr, with
+pinned versions) and a small Python dev server. No build step yet.
+
+## Read first
+
+1. `docs/ROADMAP.md`: where things stand, what's next (checklists), and the owner's
+   decisions and preferences. **Start here, and update it when you finish work.**
+2. `docs/ARCHITECTURE.md`: how it works now, and the agreed plan to scale to
+   hundreds of templates (one repo, `template.json` contract, frozen versions on a
+   CDN, an edge Worker for customer links, Postgres).
+3. `docs/HOSTING-AND-COSTS.md`: the free-tier stack (Cloudflare Pages, Workers and
+   R2, Neon, Razorpay) and when to start paying.
+
+## Run it
+
+```bash
+python serve.py 5180          # http://localhost:5180/ and /studio/
+python serve.py 5180 --lan    # phones on the same Wi-Fi can scan the QR codes
+```
+
+Published test invitations open at `http://<name>.localhost:5180/` or `/i/<name>/`.
+Drafts and sites are written to `data/` (git-ignored).
+
+## Map
+
+| Path | What |
+|---|---|
+| `index.html`, `site/landing.js`, `site/landing.css` | Landing page and its scroll choreography |
+| `site/scene.js` | The 3D phone: model, screens (films, chat, thank-you, soon), poses |
+| `site/base.css` | House palette, type, buttons and links (shared with the studio) |
+| `site/catalog.json` | Brand, plans and prices, occasions, templates with films and posters |
+| `site/qr.js` | Styled QR codes (landing and studio) |
+| `studio/`, `site/studio.js`, `site/studio.css` | The studio. Per-template forms are in `FORMS` (moving to `template.json`) |
+| `engagement-palace/`, `wedding-gatefold/` | The two templates. Each reads its data via `shared/invite-source.js` |
+| `serve.py` | Dev server: static files, `/api/drafts`, `/api/invitations`, `/api/names`, customer links |
+| `tools/capture.py` | Records each template as the landing's preview film and stills |
+| `tools/visual-check/` | Headless checks of the landing page (see its README) |
+
+## How the landing page moves (read before touching `landing.js` or `scene.js`)
+
+- **Poses:** the page sets a pose for the phone `{x, y, h, rx, ry, rz, turns, dark,
+  shadow, glue}` in screen terms. `frames` maps scroll positions to poses.
+  - `measure()` fits each pose to the words: `beside()` on wide screens (the phone is
+    centred in the room right of the text), `between()` on narrow ones (the phone
+    sits between text blocks). Never hard-code positions that ignore the layout.
+  - Segments marked `'linear'` move the phone **with the page**: `glue: 1` means the
+    scene follows exactly, with no smoothing. `'jump'` switches while the phone is out
+    of sight. The scene never sweeps the phone across the window to an off-screen
+    target; that caused the "rocket" jumps.
+- **Collection turns** are time-based (`turnTo()`, `TURN_TIME`), not scrubbed. Crossing
+  a hand-over point plays one full turn. Screens change only while the back faces
+  the viewer (`setScreen(name, quiet)`).
+- **Screens:** `scene.setScreen()` chooses what shows. A change in view dims and wakes
+  the screen. Films wait for `scene.playFilms(true)`, called when the opening lands.
+  Swapping between a picture and a film must rebuild the screen shader (`setMap()`),
+  or films come out washed.
+- **The finale:** `.closing` is sticky inside `.finale`. The footer rises over it. The
+  page settles on the closing, or on the fully raised footer (the settle ticker in
+  `landing.js`). On phones the settle is its own GSAP glide, cancelled by a touch.
+  The canvas opacity never goes below 0.001, because a fully transparent WebGL canvas
+  loses its surface and stalls when it comes back.
+- **QR codes** (`site/qr.js`) keep a 2-module quiet margin inside the SVG, and draw
+  the alignment squares whole. Both are needed for large codes to scan.
+
+## Before pushing a change to the landing page
+
+Run the checks in `tools/visual-check/` with the dev server up (`npm install` there
+once):
+
+- `node film.mjs` and `node film.mjs --w 1440 --h 900`, then review every frame of
+  `out/*/sheet.png`;
+- `node fling.mjs --from 1 --to 0 --step 70` (and `--from 0 --to 1`), which must
+  report 0 jumps;
+- `node behave.mjs`, `node qr.mjs` and `node media.mjs`.
+
+## Conventions
+
+- Comments explain *why*, in plain English, the way the existing files do. Keep that
+  voice.
+- Copy is short, warm and literal. Indian English, ₹ prices, India time (`+05:30`).
+- New libraries come from jsDelivr with exact versions in the import map
+  (`index.html`).
+- Films are H.264, BT.709, limited range (`media.mjs` explains the ffmpeg command).
+  Never re-grade them.
+- Work on a branch, and push only when asked or when a piece of work is complete.
+  Commit messages say what changed and why.

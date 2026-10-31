@@ -1,0 +1,54 @@
+# Visual checks
+
+Headless checks of the real landing page. They are how every change to the 3D phone,
+the scroll choreography and the films has been verified. Run them before pushing any
+change to `site/`.
+
+## Setup (once)
+
+```bash
+cd tools/visual-check
+npm install
+```
+
+You also need:
+- Playwright with Chromium. A cloud sandbox usually has a global install, and the
+  checks find it. Elsewhere, run `npm i -D playwright && npx playwright install chromium`.
+- `python3` with Pillow, for contact sheets.
+- `ffprobe`, for `media.mjs`.
+
+The dev server must be running: `python serve.py 5180` from the repo root. Set `BASE`
+to point the checks somewhere else.
+
+Every CDN library (three, gsap, lenis, qrcode-generator) and both web fonts are served
+from this folder's `node_modules`. The checks therefore behave the same with or
+without internet access.
+
+## The checks
+
+| Command | What it proves |
+|---|---|
+| `node film.mjs` | A frame every 0.4 screens down the whole page at phone size, plus `out/phone/sheet.png`. Review every frame: the phone must never overlap words. |
+| `node film.mjs --w 1440 --h 900` | The same at desktop size (`out/desktop/`). |
+| `node film.mjs --w 1291 --h 588 --name short` | A short laptop window (the owner's own screen). |
+| `node film.mjs --at 0,2700,15000` | Only those scroll positions. |
+| `node film.mjs --intro` | The opening animation, frame by frame. |
+| `node fling.mjs --from 1 --to 0 --step 70` | Fast scroll up the whole page. Must report `jumps: 0`. Also run `--from 0 --to 1`. |
+| `node behave.mjs` | The film starts only after the phone lands, and the page settles on the closing scene and then the footer. `--turn` also films one collection turn into `out/turn/`. |
+| `node qr.mjs` | The styled QR codes still decode, at small and large sizes. |
+| `node media.mjs` | Every film is standard BT.709 web video, and its first frame matches its poster. |
+
+## Things learned the hard way
+
+- **A software renderer is slow.** It draws a few frames a second, so time-based
+  animations look further along than they are. A time-based fling (`--speed`) takes
+  huge steps per frame and reports false jumps. Use `--step`, and film turns with
+  `behave.mjs --turn`, which slows the page clock.
+- **Wait long enough** (`--wait`, default 2.3 s) for the phone to settle into each pose.
+- **Reduced motion holds the films still.** Never test colour with `reducedMotion: true`.
+- **A software renderer can freeze for seconds on one frame.** `behave.mjs` waits
+  for 4 s of stillness before reading where the page settled. A real freeze on the
+  page (for example a canvas losing its surface) shows up as a large frame gap. To
+  find one, trace `requestAnimationFrame` gaps.
+- **The screen dims and wakes** when it changes design in view. A black screen in a
+  frame is usually that moment caught mid-change, not a bug.

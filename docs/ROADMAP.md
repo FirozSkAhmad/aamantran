@@ -1,0 +1,137 @@
+# Roadmap and decisions
+
+The living record of where Aamantran stands. **Update it at the end of every piece of
+work**: tick what's done, add what was learned, and note any decision the owner made.
+
+---
+
+## Where things stand (31 October 2026)
+
+- **Branch `landing-redesign`** holds all the landing-page work below. It is not yet
+  merged into `main`. Merge it (or open a PR) before starting step 1, so `main` is
+  the single source of truth.
+- Branch `phone-titanium-back` is an abandoned experiment (blue titanium phone). It is
+  superseded by `landing-redesign` and safe to delete.
+- Two templates are live in the collection: **Palace Courtyard** (`engagement-palace`,
+  engagement) and **Pearl Gate** (`wedding-gatefold`, wedding, four themes). **Balloon
+  Garden** (first birthday) is listed as "in preparation", with no template yet.
+- `site/catalog.json` still uses placeholders: `yourdomain.in`, `hello@yourdomain.in`.
+
+### Done on `landing-redesign`
+
+- [x] The 3D phone is black glass with a brushed-gold frame, with a Pro-style camera
+  plateau (three lenses, flash, depth sensor) and gold lens rings.
+- [x] Scroll choreography: the phone's position is fitted to the words around it at
+  every screen size, so the phone and the text never overlap (`beside()` / `between()`
+  in `site/landing.js`).
+- [x] The opening: the phone rises turning from its back to the screen. The film
+  holds on its first frame (poster) and plays only after the phone lands.
+- [x] Collection: each design hand-over plays one complete, timed turn (1.9 s). The
+  phone slows as its back shows, then always lands on the next design's screen. A
+  fast scroll drops extra turns rather than spinning.
+- [x] Details: three screens (chat message, the film, the thank-you note), all facing
+  the reader.
+- [x] Fast scrolling up or down never makes the phone jump. Glued segments follow
+  the page exactly, and it never sweeps across the window to an off-screen spot.
+- [x] The closing scene holds still and the page settles on it. The next scroll
+  brings up the footer sheet, and scrolling up settles back on the closing.
+- [x] Footer rebuilt: centred, built for thumbs first, no glow.
+- [x] Steps light up in turn, the link types into a browser address bar, the
+  pick plan is marked, and there is a frosted nav bar.
+- [x] QR codes: round dots in a gold viewfinder. The quiet margin is part of the code
+  (2 modules, so it scales), and alignment squares are drawn whole. Without both,
+  large codes failed to decode. `qr.mjs` checks 4 link lengths × 5 sizes (90–300 px).
+- [x] The settle uses its own glide on phones (the browser's smooth scroll varies
+  in length), and a finger on the screen cancels it. The 3D canvas never fades to
+  fully transparent under the footer: a transparent canvas lost its drawing
+  surface, and getting it back froze frames when the phone faded in again.
+- [x] Films show their true colours: the screen shader is rebuilt when switching
+  between picture and film, and both films are converted to BT.709 (grade untouched).
+- [x] `tools/visual-check/`: filmstrips, jump detection, behaviour checks, QR and
+  media checks.
+- [x] Architecture plan (`docs/ARCHITECTURE.md`) and hosting/costs plan
+  (`docs/HOSTING-AND-COSTS.md`).
+
+---
+
+## Next
+
+### Step 1: template contract and frozen versions (on the current dev server)
+
+Goal: adding a template touches only its own folder, and a published invitation can
+never change under a customer.
+
+- [ ] Move `engagement-palace/` and `wedding-gatefold/` to `templates/<id>/`. Keep
+      the public URL `/<id>/` working: `serve.py` maps it to `templates/<id>/`.
+      Update the paths in `tools/capture.py`.
+- [ ] Add `templates/<id>/template.json` (format in ARCHITECTURE.md §2.2). Move each
+      template's entry out of `site/catalog.json` and its form out of `FORMS` in
+      `site/studio.js` into it.
+- [ ] Add `tools/build-catalog.py`. It generates `site/catalog.json` (brand, plans and
+      occasions from `site/site.json`, templates from every `template.json`). Run it
+      from `serve.py` on start, or as a step before deploy.
+- [ ] Studio: read the form from the template's `fields` instead of `FORMS`. The
+      field kinds stay the same: `when`, `theme`, `events`, `toggle`, `textarea`,
+      `date`, and plain text.
+- [ ] Versions: each `template.json` has a `version`. Publishing stores it in the
+      site record. `tools/release-template.py <id>` copies the template to
+      `releases/<id>/<version>/`, and `serve_site` serves from that frozen copy.
+      Shared code (`shared/`) is copied into each release.
+- [ ] Move `shared/invite-source.js` towards `packages/invite-sdk/`: countdown, maps
+      and calendar links, and the device tier, so templates stop duplicating them.
+- [ ] Check the studio, a draft and a published link still work for both templates,
+      and run `tools/visual-check` (`behave`, `fling`, `qr`, `media`).
+
+### Step 2: before launch
+
+- [ ] Choose the brand domain, then replace `yourdomain.in` / `hello@yourdomain.in`
+      in the catalogue (owner).
+- [ ] Cloudflare Pages for `apps/web`, and R2 for media and template releases.
+- [ ] Neon Postgres: tables in ARCHITECTURE.md §2.6. Move drafts and sites out of
+      `data/`.
+- [ ] Cloudflare Worker for `*.domain`: read the site JSON from R2/KV, serve the
+      frozen release with the details inlined, the WhatsApp tags and the expiry note.
+- [ ] Razorpay checkout. The site goes live only after payment succeeds (payment is
+      `pending` today).
+- [ ] Customer photos upload to R2, with size and type limits.
+- [ ] Legal pages: terms, privacy and refunds.
+- [ ] Move Workers to the $5/month plan on launch day (HOSTING-AND-COSTS.md decision 3).
+
+### Step 3: around 20 or more templates
+
+- [ ] GitHub Actions: build only changed templates and run the budget, phone-size
+      screenshot, Indic-script and media checks.
+- [ ] A small admin page for the catalogue (featured, ready, order).
+- [ ] A collection page with filters (occasion, style) and pagination. The landing
+      page keeps 3–5 featured designs.
+- [ ] Balloon Garden (first birthday) template.
+
+---
+
+## Owner decisions and preferences
+
+These came up in review. Keep them unless the owner says otherwise.
+
+- **Mobile comes first.** Most guests open links on phones, and most customers will
+  too. Every change is checked at phone size, then desktop, then a short laptop
+  window (1291×588 is the owner's own).
+- **Aesthetic, minimal and stylish.** Visitors should feel "wow" in the first second,
+  without clutter.
+- **The phone is black and gold**, Pro-style (camera plateau, three lenses). Its back
+  was built to be seen, so keep showing it.
+- **No coin-like spinning.** Turns are slow and complete, and always end on a
+  screen, never resting on the back.
+- **The film starts only after the phone has landed** in the hero.
+- **The phone must never cover words**, at any size or scroll direction. Check
+  scrolling up as carefully as down.
+- **Screens face the reader.** No poses that tilt the screen away.
+- **The closing scene is a place to land.** The footer comes up only on the next
+  scroll.
+- **The films' colours are sacred.** Never re-grade them. Convert only the encoding,
+  and check with `media.mjs`.
+- **Hero balance:** the phone sits centred in the space right of the words, with no
+  empty right side.
+- **Keep it free while building**, and pay only for what protects customers once live.
+- **Work happens in the GitHub repo** (`FirozSkAhmad/aamantran`). The owner runs it
+  locally from `D:\Dev\Projects\aamantran` on Windows, using `git pull` then
+  `python serve.py 5180`.

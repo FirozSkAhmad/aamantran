@@ -1,3 +1,7 @@
 # Customer drafts and published invitations the dev server writes; never commit them.
 data/
 __pycache__/
+
+# visual checks: installed packages and output frames
+tools/visual-check/node_modules/
+tools/visual-check/out/
