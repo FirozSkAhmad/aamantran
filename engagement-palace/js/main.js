@@ -212,7 +212,7 @@ async function boot() {
 
   const tier = deviceTier();
   const viewH = () => $('#probe').offsetHeight || innerHeight;
-  const stage = await createStage($('#gl'), { tier, reducedMotion, size: { w: innerWidth, h: viewH() } });
+  const stage = await createStage($('#gl'), { tier, reducedMotion, size: { w: innerWidth, h: viewH() }, front: $('#fx') });
   const S = stage.state;
 
   // The words sit on the ivory that fills the arch: between its pillars, from inside
@@ -225,7 +225,8 @@ async function boot() {
     const s = document.documentElement.style;
     // (on wide screens the arch's head is broad enough for the words to start higher)
     const top = (o.apex + (o.spring - o.apex) * (w > h ? 0.2 : 0.38)) * h;
-    const bottom = h * 0.865;
+    // ends a clear gap above the buttons, wherever they sit on this screen
+    const bottom = Math.min(h * 0.865, $('#actions').offsetTop - 14);
     const bw = Math.min((o.right - o.left) * w * 0.88, 600);
     const bh = bottom - top;
     s.setProperty('--bx', `${(w - bw) / 2}px`);

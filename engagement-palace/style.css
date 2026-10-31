@@ -18,7 +18,8 @@ body.ready { overflow: auto; }
 
 /* The 3D stage stays put while the page scrolls underneath it. Large-viewport
    height keeps it steady while a phone's address bar slides. */
-#gl, #overlay { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; }
+#gl, #overlay, #fx { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; }
+#fx { display: block; z-index: 2; pointer-events: none; }
 #gl { display: block; z-index: 0; }
 #probe { position: fixed; left: 0; top: 0; width: 0; height: 100vh; height: 100lvh; pointer-events: none; visibility: hidden; }
 #track { display: block; height: 620vh; height: 620lvh; }
@@ -51,7 +52,7 @@ body.ready { overflow: auto; }
 .t-names .nm {
   --fit: 1;
   display: block; max-width: 100%; padding: 0 .12em .06em; white-space: nowrap;
-  font: 400 calc(var(--u) * 12.6 * var(--fit))/1.14 "Great Vibes", var(--indic), "Cormorant Garamond", Georgia, serif;
+  font: 400 calc(var(--u) * 12.6 * var(--fit))/1.18 "Great Vibes", var(--indic), "Cormorant Garamond", Georgia, serif;
   /* deep antique gold with one narrow band of light, like foil catching a lamp; the
      first layer is the sheen that crosses the names once they're written */
   background-image: linear-gradient(105deg, transparent 42%, rgba(255, 244, 210, .95) 50%, transparent 58%), linear-gradient(176deg, #9c7022 0%, #d9b257 20%, #a87a24 38%, #7a5614 66%, #94691f 100%);
@@ -68,7 +69,12 @@ body.ready { overflow: auto; }
 .shine .t-names .nm { animation: sheen 7s ease-in-out 1s infinite; }
 .shine .t-names .nm + .amp + .nm { animation-delay: 1.35s; }
 @keyframes sheen { 0% { background-position: 130% 0, 0 0; } 24%, 100% { background-position: -30% 0, 0 0; } }
-.t-names .amp { display: block; margin: calc(var(--u) * -1.6) 0 calc(var(--u) * -2.2); font: italic 500 calc(var(--u) * 6.5)/1 "Cormorant Garamond", Georgia, serif; color: var(--gold); }
+.t-names .amp {
+  display: flex; align-items: center; gap: calc(var(--u) * 1.8); margin: calc(var(--u) * .7) 0 calc(var(--u) * 1.4);
+  font: italic 500 calc(var(--u) * 5.6)/1 "Cormorant Garamond", Georgia, serif; color: var(--gold);
+}
+.t-names .amp::before, .t-names .amp::after { content: ""; width: calc(var(--u) * 6); height: 1px; background: linear-gradient(90deg, rgba(176, 129, 42, 0), var(--gold)); }
+.t-names .amp::after { transform: scaleX(-1); }
 
 .t-head { font-size: calc(var(--u) * 4.1); font-style: italic; font-weight: 600; color: var(--emerald); line-height: 1.2; }
 .t-orn { width: calc(var(--u) * 40); height: auto; margin: calc(var(--u) * -.8) 0; }
@@ -86,19 +92,15 @@ body.ready { overflow: auto; }
 .t-closing { max-width: 22em; font-size: calc(var(--u) * 3); font-style: italic; font-weight: 500; line-height: 1.3; color: var(--emerald-2); }
 .t-intro:empty, .t-head:empty, .t-closing:empty, .t-venue .vc:empty { display: none; }
 
-/* a gold seal holds the countdown, the last thing on the card */
-.t-seal {
-  width: max(52px, calc(var(--u) * 14.5)); aspect-ratio: 1; margin-top: calc(var(--u) * .6);
-  border-radius: 50%; display: grid; place-items: center;
-  background: radial-gradient(circle at 35% 30%, #f6dd98, #c99a3d 45%, #8e6619 80%, #b0812a);
-  box-shadow: 0 calc(var(--u) * 1.2) calc(var(--u) * 3) rgba(70, 45, 10, .35), inset 0 0 0 calc(var(--u) * .5) rgba(255, 240, 200, .55);
-}
+/* a red wax seal, pressed into the card, holds the countdown */
+.t-seal { position: relative; width: max(54px, calc(var(--u) * 15)); aspect-ratio: 1; margin-top: calc(var(--u) * .6); }
+.wax { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 calc(var(--u) * .8) calc(var(--u) * 1.4) rgba(90, 10, 25, .35)); }
 .seal-in {
-  width: 80%; aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  border: 1px solid rgba(255, 244, 214, .75); color: #fffaf0; text-shadow: 0 1px 1px rgba(80, 55, 10, .45);
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #f6dfa5; text-shadow: 0 1px 0 rgba(70, 5, 18, .7), 0 -1px 0 rgba(255, 220, 225, .15);
 }
-.seal-in b { font-size: max(16px, calc(var(--u) * 5.4)); font-weight: 700; line-height: .95; font-variant-numeric: lining-nums tabular-nums; }
-#days-label { font-size: max(8.5px, calc(var(--u) * 2.2)); font-style: italic; font-weight: 600; line-height: 1.1; max-width: 90%; }
+.seal-in b { font-size: max(16px, calc(var(--u) * 5.2)); font-weight: 700; line-height: .95; font-variant-numeric: lining-nums tabular-nums; }
+#days-label { font-size: max(8.5px, calc(var(--u) * 2.1)); font-style: italic; font-weight: 600; line-height: 1.1; max-width: 72%; }
 
 #actions { position: absolute; left: 0; right: 0; bottom: 6.2%; display: flex; justify-content: center; gap: 10px; padding: 0 16px; }
 .pill {

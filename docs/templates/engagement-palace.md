@@ -245,6 +245,31 @@ Owner feedback on the filled arch: better. Requests and what was done:
   - The studio's map field reaches the preview's Directions link.
   - The smallest phones (≤ 370 px) get slimmer buttons, so both fit side by side.
 
+## Third review (31 Oct 2026)
+
+- **"Rose petals should be in front."** The words are an HTML layer above the 3D scene,
+  so every petal fell behind them. A second, see-through WebGL canvas (`#fx`, above
+  the words, `pointer-events: none`) now draws only the nearest petals (20, falling
+  0.6–1.6 units from the camera), with the same camera and light. Far petals pass
+  behind the card and near ones across it, which gives real depth. Older phones
+  (low tier) and reduced motion skip this layer.
+- **"The & collides with the K of Kabir."** Great Vibes' capital swashes rise into the
+  line above. The ampersand now has its own breathing room between the names, set
+  between two fine gold rules. `template-fit.mjs` measures the clear space between
+  the gold ink of each name and the ampersand. Each is photographed alone on a plain
+  background, because colour-based detection mistook the carved wood and the
+  translucent ivory for gold. It also covers the deepest descenders and tallest
+  swashes ("Pooja & Kabir", "Jahnavi & Lakshmi").
+- **"42 days to go looks like a gold coin."** It is now a deep-red **wax seal** with an
+  irregular pressed edge, an embossed inner ring and gold lettering. That's a
+  classic mark of luxury stationery, and its red picks up the roses and petals.
+- The card's bottom is now measured from the buttons' actual position (a 14 px gap),
+  not a share of the screen. The extra room for the ampersand had brought the words
+  within 3 px of the buttons on a 1291×588 laptop.
+- **Tests:** every fit check passes at 320×568 to 1920×1080, with names clear of the
+  ampersand in all cases. The button checks pass with the petal layer above the
+  buttons.
+
 ## Progress (31 Oct 2026)
 
 - [x] **Step 1, layout and hierarchy** (later revised, see above). The vellum card has an arched top and a gold

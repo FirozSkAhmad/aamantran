@@ -63,6 +63,11 @@ work**: tick what's done, add what was learned, and note any decision the owner 
   - Directions via Google Maps, with a studio field for a Maps link or address;
   - Save the date via Google Calendar (Apple or Google on iPhone);
   - tests: 53/53 fit checks and 20/20 button checks.
+- [x] Palace Courtyard, third review:
+  - near petals fall in front of the words, on a second see-through layer;
+  - the "&" gets its own space between gold rules, with the gap to each name
+    measured;
+  - the countdown is a red wax seal.
 
 ---
 

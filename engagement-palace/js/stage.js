@@ -216,8 +216,13 @@ function flowerLayout(aspect, seed = 7) {
   return items;
 }
 
+// Rose petals tumbling down. `near` and `far` set how far in front of the camera they
+// fall; `scale` their size.
 class Petals {
-  constructor(count) {
+  constructor(count, { near = 1.3, far = 4.2, scale = 1 } = {}) {
+    this.near = near;
+    this.far = far;
+    this.scale = scale;
     const s = new THREE.Shape();
     s.moveTo(0, -0.5);
     s.bezierCurveTo(0.45, -0.32, 0.52, 0.28, 0.1, 0.5);
@@ -242,7 +247,7 @@ class Petals {
   }
 
   spawn(p, camZ, aspect, top) {
-    p.pos.z = camZ - (1.3 + Math.random() * 4.2); // never right against the lens
+    p.pos.z = camZ - (this.near + Math.random() * this.far); // never right against the lens
     const hh = (camZ - p.pos.z) * TAN;
     p.pos.x = (Math.random() * 2 - 1) * hh * aspect * 1.1;
     p.pos.y = EYE + hh * (top ? 1.05 + Math.random() * 0.3 : Math.random() * 2 - 1);
@@ -250,7 +255,7 @@ class Petals {
     p.phase = Math.random() * 6.28;
     p.rot.set(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3);
     p.spin.set((Math.random() - 0.5) * 2.6, (Math.random() - 0.5) * 2.6, (Math.random() - 0.5) * 1.4);
-    p.size = 0.026 + Math.random() ** 2 * 0.05; // mostly small, a few large
+    p.size = (0.026 + Math.random() ** 2 * 0.05) * this.scale; // mostly small, a few large
     p.live = true;
   }
 
@@ -287,7 +292,7 @@ class Petals {
   }
 }
 
-export async function createStage(canvas, { tier, reducedMotion, size }) {
+export async function createStage(canvas, { tier, reducedMotion, size, front: frontCanvas }) {
   const low = tier === 'low';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
   let dpr = Math.min(window.devicePixelRatio || 1, low ? 1.5 : 2);
@@ -336,6 +341,22 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
   const petals = new Petals(low ? 80 : 160);
   scene.add(skyMesh, floorMesh, water, rim, glow, petals.mesh);
   petals.mesh.renderOrder = 4; // petals drift in front of the ivory, not behind it
+
+  // The petals nearest the guest fall in front of the words: a second, see-through layer
+  // above the card draws only them, with the same camera and light, so far petals pass
+  // behind the card and near ones across it.
+  let fx = null;
+  // (older phones keep to one 3D layer: their petals all fall behind the card)
+  if (frontCanvas && !reducedMotion && !low) {
+    const r = new THREE.WebGLRenderer({ canvas: frontCanvas, alpha: true, antialias: !low });
+    r.setPixelRatio(dpr);
+    r.setClearColor(0x000000, 0);
+    const s = new THREE.Scene();
+    s.add(new THREE.HemisphereLight(0xffffff, 0xd9b38c, 1.7), sun.clone());
+    const near = new Petals(20, { near: 0.6, far: 1.0, scale: 0.8 });
+    s.add(near.mesh);
+    fx = { r, s, near, drawn: false };
+  }
 
   // size-dependent pieces, rebuilt when the screen shape changes a lot
   const world = new THREE.Group();
@@ -446,6 +467,7 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
 
   function resize(w, h) {
     renderer.setSize(w, h, false);
+    fx?.r.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -454,6 +476,7 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
   resize(size.w, size.h);
   camera.position.set(0, EYE, Z0 + state.lift);
   await renderer.compileAsync(scene, camera);
+  if (fx) await fx.r.compileAsync(fx.s, camera);
 
   // The arch's opening at the end, as screen fractions: its sides, the apex and the
   // spring line of its pointed head, measured at the arch's front face.
@@ -492,6 +515,13 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
     petals.active = reducedMotion ? 0 : Math.round(8 + state.shower * (petals.items.length - 16));
     petals.update(dt, t, camZ, built.aspect);
     renderer.render(scene, camera);
+    if (fx) {
+      fx.near.active = Math.round(state.shower * fx.near.items.length);
+      fx.near.update(dt, t, camZ, built.aspect);
+      const live = fx.near.items.some((p) => p.live);
+      if (live || fx.drawn) fx.r.render(fx.s, camera); // once more after the last, to clear
+      fx.drawn = live;
+    }
 
     // Drop the pixel ratio a step if this device can't keep up: two slow stretches
     // in a row, ignoring stretches with a one-off hitch (tab switch, garbage collection).
@@ -505,6 +535,8 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
           dpr = Math.max(1, dpr - 0.25);
           renderer.setPixelRatio(dpr);
           renderer.setSize(built.w, built.h, false);
+          fx?.r.setPixelRatio(dpr);
+          fx?.r.setSize(built.w, built.h, false);
           perf.slow = 0;
         }
         perf.acc = 0;

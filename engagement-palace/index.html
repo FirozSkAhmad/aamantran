@@ -63,7 +63,21 @@
         </div>
         <p class="t t-venue"><span class="vn"></span><span class="vc"></span></p>
         <p class="t t-closing"></p>
-        <div class="t t-seal"><div class="seal-in"><b id="days">0</b><span id="days-label"></span></div></div>
+        <!-- a red wax seal, pressed, holding the countdown -->
+        <div class="t t-seal">
+          <svg class="wax" viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <radialGradient id="waxFill" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#cf4a5c"/><stop offset=".45" stop-color="#a3243a"/><stop offset="1" stop-color="#6b0e1f"/></radialGradient>
+              <radialGradient id="waxWell" cx=".6" cy=".66" r=".7"><stop offset="0" stop-color="#8d1a2e"/><stop offset="1" stop-color="#a82a3f"/></radialGradient>
+            </defs>
+            <path d="M95.6 47.1Q96.9 50.0 96.7 53.1Q96.4 56.1 94.7 58.8Q92.9 61.5 92.0 64.2Q91.0 67.0 90.3 69.9Q89.7 72.9 87.5 75.0Q85.3 77.1 82.6 78.5Q79.8 79.8 77.8 81.7Q75.7 83.5 73.6 85.4Q71.5 87.3 69.3 89.2Q67.0 91.0 64.6 93.2Q62.2 95.4 59.2 96.5Q56.3 97.6 53.1 96.4Q50.0 95.2 47.2 94.0Q44.4 92.8 41.5 92.7Q38.6 92.6 35.8 91.8Q33.0 90.9 30.8 89.1Q28.5 87.2 26.2 85.6Q23.9 84.1 21.5 82.5Q19.1 80.9 17.1 78.9Q15.0 76.9 12.4 75.0Q9.9 73.2 7.6 70.8Q5.3 68.5 5.3 65.2Q5.3 62.0 6.5 58.8Q7.6 55.6 7.5 52.8Q7.5 50.0 7.1 47.2Q6.8 44.3 7.5 41.5Q8.1 38.8 8.8 36.0Q9.5 33.2 10.3 30.4Q11.2 27.6 13.0 25.3Q14.7 22.9 16.4 20.5Q18.0 18.0 19.5 15.1Q21.0 12.2 23.7 10.7Q26.5 9.3 30.0 9.7Q33.5 10.1 36.3 9.9Q39.2 9.8 41.8 8.8Q44.4 7.7 47.2 7.2Q50.0 6.6 52.9 6.3Q55.8 5.9 58.9 5.7Q61.9 5.5 64.7 6.8Q67.4 8.0 69.8 9.7Q72.2 11.5 75.2 12.4Q78.1 13.4 80.6 15.1Q83.1 16.9 84.0 20.0Q84.9 23.2 85.5 26.2Q86.0 29.2 87.4 31.6Q88.9 33.9 90.3 36.4Q91.6 38.8 92.9 41.5Q94.3 44.2 95.6 47.1Z" fill="url(#waxFill)"/>
+            <circle cx="50" cy="50" r="33" fill="url(#waxWell)"/>
+            <circle cx="50" cy="50" r="33" fill="none" stroke="#5c0a19" stroke-opacity=".55" stroke-width="1.6"/>
+            <circle cx="50" cy="50" r="34.6" fill="none" stroke="#ffd0d6" stroke-opacity=".28" stroke-width="1"/>
+            <circle cx="50" cy="50" r="29.5" fill="none" stroke="#e9c46a" stroke-opacity=".55" stroke-width=".6" stroke-dasharray="1.2 2.2"/>
+          </svg>
+          <div class="seal-in"><b id="days">0</b><span id="days-label"></span></div>
+        </div>
       </div>
     </section>
     <div id="actions" class="t">
@@ -83,6 +97,8 @@
     <a id="brand" class="t" href="#" target="_blank" rel="noopener"></a>
     <div id="hint"><div class="hint-in"><span></span><i class="mouse"><b></b></i></div></div>
   </div>
+  <!-- the nearest petals, falling in front of the words -->
+  <canvas id="fx" aria-hidden="true"></canvas>
   <main id="track" aria-hidden="true"></main>
   <div id="loader">
     <svg class="loader-rings" viewBox="0 0 64 40" aria-hidden="true"><circle cx="25" cy="25" r="12"/><circle cx="39" cy="25" r="12"/></svg>
