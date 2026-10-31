@@ -416,15 +416,21 @@ function cameraBack() {
   return back;
 }
 
-export async function createScene(canvas, { films, stills: stillUrls, domain = 'yourdomain.in', reducedMotion, low }) {
+// films: the invitation films; posters: each film's first frame, shown until the film
+// plays; stills: a card image of each design, used in the chat preview.
+export async function createScene(canvas, { films, posters: posterUrls = {}, stills: stillUrls, domain = 'yourdomain.in', reducedMotion, low }) {
   const loader = new THREE.TextureLoader();
-  const stills = {};
-  await Promise.all(
-    Object.entries(stillUrls).map(async ([k, url]) => {
-      stills[k] = await loader.loadAsync(url);
-      stills[k].colorSpace = THREE.SRGBColorSpace;
-    }),
-  );
+  const load = async (urls) => {
+    const out = {};
+    await Promise.all(
+      Object.entries(urls).map(async ([k, url]) => {
+        out[k] = await loader.loadAsync(url);
+        out[k].colorSpace = THREE.SRGBColorSpace;
+      }),
+    );
+    return out;
+  };
+  const [stills, posters] = await Promise.all([load(stillUrls), load(posterUrls)]);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   let dpr = Math.min(window.devicePixelRatio || 1, low ? 1.5 : 2);
@@ -505,17 +511,23 @@ export async function createScene(canvas, { films, stills: stillUrls, domain = '
     if (!s.video) continue;
     s.ready = false;
     s.video.addEventListener('playing', () => (s.ready = true));
-    s.still = stills[k];
+    s.still = posters[k] || stills[k];
   }
   let showing = '';
   let wanted = 'engagement';
+  let quiet = false; // change only while the back is to us, never by dimming in view
+  let filmsOn = false; // films hold on their first frame until the page says play
   let bright = 1; // the screen dims to black and wakes again when it changes in view
+  function playShowing() {
+    for (const [k, s] of Object.entries(screens)) if (s.video && (k !== showing || !filmsOn)) s.video.pause();
+    const s = screens[showing];
+    if (s?.video && filmsOn && !reducedMotion) s.video.play().catch(() => {});
+  }
   function showScreen(name) {
     if (name === showing) return;
     showing = name;
-    for (const [k, s] of Object.entries(screens)) if (s.video && k !== name) s.video.pause();
+    playShowing();
     const s = screens[name];
-    if (s.video && !reducedMotion) s.video.play().catch(() => {});
     screenMat.map = s.video ? (s.ready ? s.texture : s.still) : s.texture;
   }
   for (const s of Object.values(screens)) {
@@ -558,6 +570,7 @@ export async function createScene(canvas, { films, stills: stillUrls, domain = '
     const across = offFrame(target) && Math.sign(target.y) !== Math.sign(now.y) && Math.abs(target.y - now.y) > 1.5;
     if ((offFrame(now) && offFrame(target)) || across) Object.assign(now, target);
     else for (const p in target) now[p] += (target[p] - now[p]) * k;
+    now.turns = target.turns; // turns arrive already eased from the page
     const kl = 1 - Math.exp(-dt * 2.5);
     looking.x += (look.x - looking.x) * kl;
     looking.y += (look.y - looking.y) * kl;
@@ -578,6 +591,7 @@ export async function createScene(canvas, { films, stills: stillUrls, domain = '
     const facing = Math.cos(turn.rotation.y) * Math.cos(phone.rotation.x) > 0.15;
     if (wanted !== showing) {
       if (!facing || reducedMotion || !showing) showScreen(wanted);
+      else if (quiet) bright = Math.min(1, bright + dt * 3.2); // a turn is coming: wait for the back
       else if ((bright -= dt * 5) <= 0) {
         bright = 0;
         showScreen(wanted);
@@ -621,7 +635,7 @@ export async function createScene(canvas, { films, stills: stillUrls, domain = '
 
   // Upload every texture and compile every shader before the first visible frame.
   layout(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
-  for (const t of [mask, sheenTex, shadowMat.map, screens.soon.texture, screens.chat.texture, screens.thanks.texture, stills.engagement, stills.wedding]) renderer.initTexture(t);
+  for (const t of [mask, sheenTex, shadowMat.map, screens.soon.texture, screens.chat.texture, screens.thanks.texture, ...Object.values(stills), ...Object.values(posters)]) renderer.initTexture(t);
   await renderer.compileAsync(scene, camera);
 
   let running = false;
@@ -630,8 +644,16 @@ export async function createScene(canvas, { films, stills: stillUrls, domain = '
     setPose(p) {
       Object.assign(target, p);
     },
-    setScreen(name) {
-      if (screens[name]) wanted = name;
+    // quiet: wait for the phone to turn its back before changing, rather than dimming
+    setScreen(name, isQuiet = false) {
+      if (!screens[name]) return;
+      wanted = name;
+      quiet = isQuiet;
+    },
+    // let the films play (after the opening), or hold them
+    playFilms(on) {
+      filmsOn = on;
+      playShowing();
     },
     // the pointer, -1…1 across the window
     look(x, y) {

@@ -110,30 +110,29 @@ function renderPlans(cat) {
 // height. These hold the angles; where the phone stands is fitted to the words around
 // it when the page is measured, so the two never overlap.
 const PI = Math.PI;
-// turns count whole turns made so far: after the collection's two the phone keeps that
-// count, so it never unwinds
 const ANGLES = {
   hero: { rx: 0.04, ry: -0.38, rz: 0.03, turns: 0, dark: 0 },
   statement: { rx: 0.06, ry: -0.7, rz: 0.02, turns: 0, dark: 0 },
   collection: { rx: 0, ry: -0.14, rz: 0, turns: 0, dark: 0 },
-  // between two designs the phone turns over in a slow half-turn and rests on its
-  // back, at an angle where the gold frame and the camera catch the light, then
-  // turns on round to show the next design
-  collectionBack: { rx: 0.1, ry: -0.55, rz: 0.04, dark: 0 },
-  detailsA: { rx: 0.05, ry: -0.46, rz: 0.025, turns: 2, dark: 0 },
-  detailsB: { rx: 0.02, ry: -0.14, rz: 0, turns: 2, dark: 0 },
-  detailsC: { rx: 0.04, ry: 0.24, rz: -0.015, turns: 2, dark: 0 },
-  closing: { rx: 0.02, ry: -0.3, rz: 0.03, turns: 2, dark: 1 },
+  // the three details: the screen always faces the reader, turned a little towards the words
+  detailsA: { rx: 0.05, ry: -0.34, rz: 0.02, turns: 0, dark: 0 },
+  detailsB: { rx: 0.03, ry: -0.2, rz: 0.01, turns: 0, dark: 0 },
+  detailsC: { rx: 0.05, ry: -0.3, rz: 0.02, turns: 0, dark: 0 },
+  closing: { rx: 0.02, ry: -0.3, rz: 0.03, turns: 0, dark: 1 },
 };
 // on a wide screen: the phone's height as a share of the window; it stands in the
 // middle of the room the words leave on the right
 const WIDE = { hero: 0.72, statement: 0.66, collection: 0.72, details: 0.72, closing: 0.68 };
 const SCREENS_IN_DETAILS = ['chat', 'engagement', 'thanks'];
-// where in the collection's hold the phone rests on its back and hands one design
-// over to the next; each half-turn takes 14% of the hold, the rest 6%
-const COLL_TURNS = [0.29, 0.71];
-const HALF_TURN = 0.14;
-const BACK_REST = 0.03;
+// Where in the collection's hold one design hands over to the next. Crossing one of
+// these sets off a whole turn that plays out in its own time (TURN_TIME seconds), so a
+// single scroll always ends on the next design's screen, never on the back.
+const COLL_TURNS = [0.3, 0.62];
+const TURN_TIME = 1.9;
+// Each half of a turn eases in and out, so the phone slows as it shows its back and
+// carries on round without stopping there.
+const quadInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const halves = (t) => (t < 0.5 ? quadInOut(t * 2) / 2 : 0.5 + quadInOut(t * 2 - 1) / 2);
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 // frames: [scroll y, pose, how to get there from the frame before: eased, 'linear' or 'jump']
@@ -202,9 +201,10 @@ async function boot() {
   let scene = null;
   const films = Object.fromEntries(cat.templates.filter((t) => t.video).map((t) => [t.occasion === 'wedding' ? 'wedding' : 'engagement', t.video]));
   const stills = Object.fromEntries(cat.templates.filter((t) => t.still).map((t) => [t.occasion === 'wedding' ? 'wedding' : 'engagement', t.still]));
+  const posters = Object.fromEntries(cat.templates.filter((t) => t.poster).map((t) => [t.occasion === 'wedding' ? 'wedding' : 'engagement', t.poster]));
   try {
     const { createScene } = await import('./scene.js');
-    scene = await createScene($('#stage'), { films, stills, domain: cat.brand.domain, reducedMotion, low: lowEnd });
+    scene = await createScene($('#stage'), { films, posters, stills, domain: cat.brand.domain, reducedMotion, low: lowEnd });
   } catch (err) {
     console.warn('The 3D scene is unavailable; the page works without it.', err);
     document.documentElement.classList.add('no-3d');
@@ -253,6 +253,9 @@ async function boot() {
       cl: top('.finale'), // the closing scene holds still while the footer rises over it
       foot: $('.foot').offsetHeight,
     };
+    const lastLine = $('.closing-copy p:not(.eyebrow)').getBoundingClientRect().bottom - $('#closing').getBoundingClientRect().top;
+    M.copyCut = lastLine > H - M.foot - 12;
+    closingCopy.style.translate = '';
     for (const s of stickies) s.end = top(s.sel) + hold(s.sel);
 
     // where the phone stands in each scene
@@ -261,7 +264,7 @@ async function boot() {
       const navH = 74;
       const sub = $('.hero-sub');
       at.hero = between(heroCopy.offsetTop + sub.offsetTop + sub.offsetHeight + 14, heroCopy.offsetTop + heroActs.offsetTop - 12, H, 0.46);
-      at.statement = between(navH, statement.offsetTop - 18, H);
+      at.statement = between(navH, statement.offsetTop - 30, H);
       at.collection = between(navH, $('.coll-copy').offsetTop - 14, H);
       at.details = between(navH, $('#facts').offsetTop - 14, H);
       const cp = $('.closing-copy p:not(.eyebrow)');
@@ -285,8 +288,6 @@ async function boot() {
       detailsC: { ...at.details, ...ANGLES.detailsC, shadow },
       closing: { ...at.closing, ...ANGLES.closing, shadow: 0 },
     };
-    const front = (n) => ({ ...P.collection, turns: n });
-    const back = (n) => ({ ...P.collection, ...ANGLES.collectionBack, turns: n + 0.5 });
     const shift = (p, d) => ({ ...p, y: p.y + d }); // d in pose units: 2 is one window height
     // the opening: the phone rises from below the fold, turning from its back to its screen
     load = { ...P.hero, y: P.hero.y - 1.9, rx: 0.45, ry: P.hero.ry - PI, rz: 0.12 };
@@ -299,15 +300,8 @@ async function boot() {
       [0, P.hero],
       ...(narrow ? [[rise, P.statement, 'linear']] : [[rise, P.hero], [M.st, P.statement]]),
       [M.st + M.stLen * 0.86, P.statement],
-      [M.co, front(0)],
-      // design by design: a slow half-turn onto the back, a rest, and on round to the next
-      ...COLL_TURNS.flatMap((at, i) => [
-        [M.co + M.coLen * (at - BACK_REST - HALF_TURN), front(i)],
-        [M.co + M.coLen * (at - BACK_REST), back(i)],
-        [M.co + M.coLen * (at + BACK_REST), back(i)],
-        [M.co + M.coLen * (at + BACK_REST + HALF_TURN), front(i + 1)],
-      ]),
-      [M.co + M.coLen * 0.92, front(COLL_TURNS.length)],
+      [M.co, P.collection],
+      [M.co + M.coLen * 0.92, P.collection],
       [M.de + M.deLen * 0.04, P.detailsA],
       [M.de + M.deLen * 0.28, P.detailsA],
       [M.de + M.deLen * 0.4, P.detailsB],
@@ -343,6 +337,21 @@ async function boot() {
   const stage = $('#stage');
   const closingCopy = $('.closing-copy');
 
+  // The collection's turn clock: whole turns made so far, played out in time. Crossing a
+  // hand-over point starts one complete turn; a fast scroll past several drops the extra
+  // whole turns unseen, so the phone never spins.
+  const turnClock = { v: 0, to: 0 };
+  function turnTo(n) {
+    if (n === turnClock.to) return;
+    turnClock.to = n;
+    if (reducedMotion) return gsap.set(turnClock, { v: n, overwrite: true });
+    const d = n - turnClock.v;
+    turnClock.v += Math.sign(d) * Math.max(0, Math.floor(Math.abs(d)) - 1);
+    const rest = n - turnClock.v;
+    const whole = Math.abs(Math.abs(rest) - 1) < 1e-6 && Number.isInteger(turnClock.v);
+    gsap.to(turnClock, { v: n, duration: TURN_TIME * clamp(Math.abs(rest), 0.45, 1.15), ease: whole ? halves : 'power2.inOut', overwrite: true });
+  }
+
   function swap(list, from, to, linesOf) {
     const out = list[from];
     const inn = list[to];
@@ -368,15 +377,22 @@ async function boot() {
     const f = Math.min(2, Math.floor(fp * 3));
 
     // the phone
+    turnTo(at);
     let pose = poseAt(frames, y);
     if (intro.t < 1) pose = { ...mix(load, pose, intro.t), glue: 0 };
+    // mid-turn it shows its back at a slight angle, where the gold and the camera catch the light
+    const half = Math.sin(PI * (turnClock.v - Math.floor(turnClock.v)));
+    pose = { ...pose, turns: turnClock.v, ry: pose.ry - 0.42 * half };
     if (scene && introDone) {
       scene.setPose(pose);
+      const inCollection = y >= M.co - H * 0.5 && y < M.de - H * 0.5;
       scene.setScreen(
         y < M.co - H * 0.5 ? 'engagement'
-          : y < M.de - H * 0.5 ? itemScreens[at]
+          : inCollection ? itemScreens[at]
           : y < M.de + M.deLen + H * 0.5 ? SCREENS_IN_DETAILS[f]
           : 'engagement',
+        // while the phone is turning between designs, the screen changes only once its back is to us
+        inCollection && turnClock.v !== turnClock.to,
       );
       // a soft warm light under the phone by day; at night the phone carries its own
       const w = scene.where();
@@ -388,8 +404,9 @@ async function boot() {
     // as the footer rises over the closing scene, the phone fades into the night
     const covered = span(y, M.cl + H * 0.04, M.cl + Math.min(M.foot, H) * 0.5);
     stage.style.opacity = 1 - covered;
-    closingCopy.style.opacity = 1 - covered * 0.82;
-    closingCopy.style.translate = `0 ${-covered * 36}px`;
+    // the closing words fade too, but only where the footer would cut through them
+    closingCopy.style.opacity = M.copyCut ? 1 - covered : '';
+    if (!narrow) closingCopy.style.translate = `0 ${-covered * 36}px`;
 
     // the hero's words step back as you leave
     const hl = span(y, narrow ? 0 : H * 0.08, heroLeave);
@@ -397,7 +414,7 @@ async function boot() {
     heroCopy.style.transform = narrow ? '' : `translate3d(0, ${-hl * H * 0.08}px, 0)`;
 
     // each scene that holds still fades as it lets go, so its words never cross the phone
-    for (const s of stickies) s.el.style.opacity = 1 - span(y, s.end - H * 0.04, s.end + H * 0.2);
+    for (const s of stickies) s.el.style.opacity = 1 - span(y, s.end - H * 0.1, s.end + H * 0.06);
 
     // statement: the sentence fills in word by word
     const sp = span(y, M.st + H * 0.05, M.st + M.stLen * 0.8);
@@ -486,6 +503,46 @@ async function boot() {
     lenis.stop();
   }
   gsap.ticker.add(update);
+
+  // --- the closing scene is a place to land: when the page comes to rest near it, it
+  // settles there; the next scroll down brings the whole footer up, and on the way back
+  // up the page settles on the closing scene again
+  let moved = performance.now();
+  let dir = 0;
+  let prevY = scrollY;
+  let settling = false;
+  let touching = false;
+  addEventListener('touchstart', () => (touching = true), { passive: true });
+  for (const ev of ['touchend', 'touchcancel']) addEventListener(ev, () => { touching = false; moved = performance.now(); }, { passive: true });
+  function settle(y) {
+    const A = M.cl;
+    const B = document.documentElement.scrollHeight - innerHeight;
+    if (B - A < 8 || y < A - M.H * 0.55 || Math.abs(y - A) < 3 || y > B - 3) return;
+    const to = dir > 0 ? (y < A ? A : B) : y > A ? A : null;
+    if (to === null) return;
+    settling = true;
+    const done = () => {
+      settling = false;
+      moved = performance.now();
+    };
+    if (lenis) lenis.scrollTo(to, { duration: 1.2, onComplete: done });
+    else {
+      scrollTo({ top: to, behavior: reducedMotion ? 'auto' : 'smooth' });
+      setTimeout(done, 950);
+    }
+  }
+  gsap.ticker.add(() => {
+    const y = scrollY;
+    const t = performance.now();
+    if (Math.abs(y - prevY) > 0.5) {
+      if (!settling) dir = Math.sign(y - prevY);
+      prevY = y;
+      moved = t;
+    } else if (!settling && !touching && t - moved > 180) {
+      moved = t;
+      settle(y);
+    }
+  });
   for (const a of $$('a[href^="#"]')) {
     a.addEventListener('click', (e) => {
       const target = $(a.getAttribute('href'));
@@ -498,7 +555,11 @@ async function boot() {
 
   // --- words arriving as you reach them
   for (const h of headings.filter((n) => n.dataset.split !== 'hero')) ScrollTrigger.create({ trigger: h, start: 'top 86%', once: true, onEnter: () => reveal(h) });
-  for (const r of $$('[data-rise]:not([data-rise="hero"])')) ScrollTrigger.create({ trigger: r, start: 'top 90%', once: true, onEnter: () => rise(r) });
+  // (the closing scene holds still, so its words rise as the scene arrives, not as each one moves)
+  for (const r of $$('[data-rise]:not([data-rise="hero"])')) {
+    const inClosing = r.closest('.closing');
+    ScrollTrigger.create({ trigger: inClosing || r, start: inClosing ? 'top 55%' : 'top 90%', once: true, onEnter: () => rise(r) });
+  }
   ScrollTrigger.create({
     trigger: '#plans',
     start: 'top 80%',
@@ -534,7 +595,19 @@ async function boot() {
     .to('#curtain', { yPercent: -100, duration: reducedMotion ? 0.01 : 1.4, ease: 'expo.inOut' }, '-=0.1')
     .add(() => {
       introDone = true;
-      if (!reducedMotion) gsap.to(intro, { t: 1, duration: 2.8, ease: 'power3.out' });
+      // the film waits on its first frame until the phone has landed
+      if (reducedMotion) scene?.playFilms(true);
+      else {
+        let playing = false;
+        gsap.to(intro, {
+          t: 1, duration: 2.8, ease: 'power3.out',
+          onUpdate: () => {
+            if (playing || intro.t < 0.97) return;
+            playing = true;
+            scene?.playFilms(true);
+          },
+        });
+      }
       reveal($('#hero-title'));
       rise($$('[data-rise="hero"]'), 0.35);
     }, '-=0.75');
