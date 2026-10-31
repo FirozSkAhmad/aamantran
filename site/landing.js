@@ -112,41 +112,41 @@ function renderPlans(cat) {
 const PI = Math.PI;
 const ANGLES = {
   hero: { rx: 0.04, ry: -0.38, rz: 0.03, turns: 0, dark: 0 },
-  statement: { rx: 0.06, ry: -0.78, rz: 0.02, turns: 0, dark: 0 },
-  collection: { rx: 0, ry: -0.12, rz: 0, turns: 0, dark: 0 },
-  detailsA: { rx: 0.05, ry: -0.46, rz: 0.025, turns: 2, dark: 0 },
-  detailsB: { rx: 0.02, ry: -0.14, rz: 0, turns: 2, dark: 0 },
-  detailsC: { rx: 0.04, ry: 0.24, rz: -0.015, turns: 2, dark: 0 },
-  closing: { rx: 0.02, ry: -0.3, rz: 0.03, turns: 2, dark: 1 },
+  statement: { rx: 0.06, ry: -0.7, rz: 0.02, turns: 0, dark: 0 },
+  collection: { rx: 0, ry: -0.14, rz: 0, turns: 0, dark: 0 },
+  // between two designs the phone leans away a little while its screen changes
+  collectionTurn: { rx: 0.05, ry: -0.58, rz: 0.03, turns: 0, dark: 0 },
+  detailsA: { rx: 0.05, ry: -0.46, rz: 0.025, turns: 0, dark: 0 },
+  detailsB: { rx: 0.02, ry: -0.14, rz: 0, turns: 0, dark: 0 },
+  detailsC: { rx: 0.04, ry: 0.24, rz: -0.015, turns: 0, dark: 0 },
+  closing: { rx: 0.02, ry: -0.3, rz: 0.03, turns: 0, dark: 1 },
 };
-// on a wide screen: the phone's preferred place and size, right of the words
-const WIDE = {
-  hero: { x: 0.42, y: 0, h: 0.7 },
-  statement: { x: 0.58, y: 0.02, h: 0.62 },
-  collection: { x: 0.42, y: 0, h: 0.72 },
-  details: { x: 0.44, y: 0, h: 0.74 },
-  closing: { x: 0.42, y: 0, h: 0.66 },
-};
+// on a wide screen: the phone's height as a share of the window; it stands in the
+// middle of the room the words leave on the right
+const WIDE = { hero: 0.72, statement: 0.66, collection: 0.72, details: 0.72, closing: 0.68 };
 const SCREENS_IN_DETAILS = ['chat', 'engagement', 'thanks'];
+// where in the collection's hold each design hands over to the next
+const COLL_TURNS = [0.29, 0.63];
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 // frames: [scroll y, pose, how to get there from the frame before: eased, 'linear' or 'jump']
 function poseAt(frames, y) {
-  if (y <= frames[0][0]) return frames[0][1];
+  if (y <= frames[0][0]) return { ...frames[0][1], glue: 0 };
   for (let i = 1; i < frames.length; i++) {
     const [y1, b, how] = frames[i];
     if (y <= y1) {
       const [y0, a] = frames[i - 1];
       const s = span(y, y0, y1);
       const t = how === 'jump' ? (y < y1 ? 0 : 1) : how === 'linear' ? s : easeInOut(s);
-      return mix(a, b, t);
+      // a linear stretch is the phone travelling with the page: it follows exactly
+      return { ...mix(a, b, t), glue: how === 'linear' || how === 'jump' ? 1 : 0 };
     }
   }
-  return frames.at(-1)[1];
+  return { ...frames.at(-1)[1], glue: 0 };
 }
 function mix(a, b, t) {
   const out = {};
-  for (const k in b) out[k] = (a[k] ?? b[k]) + (b[k] - (a[k] ?? b[k])) * t;
+  for (const k in b) if (k !== 'glue') out[k] = (a[k] ?? b[k]) + (b[k] - (a[k] ?? b[k])) * t;
   return out;
 }
 
@@ -219,14 +219,15 @@ async function boot() {
 
   // A phone that fills the space between two heights of the window (narrow screens).
   const between = (top, bottom, H, most = 0.5) => ({ x: 0, y: 1 - (top + bottom) / H, h: clamp(((bottom - top) / H) * 0.92, 0.22, most) });
-  // Keep a phone clear of the words to its left (wide screens).
-  function beside(want, textRight, W, H) {
-    let { x, y, h } = want;
-    const half = () => h * H * 0.27; // half the phone's width as drawn, turned a little
-    const room = W - 28 - (textRight + 56);
-    if (room < 2 * half()) h = Math.max(0.36, room / (0.54 * H));
-    const cx = Math.min(Math.max((x + 1) * W / 2, textRight + 56 + half()), W - 28 - half());
-    return { x: (cx / W) * 2 - 1, y, h };
+  // On a wide screen the phone stands in the middle of the room the words leave on the
+  // right, so the two halves of the page balance; it shrinks if that room is narrow.
+  function beside(h, textRight, W, H) {
+    const gutter = parseFloat(getComputedStyle(heroCopy).left) || 72;
+    const left = textRight + 48;
+    const right = W - gutter;
+    const width = (hh) => hh * H * 0.54; // the phone's width as drawn, turned a little
+    if (right - left < width(h) * 1.15) h = Math.max(0.36, (right - left) / (0.54 * H * 1.15));
+    return { x: ((left + right) / W) - 1, y: -0.03, h };
   }
 
   function measure() {
@@ -242,7 +243,7 @@ async function boot() {
       de: top('#details'), deLen: hold('#details'),
       pr: top('#process'), prLen: hold('#process'),
       ad: top('#address'), adLen: hold('#address'),
-      cl: top('#closing'),
+      cl: top('.finale'), // the closing scene holds still while the footer rises over it
       foot: $('.foot').offsetHeight,
     };
     for (const s of stickies) s.end = top(s.sel) + hold(s.sel);
@@ -277,7 +278,7 @@ async function boot() {
       detailsC: { ...at.details, ...ANGLES.detailsC, shadow },
       closing: { ...at.closing, ...ANGLES.closing, shadow: 0 },
     };
-    const coll = (n) => ({ ...P.collection, turns: n });
+    const turning = { ...P.collection, ...ANGLES.collectionTurn, h: P.collection.h * 0.97 };
     const shift = (p, d) => ({ ...p, y: p.y + d }); // d in pose units: 2 is one window height
     // the opening: the phone rises from below the fold, turning from its back to its screen
     load = { ...P.hero, y: P.hero.y - 1.9, rx: 0.45, ry: P.hero.ry - PI, rz: 0.12 };
@@ -290,12 +291,14 @@ async function boot() {
       [0, P.hero],
       ...(narrow ? [[rise, P.statement, 'linear']] : [[rise, P.hero], [M.st, P.statement]]),
       [M.st + M.stLen * 0.86, P.statement],
-      [M.co, coll(0)],
-      [M.co + M.coLen * 0.2, coll(0)],
-      [M.co + M.coLen * 0.38, coll(1)],
-      [M.co + M.coLen * 0.54, coll(1)],
-      [M.co + M.coLen * 0.72, coll(2)],
-      [M.co + M.coLen * 0.92, coll(2)],
+      [M.co, P.collection],
+      // each design hands over to the next with a gentle lean, never a spin
+      ...COLL_TURNS.flatMap((at) => [
+        [M.co + M.coLen * (at - 0.12), P.collection],
+        [M.co + M.coLen * at, turning],
+        [M.co + M.coLen * (at + 0.12), P.collection],
+      ]),
+      [M.co + M.coLen * 0.92, P.collection],
       [M.de + M.deLen * 0.04, P.detailsA],
       [M.de + M.deLen * 0.28, P.detailsA],
       [M.de + M.deLen * 0.4, P.detailsB],
@@ -306,8 +309,6 @@ async function boot() {
       [M.de + M.deLen + H, shift(P.detailsC, 2), 'linear'],
       [M.cl - H, shift({ ...P.closing, dark: 0 }, -2), 'jump'],
       [M.cl, P.closing, 'linear'],
-      // then it scrolls away with the page as the footer comes up
-      [M.cl + M.foot, shift(P.closing, (2 * M.foot) / H), 'linear'],
     ];
     scene?.layout(innerWidth, viewH());
   }
@@ -330,6 +331,8 @@ async function boot() {
   const nav = $('#nav');
   const meta = $('meta[name="theme-color"]');
   const glow = $('#glow');
+  const stage = $('#stage');
+  const closingCopy = $('.closing-copy');
 
   function swap(list, from, to, linesOf) {
     const out = list[from];
@@ -349,26 +352,35 @@ async function boot() {
     const y = scrollY;
     const H = M.H;
 
-    // the phone
-    let pose = poseAt(frames, y);
-    if (intro.t < 1) pose = mix(load, pose, intro.t);
+    // which design the collection is on, and which fact the details are on
+    const cp = span(y, M.co, M.co + M.coLen);
+    const at = y < M.de ? COLL_TURNS.filter((t) => cp >= t).length : items.length - 1;
     const fp = span(y, M.de, M.de + M.deLen);
     const f = Math.min(2, Math.floor(fp * 3));
+
+    // the phone
+    let pose = poseAt(frames, y);
+    if (intro.t < 1) pose = { ...mix(load, pose, intro.t), glue: 0 };
     if (scene && introDone) {
       scene.setPose(pose);
-      const turns = poseAt(frames, y).turns;
       scene.setScreen(
         y < M.co - H * 0.5 ? 'engagement'
-          : y < M.de - H * 0.5 ? itemScreens[clamp(Math.round(turns), 0, items.length - 1)]
+          : y < M.de - H * 0.5 ? itemScreens[at]
           : y < M.de + M.deLen + H * 0.5 ? SCREENS_IN_DETAILS[f]
           : 'engagement',
       );
-      // the warm light follows the phone
+      // a soft warm light under the phone by day; at night the phone carries its own
       const w = scene.where();
       const off = Math.abs(w.y) > 1 + w.h || Math.abs(w.x) > 1 + w.h;
-      glow.style.opacity = off ? 0 : 1;
-      glow.style.transform = `translate3d(${((w.x + 1) / 2) * innerWidth}px, ${((1 - w.y) / 2) * H}px, 0) scale(${(w.h * H * 1.7) / 100})`;
+      glow.style.opacity = off ? 0 : 1 - clamp(w.dark);
+      glow.style.transform = `translate3d(${((w.x + 1) / 2) * innerWidth}px, ${((1 - w.y) / 2) * H}px, 0) scale(${(w.h * H * 1.6) / 100})`;
     }
+
+    // as the footer rises over the closing scene, the phone fades into the night
+    const covered = span(y, M.cl + H * 0.04, M.cl + Math.min(M.foot, H) * 0.5);
+    stage.style.opacity = 1 - covered;
+    closingCopy.style.opacity = 1 - covered * 0.82;
+    closingCopy.style.translate = `0 ${-covered * 36}px`;
 
     // the hero's words step back as you leave
     const hl = span(y, narrow ? 0 : H * 0.08, heroLeave);
@@ -383,9 +395,7 @@ async function boot() {
     const lit = Math.round(sp * wordEls.length);
     wordEls.forEach((w, i) => w.classList.toggle('on', i < lit));
 
-    // collection: the caption changes as the phone turns its back to us
-    const turns = poseAt(frames, y).turns ?? 0;
-    const at = y < M.de ? clamp(Math.round(turns), 0, items.length - 1) : items.length - 1;
+    // collection: the caption changes as the phone leans away and its screen changes
     if (at !== collAt) {
       swap(items, collAt, at, (it) => $$('.line-in', it));
       collAt = at;

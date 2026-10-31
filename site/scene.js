@@ -550,9 +550,13 @@ export async function createScene(canvas, { films, stills: stillUrls, domain = '
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
     time += dt;
-    const k = reducedMotion ? 1 : 1 - Math.exp(-dt * 5.5); // smooth follow, the same at any frame rate
-    // out of frame at both ends of a move: go straight there rather than sweep across the page
-    if (offFrame(now) && offFrame(target)) Object.assign(now, target);
+    // Smooth follow, the same at any frame rate. While the phone travels with the page
+    // (glue), it follows exactly, so it never trails behind the words around it.
+    const k = reducedMotion || target.glue ? 1 : 1 - Math.exp(-dt * 5.5);
+    // Never sweep across the window to reach a place out of sight: if the target is out
+    // of frame on the far side, or both ends are out of frame, go straight there.
+    const across = offFrame(target) && Math.sign(target.y) !== Math.sign(now.y) && Math.abs(target.y - now.y) > 1.5;
+    if ((offFrame(now) && offFrame(target)) || across) Object.assign(now, target);
     else for (const p in target) now[p] += (target[p] - now[p]) * k;
     const kl = 1 - Math.exp(-dt * 2.5);
     looking.x += (look.x - looking.x) * kl;
