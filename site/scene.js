@@ -528,11 +528,19 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
     showing = name;
     playShowing();
     const s = screens[name];
-    screenMat.map = s.video ? (s.ready ? s.texture : s.still) : s.texture;
+    setMap(s.video ? (s.ready ? s.texture : s.still) : s.texture);
+  }
+  // A film and a picture need different shaders: a film's colours are decoded in the
+  // shader, a picture's by the GPU. Switching between them must rebuild the screen's
+  // shader, or the film is drawn as if already decoded and comes out pale and washed.
+  function setMap(tex) {
+    if (screenMat.map === tex) return;
+    if (!!screenMat.map?.isVideoTexture !== !!tex.isVideoTexture) screenMat.needsUpdate = true;
+    screenMat.map = tex;
   }
   for (const s of Object.values(screens)) {
     s.video?.addEventListener('playing', () => {
-      if (screens[showing] === s) screenMat.map = s.texture;
+      if (screens[showing] === s) setMap(s.texture);
     });
   }
 
@@ -636,7 +644,14 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
   // Upload every texture and compile every shader before the first visible frame.
   layout(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
   for (const t of [mask, sheenTex, shadowMat.map, screens.soon.texture, screens.chat.texture, screens.thanks.texture, ...Object.values(stills), ...Object.values(posters)]) renderer.initTexture(t);
+  // both kinds of screen shader, so the first film doesn't stall a frame
   await renderer.compileAsync(scene, camera);
+  const first = screenMat.map;
+  screenMat.map = screens.engagement.texture;
+  screenMat.needsUpdate = true;
+  await renderer.compileAsync(scene, camera);
+  screenMat.map = first;
+  screenMat.needsUpdate = true;
 
   let running = false;
   return {
