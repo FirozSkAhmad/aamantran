@@ -1,5 +1,5 @@
-// The landing page's one 3D object: a phone in black glass and brushed gold,
-// floating in the page's own light. The page decides where it stands for each
+// The landing page's one 3D object: a phone in blue titanium with a frosted glass
+// back, floating in the page's own light. The page decides where it stands for each
 // section (setPose); the real invitations play on its screen.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -9,6 +9,11 @@ const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 const DIST = 10;
 const SCREEN = { w: 0.931, h: 2.016 }; // the films are 640 × 1386
 const PHONE = { w: 1, h: 2.09, d: 0.086, r: 0.165 };
+const BEVEL = 0.024;
+
+// The finish, in one place: the frame, the frosted back, the polished camera
+// plateau and the metal rings round each lens.
+const FINISH = { frame: '#4d5669', back: '#222938', plateau: '#202736', ring: '#3f4759' };
 
 // Every screen the phone can show, in the order the page turns through them.
 export const DECK = ['engagement', 'wedding', 'soon', 'engagement'];
@@ -117,6 +122,119 @@ function film(src) {
   return { video: v, texture: t };
 }
 
+// A camera lens seen through its sapphire cover: a dark well of glass elements
+// with a faint coloured glint from the coating.
+const lensFace = () =>
+  canvasTexture(256, 256, (g, W) => {
+    const c = W / 2;
+    const disc = (r, fill) => {
+      g.beginPath();
+      g.arc(c, c, r, 0, Math.PI * 2);
+      g.fillStyle = fill;
+      g.fill();
+    };
+    const ring = (r, w, stroke) => {
+      g.beginPath();
+      g.arc(c, c, r, 0, Math.PI * 2);
+      g.lineWidth = w;
+      g.strokeStyle = stroke;
+      g.stroke();
+    };
+    g.fillStyle = '#0a0b10';
+    g.fillRect(0, 0, W, W);
+    ring(c * 0.9, c * 0.12, '#191c24');
+    const deep = g.createRadialGradient(c, c, 0, c, c, c * 0.76);
+    deep.addColorStop(0, '#040509');
+    deep.addColorStop(0.5, '#0e1119');
+    deep.addColorStop(1, '#1c2130');
+    disc(c * 0.76, deep);
+    ring(c * 0.6, 2, 'rgba(130, 140, 170, .2)');
+    ring(c * 0.42, 2, 'rgba(130, 140, 170, .16)');
+    disc(c * 0.24, '#020203');
+    const glint = g.createRadialGradient(c * 0.74, c * 0.7, 0, c * 0.74, c * 0.7, c * 0.3);
+    glint.addColorStop(0, 'rgba(160, 130, 255, .5)');
+    glint.addColorStop(1, 'rgba(80, 140, 255, 0)');
+    g.fillStyle = glint;
+    g.fillRect(0, 0, W, W);
+  });
+
+// The flash: a pale, ridged Fresnel window.
+const flashFace = () =>
+  canvasTexture(128, 128, (g, W) => {
+    const c = W / 2;
+    const f = g.createRadialGradient(c, c, 0, c, c, c);
+    f.addColorStop(0, '#f6f1e4');
+    f.addColorStop(1, '#d6cfbd');
+    g.fillStyle = f;
+    g.fillRect(0, 0, W, W);
+    g.strokeStyle = 'rgba(140, 128, 100, .35)';
+    g.lineWidth = 1.5;
+    for (let r = c * 0.15; r < c; r += c * 0.13) {
+      g.beginPath();
+      g.arc(c, c, r, 0, Math.PI * 2);
+      g.stroke();
+    }
+  });
+
+// The back of the phone: frosted glass, and a raised plateau of polished glass in
+// the top corner carrying three lenses (two stacked, one beside them), the flash,
+// the depth sensor and a microphone. Positions are given as seen from behind:
+// u to the right, v up. Seen from behind the camera sits top left, so u = -x.
+function cameraBack() {
+  const back = new THREE.Group();
+  const z0 = -PHONE.d / 2;
+  const flat = (geo, mat, u, v, z) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.rotation.y = Math.PI; // face the back
+    m.position.set(-u, v, z);
+    back.add(m);
+    return m;
+  };
+
+  // frosted back glass, laid exactly over the body's back face
+  const frosted = new THREE.MeshPhysicalMaterial({ color: FINISH.back, roughness: 0.5, metalness: 0.05, clearcoat: 0.3, clearcoatRoughness: 0.6, envMapIntensity: 0.75 });
+  flat(new THREE.ShapeGeometry(roundedRect(PHONE.w - 2 * BEVEL, PHONE.h - 2 * BEVEL, PHONE.r - BEVEL), 18), frosted, 0, 0, z0 - 0.0006);
+
+  // the plateau
+  const P = { size: 0.52, r: 0.13, rise: 0.016, depth: 0.03, margin: 0.042 };
+  const pu = -(PHONE.w / 2 - P.margin - P.size / 2);
+  const pv = PHONE.h / 2 - P.margin - P.size / 2;
+  const polished = new THREE.MeshPhysicalMaterial({ color: FINISH.plateau, roughness: 0.12, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.04 });
+  const plateau = new THREE.Mesh(slab(P.size, P.size, P.depth, P.r, 0.012), polished);
+  plateau.position.set(-pu, pv, z0 - P.rise + P.depth / 2);
+  back.add(plateau);
+  const top = z0 - P.rise; // the plateau's outer face
+
+  // a metal housing turned on a lathe: rounded crown, an inner lip, then down to the glass
+  const ring = new THREE.MeshPhysicalMaterial({ color: FINISH.ring, metalness: 1, roughness: 0.2, side: THREE.DoubleSide });
+  const housing = (R, tall, u, v) => {
+    const pts = [
+      [0.8, 0.6], [0.83, 0.88], [0.88, 1], [0.95, 1], [0.99, 0.84], [1, 0.56], [1, 0.1], [1.03, 0],
+    ].map(([r, h]) => new THREE.Vector2(r * R, h * tall));
+    const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), ring);
+    m.rotation.x = -Math.PI / 2; // the lathe's axis now points out of the back
+    m.position.set(-u, pv + v, top);
+    back.add(m);
+  };
+
+  // three lenses
+  const lensMat = new THREE.MeshPhysicalMaterial({ map: lensFace(), color: '#9a9a9a', roughness: 0.04, metalness: 0, envMapIntensity: 0.6 });
+  const R = 0.106;
+  for (const [u, v] of [[-0.124, 0.125], [-0.124, -0.125], [0.12, 0]]) {
+    housing(R, 0.024, pu + u, v);
+    flat(new THREE.CircleGeometry(R * 0.8, 48), lensMat, pu + u, pv + v, top - 0.024 * 0.6);
+  }
+
+  // flash, depth sensor and microphone down the right-hand side
+  housing(0.036, 0.004, pu + 0.15, 0.165);
+  flat(new THREE.CircleGeometry(0.036 * 0.8, 32), new THREE.MeshPhysicalMaterial({ map: flashFace(), roughness: 0.35, clearcoat: 1 }), pu + 0.15, pv + 0.165, top - 0.003);
+  housing(0.034, 0.004, pu + 0.15, -0.165);
+  flat(new THREE.CircleGeometry(0.034 * 0.8, 32), new THREE.MeshPhysicalMaterial({ color: '#08090c', roughness: 0.08, clearcoat: 1 }), pu + 0.15, pv - 0.165, top - 0.003);
+  flat(new THREE.CircleGeometry(0.008, 16), new THREE.MeshBasicMaterial({ color: '#0b0c10' }), pu + 0.04, pv + 0.215, top - 0.0006);
+
+  return back;
+}
+
 export async function createScene(canvas, { films, stills: stillUrls, reducedMotion, low }) {
   const loader = new THREE.TextureLoader();
   const stills = {};
@@ -153,11 +271,11 @@ export async function createScene(canvas, { films, stills: stillUrls, reducedMot
 
   // --- the phone
   const glass = new THREE.MeshPhysicalMaterial({ color: '#0c0b0b', roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05 });
-  const gold = new THREE.MeshPhysicalMaterial({ color: '#cba56b', metalness: 1, roughness: 0.3, anisotropy: 0.6, anisotropyRotation: Math.PI / 2 });
+  const metal = new THREE.MeshPhysicalMaterial({ color: FINISH.frame, metalness: 1, roughness: 0.34, anisotropy: 0.6, anisotropyRotation: Math.PI / 2 });
   const phone = new THREE.Group();
   const turn = new THREE.Group(); // the body spins inside this, so turns don't fight the pose
   phone.add(turn);
-  turn.add(new THREE.Mesh(slab(PHONE.w, PHONE.h, PHONE.d, PHONE.r, 0.024), [glass, gold]));
+  turn.add(new THREE.Mesh(slab(PHONE.w, PHONE.h, PHONE.d, PHONE.r, BEVEL), [glass, metal]));
 
   // screen
   const mask = screenMask();
@@ -177,7 +295,7 @@ export async function createScene(canvas, { films, stills: stillUrls, reducedMot
 
   // side buttons
   const button = (len, x, y) => {
-    const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, len, 4, 10), gold);
+    const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, len, 4, 10), metal);
     b.position.set(x, y, 0);
     b.scale.z = 1.6;
     turn.add(b);
@@ -186,20 +304,7 @@ export async function createScene(canvas, { films, stills: stillUrls, reducedMot
   button(0.1, -PHONE.w / 2 - 0.003, 0.52);
   button(0.1, -PHONE.w / 2 - 0.003, 0.34);
 
-  // camera module on the back
-  const plate = new THREE.Mesh(slab(0.38, 0.38, 0.026, 0.1, 0.008), [glass, gold]);
-  plate.position.set(-PHONE.w / 2 + 0.25, PHONE.h / 2 - 0.25, -PHONE.d / 2 - 0.008);
-  turn.add(plate);
-  const lensGlass = new THREE.MeshPhysicalMaterial({ color: '#050608', roughness: 0.05, clearcoat: 1, metalness: 0.2 });
-  for (const [lx, ly] of [[-0.085, 0.085], [-0.085, -0.085], [0.09, 0]]) {
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.02, 32), gold);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.set(plate.position.x + lx, plate.position.y + ly, -PHONE.d / 2 - 0.03);
-    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.052, 32), lensGlass);
-    lens.rotation.y = Math.PI;
-    lens.position.set(ring.position.x, ring.position.y, -PHONE.d / 2 - 0.041);
-    turn.add(ring, lens);
-  }
+  turn.add(cameraBack());
   scene.add(phone);
 
   // the shadow on the studio floor below
