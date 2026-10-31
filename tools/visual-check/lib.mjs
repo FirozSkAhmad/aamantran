@@ -2,7 +2,7 @@
 // every CDN library and web font served from this folder's node_modules, so the
 // checks run the same online, offline, behind a proxy or in a cloud sandbox.
 import { createRequire } from 'node:module';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,15 +74,33 @@ export async function newPage(browser, { w = 390, h = 844, mobile = false } = {}
   return page;
 }
 
-// Google Fonts → the same families from @fontsource
-function fontCss() {
-  const read = (pkg, files, family) =>
-    files
-      .map((f) => readFileSync(path.join(NM, '@fontsource-variable', pkg, f), 'utf8'))
-      .join('\n')
-      .replace(/font-family: '[^']+'/g, `font-family: '${family}'`)
-      .replace(/url\(\.\/files\//g, `url(https://fonts.gstatic.com/local/${pkg}/`);
-  return read('bodoni-moda', ['opsz.css', 'opsz-italic.css'], 'Bodoni Moda') + read('jost', ['wght.css', 'wght-italic.css'], 'Jost');
+// Google Fonts → the same families from local @fontsource copies. The house fonts use
+// their variable builds; any other family (a template's own font) uses @fontsource/<name>
+// with every weight it ships.
+const VARIABLE = { 'Bodoni Moda': ['bodoni-moda', ['opsz.css', 'opsz-italic.css']], Jost: ['jost', ['wght.css', 'wght-italic.css']] };
+function fontCss(url) {
+  const families = new URL(url).searchParams.getAll('family').map((f) => f.split(':')[0].replace(/\+/g, ' '));
+  return families
+    .map((family) => {
+      const [pkg, files] = VARIABLE[family]
+        ? [`@fontsource-variable/${VARIABLE[family][0]}`, VARIABLE[family][1]]
+        : [`@fontsource/${family.toLowerCase().replace(/ /g, '-')}`, null];
+      const dir = path.join(NM, pkg);
+      let list = files;
+      if (!list) {
+        try {
+          list = readdirSync(dir).filter((f) => /^\d00(-italic)?\.css$/.test(f));
+        } catch {
+          return ''; // not installed: the page falls back to its next font
+        }
+      }
+      return list
+        .map((f) => readFileSync(path.join(dir, f), 'utf8'))
+        .join('\n')
+        .replace(/font-family: '[^']+'/g, `font-family: '${family}'`)
+        .replace(/url\(\.\/files\//g, `url(https://fonts.gstatic.com/local/${pkg.replace('/', '~')}/`);
+    })
+    .join('\n');
 }
 
 export async function routeAssets(page) {
@@ -98,10 +116,10 @@ export async function routeAssets(page) {
     } else body = readFileSync(path.join(dir, m[2]));
     route.fulfill({ body, contentType: 'text/javascript' });
   });
-  await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: fontCss(), contentType: 'text/css' }));
+  await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: fontCss(r.request().url()), contentType: 'text/css' }));
   await page.route('https://fonts.gstatic.com/local/**', (r) => {
     const [, pkg, file] = new URL(r.request().url()).pathname.match(/^\/local\/([^/]+)\/(.+)$/);
-    r.fulfill({ body: readFileSync(path.join(NM, '@fontsource-variable', pkg, 'files', file)), contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' } });
+    r.fulfill({ body: readFileSync(path.join(NM, pkg.replace('~', '/'), 'files', file)), contentType: file.endsWith('.woff') ? 'font/woff' : 'font/woff2', headers: { 'access-control-allow-origin': '*' } });
   });
 }
 

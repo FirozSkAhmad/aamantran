@@ -1,0 +1,223 @@
+# Palace Courtyard (`engagement-palace`): polish plan
+
+The first template Aamantran will sell, so it has to be beautiful and fabulous.
+The owner asked (31 Oct 2026) for:
+- a far better **end frame**;
+- the couple's **names moved from the top of the screen towards the centre**;
+- an invitation with real feeling, nothing like a plain card.
+
+Research first, then this plan, then building step by step, checking each step.
+
+---
+
+## 1. What the end frame looks like now
+
+Filmed with `tools/visual-check/template.mjs` (phone 390×844 and desktop 1440×900).
+
+- **Crammed at the top.** Rings, names, "ARE GETTING ENGAGED", ornament, countdown,
+  date and venue all sit in the top ~45% of the screen. The names are near the very
+  top, and the bottom half is empty pool.
+- **Wrong hierarchy.** The countdown number (16u) is about as big as the names
+  (9.4u). The eye goes to "42", not to the couple.
+- **No keepsake.** The words float in the sky. Nothing says "card", so there is no
+  monogram, frame, families or blessing, and nothing a guest would keep.
+- **Edges.** At the end the open golden gates show as half-cut lattice strips at
+  both edges on phones, and as thin gold bars on desktop.
+- **Small things.** "Crafted with love by…" is unreadable over the floor tiles. The
+  date line is a meta string joined with dots.
+
+The journey before the end (flowers part, doors open, walk into the courtyard, gates
+open, petals fall) is strong and stays as it is.
+
+## 2. What the research says
+
+**Peak-end rule** (Kahneman et al., 1993). People judge an experience mostly by its
+most intense moment and by how it ends, not by its average or its length. The end
+frame is the moment guests remember and screenshot, so it deserves the most care.
+The reveal of the names should be the emotional peak.
+
+**Emotional design** (Don Norman, 2004). Design works on three levels at once:
+- *visceral*: the instant "wow" of how it looks;
+- *behavioural*: it's easy to read and use (directions, save the date);
+- *reflective*: what it means to the guest. Being invited to someone's new
+  beginning, by both families, with their blessings.
+
+The current end frame is weakest on the reflective level.
+
+**Luxury invitations in 2026 are restrained.**
+- One focal gold element (foil names or a single monogram) reads as more luxurious
+  than heavy ornament.
+- Text is centred, with generous margins and a clear type scale.
+- Vellum (translucent paper) overlays and blind-embossed borders add refinement
+  without noise.
+- Gold pairs with ivory, and with emerald for a formal feel. Emerald, gold and
+  ivory is also the classic Indian royal palette, which the template already uses.
+
+**Indian engagement cards follow a familiar order:**
+1. a blessing or invocation;
+2. the hosts (both families, given equal weight);
+3. the couple's names;
+4. the ceremony with date, time and venue;
+5. a closing request for the guests' presence and blessings.
+
+Guests first look for *who, when and where*. If they have to work to find these,
+excitement turns into frustration.
+
+**Script for names.** Copperplate scripts read as formal and engraved. Pinyon
+Script is the closest to traditional roundhand, and Great Vibes is the more
+legible. Both are on Google Fonts under the SIL Open Font License, which allows
+commercial use. Scripts work for names at large sizes only, never for details.
+
+**Digital invitations.**
+- Single column on phones, and body text no smaller than about 16 px.
+- Must work silently and on mobile data.
+- Actions must be obvious and phone-friendly: directions, and add to calendar.
+
+**Design skill.** Anthropic's `frontend-design` skill is installed in
+`.claude/skills/frontend-design/`. Its rules:
+- spend boldness in one place;
+- plan colours, type and layout before building;
+- avoid template defaults (all-caps eyebrows everywhere, meta strings joined with
+  middle dots);
+- one orchestrated reveal rather than scattered effects;
+- critique your own screenshots.
+
+## 3. The design
+
+### Concept: the card in the arch
+
+The guest has walked through the palace doors and into the courtyard, and the
+golden gates have opened. Inside the flower-garlanded arch, a **vellum card**
+appears. It is translucent ivory paper with an arched top echoing the jharokha, a
+fine gold double border, and the courtyard still softly visible through it. On it,
+the couple's **names are written in gold** at the centre of the screen. That
+writing is the peak. Below sit the details, quiet and orderly. A **gold seal** at
+the foot of the card holds the countdown.
+
+### Colours
+
+| Name | Hex | Use |
+|---|---|---|
+| Emerald ink | `#123f3a` | details text, the names' engraved edge |
+| Soft emerald | `#3d6e69` | secondary lines (intro, closing) |
+| Antique gold | `#b0812a` | rules, borders, ampersand, seal |
+| Foil light | `#f2d68c` | highlight in the gold foil gradient and sheen |
+| Deep gold | `#7d5a17` | shadow side of the foil |
+| Vellum | `rgba(255, 250, 240, .8)` over a 6 px blur | the card |
+
+### Type
+
+- **Names:** Pinyon Script, the one bold element, in a gold-foil gradient with a
+  fine emerald engraved edge, so it stays legible on ivory. Stacked on three lines:
+  name, ampersand, name.
+- **Everything else:** Cormorant Garamond (already loaded).
+  - Italic for the human lines (intro, headline, closing, "days to go").
+  - Small, letterspaced capitals only for the date and time line. That's stationery
+    convention, not a label style.
+- **Scale:** names 15u, intro and headline 3.6u, date figures 6u, details 3.4u,
+  closing 3u. Here u is the arch unit already computed in `main.js`.
+
+### Layout (phone)
+
+```
+ ┌───────── flower garland arch ─────────┐
+ │   ╭────────── vellum card ─────────╮   │
+ │  ╱             ⚭  (rings)            ╲  │
+ │ │      Together with their families  │  │   intro, italic
+ │ │                                    │  │
+ │ │            𝒾𝓈𝒽𝒾𝓉𝒶                  │  │   names, gold script,
+ │ │               &                    │  │   the centre of the screen
+ │ │            𝒦𝒶𝒷𝒾𝓇                   │  │
+ │ │                                    │  │
+ │ │        are getting engaged         │  │   headline, italic
+ │ │         ───── ◆ ─────              │  │
+ │ │   SUNDAY  │  13 DEC 2026  │ 7 PM   │  │   date trio with gold rules
+ │ │      Rambagh Palace, Jaipur        │  │   venue
+ │ │  We would be honoured by your      │  │   closing, italic, small
+ │ │      presence and blessings        │  │
+ │ ╰────────────────(42)────────────────╯  │   gold seal: days to go
+ │    [ Directions ]   [ Save the date ]    │
+ │        crafted with love by …           │   readable over the floor
+```
+
+- The card fills the arch opening from just under the crown to just above the
+  buttons. Its content is centred vertically, so the names sit at about 45% of the
+  screen height.
+- Desktop: the same card, centred in the arch, sized by the same unit. The card
+  never stretches wider than a comfortable reading measure.
+- Everything is centred: invitations are symmetrical, like the arch around them.
+
+### Motion: one orchestrated reveal (scroll-scrubbed, positions on the 0–100 timeline)
+
+| When | What |
+|---|---|
+| 62–84 | The gates open. They now swing fully out of frame instead of stopping as half-cut strips. |
+| 80–84 | The vellum card unveils: fade, slight rise, scale 0.97 → 1, blur in. Its gold border draws itself. |
+| 83 | The rings appear. |
+| 84 | The intro line fades in. |
+| **85–91** | **The names are written in gold, left to right (a mask wipe like ink), then the ampersand: the peak.** |
+| 90–94 | Headline, ornament, date trio, venue and closing settle in, quietly and close together. |
+| 93–96 | The seal presses in, and the days count up. |
+| 96–98 | The buttons and the brand line appear. |
+| at rest | Every ~7 s, a slow sheen of light crosses the gold names. The petals keep falling. |
+
+With reduced motion: no write-on (a simple fade) and no sheen.
+
+### Content (optional fields, with defaults)
+
+- `intro`, default "Together with their families": the hosts line.
+- `headline`, existing, default "are getting engaged".
+- `closing`, default "We would be honoured by your presence and blessings": the
+  request for blessings.
+
+All three are editable in the studio. An empty value hides the line.
+
+### Review against defaults (as the skill asks)
+
+- The current headline is tracked-out capitals ("ARE GETTING ENGAGED"), a template
+  tell. It becomes italic and lower case, so it reads as a sentence spoken to the
+  guest.
+- The date line "Sunday • 7:00 pm" is a dot-joined meta string. It becomes a
+  stationery date trio with vertical gold rules, a classic invitation device.
+- The countdown was a big-number-plus-label, the generic stat treatment. It becomes
+  a seal, so it belongs to the card's world.
+- Boldness is spent once, on the gold script names. Everything else is quiet.
+
+## 4. Steps (each one checked before the next)
+
+1. **Layout and hierarchy.** Build the card, centred composition, stacked script
+   names, date trio, venue, closing, seal, buttons and readable brand line, as a
+   static end frame.
+   *Check:* end frames at phone, desktop and short laptop sizes; long names
+   ("Venkata Lakshmi" and "Siddharth Ramakrishnan"); Hindi names; empty optional
+   fields.
+2. **The gates.** They swing fully out of frame at the end. *Check:* the frames
+   from 70% to 100%.
+3. **The reveal.** Unveil the card, write the names, press the seal, add the resting
+   sheen. *Check:* frames every 2% through 78–100%; reduced motion.
+4. **Content fields.** Add `intro` and `closing` to `invite.json`, the template and
+   the studio form (`site/studio.js` FORMS). *Check:* the studio preview updates as
+   you type, and empty fields hide.
+5. **Landing preview.** Re-record the film and stills with `tools/capture.py` so the
+   landing phone shows the new ending, then run `media.mjs` and `film.mjs`.
+6. **Wrap up.** Update `docs/ROADMAP.md`, then commit and push.
+
+## Sources
+
+- [Peak-end rule (Laws of UX)](https://lawsofux.com/peak-end-rule/), with Kahneman, Fredrickson, Schreiber & Redelmeier (1993), *When More Pain Is Preferred to Less*
+- [How the peak-end rule affects user experience (UX Planet)](https://uxplanet.org/alls-well-that-ends-well-how-the-peak-end-rule-affects-user-experience-f2170f98dc63)
+- [Emotional design (Wikipedia)](https://Www.Wikipedia.org/wiki/Emotional_design)
+- [Don Norman: three ways good design makes you happy (TED)](https://rosetta.to/u/ted/the-three-ways-that-good-design-makes-you-happy-don-norman?t=433)
+- [Luxury wedding invitations: the 2026/2027 guide (Happy Invitation)](https://www.happyinvitation.com/luxury-wedding-invitations-the-2026-2027-elegant-high-end-guide/)
+- [2026 wedding invitation trends (Paperlust)](https://paperlust.co/blog/2026-wedding-invitation-trends/)
+- [Elegant wedding invitation designs (InviteDrop)](https://www.invitedrop.com/blog/elegant-wedding-invitation-designs)
+- [Engagement invitation wording for a ring ceremony (ShareInvite)](https://www.shareinvite.in/blog/engagement-invitation-wording-for-ring-ceremony)
+- [Best engagement invitation ideas (ShareInvite)](https://www.shareinvite.in/blog/best-engagement-invitation-ideas)
+- [Indian wedding invitation wording (MakeYourInvitation)](https://makeyourinvitation.com/wedding-invitation-wording)
+- [Trending wedding invitation designs India 2026 (Digital Invites)](https://www.digitalinvites.co.in/blog/trending-wedding-invitation-designs-india-2026)
+- [What details guests actually notice (Proof & Parchment)](https://pandpcalligraphy.com/what-details-guests-actually-notice-on-wedding-invitations/)
+- [Your invitation is the first guest experience (Elegant Wedding)](https://elegant-wedding.com/invitation-first-guest-experience/)
+- [Digital invitation design tips 2026 (InviteDrop)](https://www.invitedrop.com/blog/digital-invitation-design-tips)
+- [How to do a digital wedding RSVP that works](https://jamesdunnington.com/digital-wedding-rsvp/)
+- [Wedding font pairings (Figma)](https://www.figma.com/resource-library/wedding-font-pairings/)
+- [Anthropic frontend-design skill](https://github.com/anthropics/skills/tree/main/skills/frontend-design)
