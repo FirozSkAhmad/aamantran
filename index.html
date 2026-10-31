@@ -33,6 +33,7 @@
     <div class="curtain-line"><i id="curtain-fill"></i></div>
   </div>
 
+  <div id="glow" aria-hidden="true"></div>
   <canvas id="stage" aria-hidden="true"></canvas>
   <div id="probe" aria-hidden="true"></div>
 
@@ -49,12 +50,18 @@
   <main>
     <section class="hero" id="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
+        <p class="eyebrow" data-rise="hero">Invitation websites for weddings, engagements and first birthdays</p>
         <h1 class="serif hero-title" id="hero-title" data-split="hero">The first room of your celebration.</h1>
-        <p class="hero-sub" data-rise="hero">Cinematic 3D invitation websites for weddings, engagements and first birthdays. Add your names, see it on your phone, and send a single link.</p>
+        <p class="hero-sub" data-rise="hero">A cinematic invitation that opens like a film on every guest’s phone. Add your names, watch it come alive, and send a single link.</p>
         <div class="hero-acts" data-rise="hero">
           <a class="btn btn-go" href="/studio/?t=engagement-palace">Personalise a design <span class="reach" aria-hidden="true"></span></a>
           <a class="link" href="#collection">View the collection</a>
         </div>
+        <ul class="hero-notes" data-rise="hero">
+          <li>From <span id="from-price">₹499</span></li>
+          <li>Ready in about five minutes</li>
+          <li>Opens straight from WhatsApp</li>
+        </ul>
       </div>
       <div class="cue" aria-hidden="true"><i></i></div>
     </section>
@@ -70,7 +77,7 @@
         <div class="coll-copy">
           <div class="coll-head">
             <h2 class="serif coll-title" id="collection-title">The collection</h2>
-            <p class="coll-count" aria-live="polite"><span id="coll-at">1</span> of <span id="coll-of">3</span></p>
+            <p class="coll-count" aria-live="polite"><b id="coll-at">01</b> / <span id="coll-of">03</span></p>
           </div>
           <div class="coll-track" aria-hidden="true"><i id="coll-bar"></i></div>
           <div class="coll-items" id="coll-items"></div>
@@ -83,14 +90,17 @@
       <div class="sticky">
         <div class="facts" id="facts">
           <article class="fact">
+            <p class="fact-no">01 <i></i> Sending</p>
             <h3 class="serif">Opens from a WhatsApp message.</h3>
             <p>No app and no download. Your guests tap the link in the chat and the film begins.</p>
           </article>
           <article class="fact">
+            <p class="fact-no">02 <i></i> Watching</p>
             <h3 class="serif">Fits every phone.</h3>
             <p>Each design measures the screen it opens on and fills it edge to edge, from a small Android to the largest iPhone. Older phones get a lighter version of the same scene.</p>
           </article>
           <article class="fact">
+            <p class="fact-no">03 <i></i> Afterwards</p>
             <h3 class="serif">Closes on its own.</h3>
             <p>When your plan ends, the link shows a short thank-you note in place of the invitation.</p>
           </article>
@@ -101,7 +111,11 @@
 
     <section class="process" id="process" aria-labelledby="process-title">
       <div class="sticky">
-        <h2 class="serif process-title" id="process-title" data-split>Four steps, about five minutes.</h2>
+        <div class="process-head">
+          <p class="eyebrow">How it works</p>
+          <h2 class="serif process-title" id="process-title" data-split>Four steps, about five minutes.</h2>
+        </div>
+        <div class="steps-track" aria-hidden="true"><i id="steps-fill"></i></div>
         <ol class="steps" id="steps">
           <li><span class="serif numeral">I</span><h3 class="serif">Choose</h3><p>Play each design the way your guests will, on your phone or your computer.</p></li>
           <li><span class="serif numeral">II</span><h3 class="serif">Personalise</h3><p>Names, date and venue. The invitation changes while you type.</p></li>
@@ -113,8 +127,12 @@
 
     <section class="address" id="address" aria-labelledby="address-title">
       <div class="sticky">
-        <h2 class="address-lead" id="address-title">Every invitation lives at an address of its own.</h2>
-        <p class="serif address-url" aria-label="riya-and-dev.yourdomain.in"><span id="typed"></span><i class="caret" aria-hidden="true"></i><span class="domain" id="typed-domain">.yourdomain.in</span></p>
+        <p class="eyebrow">Your link</p>
+        <h2 class="serif address-lead" id="address-title">Every invitation lives at an address of its own.</h2>
+        <div class="address-bar">
+          <svg class="lock" viewBox="0 0 16 18" aria-hidden="true"><rect x="2" y="8" width="12" height="9" rx="2"/><path d="M5 8V5.5a3 3 0 0 1 6 0V8"/></svg>
+          <p class="serif address-url" aria-label="riya-and-dev.yourdomain.in"><span id="typed"></span><i class="caret" aria-hidden="true"></i><span class="domain" id="typed-domain">.yourdomain.in</span></p>
+        </div>
         <div class="span">
           <div class="span-line" aria-hidden="true"><i id="span-fill"></i></div>
           <p class="span-label" id="span-label">Open for <b class="serif">60</b> days</p>
@@ -149,19 +167,41 @@
 
     <section class="closing" id="closing" aria-labelledby="closing-title">
       <div class="closing-copy">
+        <p class="eyebrow" data-rise>Your invitation</p>
         <h2 class="serif" id="closing-title" data-split>Begin with your names.</h2>
         <p data-rise>It takes a minute, and nothing is shared until you choose your link.</p>
-        <a class="btn btn-light" href="/studio/?t=engagement-palace" data-rise>Personalise a design <span class="reach" aria-hidden="true"></span></a>
+        <a class="btn btn-gold" href="/studio/?t=engagement-palace" data-rise>Personalise a design <span class="reach" aria-hidden="true"></span></a>
       </div>
     </section>
   </main>
 
   <footer class="foot">
     <div class="foot-in">
-      <a class="wordmark" href="/">Aamantran</a>
+      <div class="foot-brand">
+        <a class="wordmark" href="/">Aamantran</a>
+        <p class="serif">The first room of your celebration.</p>
+      </div>
+      <nav class="foot-col" aria-label="Explore">
+        <h2>Explore</h2>
+        <a href="#collection">Collection</a>
+        <a href="#process">How it works</a>
+        <a href="#prices">Prices</a>
+        <a href="#questions">Questions</a>
+      </nav>
+      <nav class="foot-col" aria-label="Begin">
+        <h2>Begin</h2>
+        <a href="/studio/?t=engagement-palace">Personalise a design</a>
+        <a href="/engagement-palace/" target="_blank" rel="noopener">Watch a film</a>
+      </nav>
+      <div class="foot-col">
+        <h2>Write to us</h2>
+        <a id="mail" href="mailto:hello@yourdomain.in">hello@yourdomain.in</a>
+      </div>
+    </div>
+    <p class="foot-giant wordmark" aria-hidden="true">Aamantran</p>
+    <div class="foot-base">
+      <p>© <span id="year">2026</span> Aamantran</p>
       <p>Cinematic 3D invitations, made in India.</p>
-      <p><a class="link" id="mail" href="mailto:hello@yourdomain.in">hello@yourdomain.in</a></p>
-      <p class="copy">© <span id="year">2026</span></p>
     </div>
   </footer>
 

@@ -16,6 +16,7 @@ const NARROW = '(max-width: 760px) and (max-aspect-ratio: 4/5), (max-width: 560p
 const small = () => matchMedia(NARROW).matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const span = (v, a, b) => clamp((v - a) / (b - a)); // where v sits between a and b, 0…1
+const pad2 = (n) => String(n).padStart(2, '0');
 const EASE = 'expo.out';
 
 // --- words ----------------------------------------------------------------------
@@ -77,12 +78,12 @@ function renderCollection(cat) {
     if (t.ready && !onPhone()) {
       parts.push(el('div', { class: 'coll-scan' },
         el('div', { class: 'qr-mini', 'data-qr': `/${t.id}/`, role: 'img', 'aria-label': `QR code that opens ${t.name} on your phone` }),
-        el('p', {}, el('b', { class: 'serif', text: 'Hold it in your hand' }), el('span', { text: 'Scan with your phone’s camera, then scroll through it yourself.' }))));
+        el('p', {}, el('b', { class: 'serif', text: 'Hold it in your hand' }), el('span', { text: 'Point your phone’s camera here and play it yourself.' }))));
     }
     return el('article', { class: 'coll-item' }, name, ...parts);
   });
   $('#coll-items').replaceChildren(...items);
-  $('#coll-of').textContent = items.length;
+  $('#coll-of').textContent = pad2(items.length);
   return items;
 }
 
@@ -91,8 +92,9 @@ function renderPlans(cat) {
   $('#plans').replaceChildren(
     ...cat.plans.map((p) => {
       const price = el('p', { class: 'price', 'data-price': p.price, text: `${cat.currency}${p.price.toLocaleString('en-IN')}` });
-      return el('li', { class: 'plan' },
+      return el('li', { class: p.pick ? 'plan pick' : 'plan' },
         el('i', { class: 'rule', 'aria-hidden': 'true' }),
+        p.pick ? el('p', { class: 'pick-tag', text: 'Most chosen' }) : null,
         el('h3', { class: 'serif', text: p.label }),
         price,
         el('p', { class: 'fits', text: p.fits }),
@@ -104,46 +106,48 @@ function renderPlans(cat) {
 }
 
 // --- the phone's journey ------------------------------------------------------------
-// Poses in screen terms (see scene.js). Each section has its own for wide and narrow screens.
-const POSES = {
-  wide: {
-    load: { x: 0.42, y: -1.9, h: 0.66, rx: 0.3, ry: -1.2, rz: 0.1, turns: 0, dark: 0, shadow: 1 },
-    hero: { x: 0.42, y: 0.02, h: 0.66, rx: 0.04, ry: -0.42, rz: 0.035, turns: 0, dark: 0, shadow: 1 },
-    statement: { x: 0.64, y: 0.04, h: 0.54, rx: 0.02, ry: -1.42, rz: 0, turns: 0, dark: 0, shadow: 1 },
-    collection: { x: 0.4, y: 0, h: 0.72, rx: 0, ry: -0.08, rz: 0, dark: 0, shadow: 1 },
-    detailsA: { x: 0.34, y: 0.1, h: 1.28, rx: 0.1, ry: -0.62, rz: 0.03, turns: 3, dark: 0, shadow: 0 },
-    detailsB: { x: 0.34, y: 0.03, h: 1.28, rx: 0.08, ry: -0.24, rz: 0.02, turns: 3, dark: 0, shadow: 0 },
-    detailsC: { x: 0.34, y: -0.03, h: 1.28, rx: 0.05, ry: 0.22, rz: 0, turns: 3, dark: 0, shadow: 0 },
-    away: { x: 0.3, y: -2.3, h: 0.6, rx: 0.3, ry: 0.6, rz: 0, turns: 3, dark: 0, shadow: 0 },
-    closing: { x: 0.42, y: 0, h: 0.62, rx: 0.02, ry: -0.3, rz: 0.03, turns: 3, dark: 1, shadow: 0 },
-  },
-  narrow: {
-    load: { x: 0, y: -1.9, h: 0.32, rx: 0.3, ry: -1.2, rz: 0.1, turns: 0, dark: 0, shadow: 1 },
-    hero: { x: 0, y: -0.26, h: 0.32, rx: 0.03, ry: -0.3, rz: 0.02, turns: 0, dark: 0, shadow: 1 },
-    statement: { x: 0.22, y: 0.42, h: 0.4, rx: 0.04, ry: -1.05, rz: 0.03, turns: 0, dark: 0, shadow: 0 },
-    collection: { x: 0, y: 0.42, h: 0.4, rx: 0, ry: -0.06, rz: 0, dark: 0, shadow: 0 },
-    detailsA: { x: 0.08, y: 0.45, h: 0.72, rx: 0.1, ry: -0.62, rz: 0.03, turns: 3, dark: 0, shadow: 0 },
-    detailsB: { x: 0.08, y: 0.42, h: 0.72, rx: 0.08, ry: -0.24, rz: 0.02, turns: 3, dark: 0, shadow: 0 },
-    detailsC: { x: 0.08, y: 0.4, h: 0.72, rx: 0.05, ry: 0.22, rz: 0, turns: 3, dark: 0, shadow: 0 },
-    away: { x: 0, y: -2.3, h: 0.4, rx: 0.3, ry: 0.6, rz: 0, turns: 3, dark: 0, shadow: 0 },
-    closing: { x: 0, y: -0.28, h: 0.3, rx: 0.02, ry: -0.25, rz: 0.02, turns: 3, dark: 1, shadow: 0 },
-  },
+// Poses in screen terms (see scene.js): x, y from -1 to 1, h a share of the window's
+// height. These hold the angles; where the phone stands is fitted to the words around
+// it when the page is measured, so the two never overlap.
+const PI = Math.PI;
+const ANGLES = {
+  hero: { rx: 0.04, ry: -0.38, rz: 0.03, turns: 0, dark: 0 },
+  statement: { rx: 0.06, ry: -0.78, rz: 0.02, turns: 0, dark: 0 },
+  collection: { rx: 0, ry: -0.12, rz: 0, turns: 0, dark: 0 },
+  detailsA: { rx: 0.05, ry: -0.46, rz: 0.025, turns: 2, dark: 0 },
+  detailsB: { rx: 0.02, ry: -0.14, rz: 0, turns: 2, dark: 0 },
+  detailsC: { rx: 0.04, ry: 0.24, rz: -0.015, turns: 2, dark: 0 },
+  closing: { rx: 0.02, ry: -0.3, rz: 0.03, turns: 2, dark: 1 },
 };
+// on a wide screen: the phone's preferred place and size, right of the words
+const WIDE = {
+  hero: { x: 0.42, y: 0, h: 0.7 },
+  statement: { x: 0.58, y: 0.02, h: 0.62 },
+  collection: { x: 0.42, y: 0, h: 0.72 },
+  details: { x: 0.44, y: 0, h: 0.74 },
+  closing: { x: 0.42, y: 0, h: 0.66 },
+};
+const SCREENS_IN_DETAILS = ['chat', 'engagement', 'thanks'];
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+// frames: [scroll y, pose, how to get there from the frame before: eased, 'linear' or 'jump']
 function poseAt(frames, y) {
   if (y <= frames[0][0]) return frames[0][1];
   for (let i = 1; i < frames.length; i++) {
-    const [y1, b] = frames[i];
+    const [y1, b, how] = frames[i];
     if (y <= y1) {
       const [y0, a] = frames[i - 1];
-      const t = easeInOut(span(y, y0, y1));
-      const out = {};
-      for (const k in b) out[k] = a[k] + (b[k] - a[k]) * t;
-      return out;
+      const s = span(y, y0, y1);
+      const t = how === 'jump' ? (y < y1 ? 0 : 1) : how === 'linear' ? s : easeInOut(s);
+      return mix(a, b, t);
     }
   }
   return frames.at(-1)[1];
+}
+function mix(a, b, t) {
+  const out = {};
+  for (const k in b) out[k] = (a[k] ?? b[k]) + (b[k] - (a[k] ?? b[k])) * t;
+  return out;
 }
 
 async function boot() {
@@ -168,12 +172,14 @@ async function boot() {
   await fonts;
 
   const items = renderCollection(cat);
+  const itemScreens = cat.templates.map((t) => (!t.video ? 'soon' : t.occasion === 'wedding' ? 'wedding' : 'engagement'));
   renderPlans(cat);
   phoneOrigin().then((origin) => $$('[data-qr]').forEach((box) => drawQR(box, origin + box.dataset.qr)));
   const mail = $('#mail');
   mail.href = `mailto:${cat.brand.email}`;
   mail.textContent = cat.brand.email;
   $('#typed-domain').textContent = `.${cat.brand.domain}`;
+  $('#from-price').textContent = `${cat.currency}${Math.min(...cat.plans.map((p) => p.price)).toLocaleString('en-IN')}`;
 
   // words that get line masks
   const headings = $$('[data-split]');
@@ -191,7 +197,7 @@ async function boot() {
   const stills = Object.fromEntries(cat.templates.filter((t) => t.still).map((t) => [t.occasion === 'wedding' ? 'wedding' : 'engagement', t.still]));
   try {
     const { createScene } = await import('./scene.js');
-    scene = await createScene($('#stage'), { films, stills, reducedMotion, low: lowEnd });
+    scene = await createScene($('#stage'), { films, stills, domain: cat.brand.domain, reducedMotion, low: lowEnd });
   } catch (err) {
     console.warn('The 3D scene is unavailable; the page works without it.', err);
     document.documentElement.classList.add('no-3d');
@@ -199,13 +205,34 @@ async function boot() {
   step();
   await new Promise((r) => setTimeout(r, Math.max(0, 1500 - (performance.now() - started))));
 
-  // --- measure the page: where each section begins and how long it holds
+  // --- measure the page: where each section begins, how long it holds, and where
+  // the phone can stand beside the words in each one
   const viewH = () => $('#probe').offsetHeight || innerHeight;
+  const heroCopy = $('.hero-copy');
+  const heroActs = $('.hero-acts');
+  const stickies = ['#statement', '#collection', '#details', '#process', '#address'].map((sel) => ({ sel, el: $(`${sel} .sticky`), end: 0 }));
   let M = {};
   let frames = [];
-  let travel = 0;
+  let load = null;
+  let narrow = false;
+  let heroLeave = 1;
+
+  // A phone that fills the space between two heights of the window (narrow screens).
+  const between = (top, bottom, H, most = 0.5) => ({ x: 0, y: 1 - (top + bottom) / H, h: clamp(((bottom - top) / H) * 0.92, 0.22, most) });
+  // Keep a phone clear of the words to its left (wide screens).
+  function beside(want, textRight, W, H) {
+    let { x, y, h } = want;
+    const half = () => h * H * 0.27; // half the phone's width as drawn, turned a little
+    const room = W - 28 - (textRight + 56);
+    if (room < 2 * half()) h = Math.max(0.36, room / (0.54 * H));
+    const cx = Math.min(Math.max((x + 1) * W / 2, textRight + 56 + half()), W - 28 - half());
+    return { x: (cx / W) * 2 - 1, y, h };
+  }
+
   function measure() {
     const H = innerHeight;
+    const W = innerWidth;
+    narrow = small();
     const top = (sel) => $(sel).getBoundingClientRect().top + scrollY;
     const hold = (sel) => $(sel).offsetHeight - H;
     M = {
@@ -216,55 +243,93 @@ async function boot() {
       pr: top('#process'), prLen: hold('#process'),
       ad: top('#address'), adLen: hold('#address'),
       cl: top('#closing'),
+      foot: $('.foot').offsetHeight,
     };
-    const P = { ...POSES[small() ? 'narrow' : 'wide'] };
-    // on squarer windows the words take more of the width, so the phone steps right
-    const aspect = innerWidth / H;
-    if (!small() && aspect < 1.4) {
-      const k = clamp((1.4 - aspect) / 0.4);
-      for (const [name, p] of Object.entries(P)) P[name] = { ...p, x: p.x > 0.2 ? Math.min(0.66, p.x + 0.12 * k) : p.x, h: p.h * (1 - 0.1 * k) };
+    for (const s of stickies) s.end = top(s.sel) + hold(s.sel);
+
+    // where the phone stands in each scene
+    const at = {};
+    if (narrow) {
+      const navH = 74;
+      const sub = $('.hero-sub');
+      at.hero = between(heroCopy.offsetTop + sub.offsetTop + sub.offsetHeight + 14, heroCopy.offsetTop + heroActs.offsetTop - 12, H, 0.46);
+      at.statement = between(navH, statement.offsetTop - 18, H);
+      at.collection = between(navH, $('.coll-copy').offsetTop - 14, H);
+      at.details = between(navH, $('#facts').offsetTop - 14, H);
+      const cp = $('.closing-copy p:not(.eyebrow)');
+      const cb = $('.closing .btn');
+      at.closing = between(cp.getBoundingClientRect().bottom - $('#closing').getBoundingClientRect().top + 18, cb.offsetTop - 16, H, 0.42);
+    } else {
+      const right = (sel) => $(sel).getBoundingClientRect().right;
+      at.hero = beside(WIDE.hero, right('.hero-copy'), W, H);
+      at.statement = beside(WIDE.statement, statement.getBoundingClientRect().right, W, H);
+      at.collection = beside(WIDE.collection, right('.coll-copy'), W, H);
+      at.details = beside(WIDE.details, right('#facts'), W, H);
+      at.closing = beside(WIDE.closing, right('.closing-copy'), W, H);
     }
+    const shadow = narrow ? 0 : 1;
+    const P = {
+      hero: { ...at.hero, ...ANGLES.hero, shadow },
+      statement: { ...at.statement, ...ANGLES.statement, shadow },
+      collection: { ...at.collection, ...ANGLES.collection, shadow },
+      detailsA: { ...at.details, ...ANGLES.detailsA, shadow },
+      detailsB: { ...at.details, ...ANGLES.detailsB, shadow },
+      detailsC: { ...at.details, ...ANGLES.detailsC, shadow },
+      closing: { ...at.closing, ...ANGLES.closing, shadow: 0 },
+    };
     const coll = (n) => ({ ...P.collection, turns: n });
+    const shift = (p, d) => ({ ...p, y: p.y + d }); // d in pose units: 2 is one window height
+    // the opening: the phone rises from below the fold, turning from its back to its screen
+    load = { ...P.hero, y: P.hero.y - 1.9, rx: 0.45, ry: P.hero.ry - PI, rz: 0.12 };
+
+    // On a narrow screen the phone first travels with the hero (so the words above and
+    // the buttons below keep their distance), then waits for the statement.
+    const rise = narrow ? Math.max(1, ((P.hero.y - P.statement.y) * -H) / 2) : H * 0.06;
+    heroLeave = narrow ? rise * 0.85 : H * 0.6;
     frames = [
       [0, P.hero],
-      [H * 0.08, P.hero],
-      [M.st, P.statement],
-      [M.st + M.stLen * 0.85, P.statement],
+      ...(narrow ? [[rise, P.statement, 'linear']] : [[rise, P.hero], [M.st, P.statement]]),
+      [M.st + M.stLen * 0.86, P.statement],
       [M.co, coll(0)],
       [M.co + M.coLen * 0.2, coll(0)],
       [M.co + M.coLen * 0.38, coll(1)],
       [M.co + M.coLen * 0.54, coll(1)],
       [M.co + M.coLen * 0.72, coll(2)],
-      [M.co + M.coLen * 0.9, coll(2)],
-      [M.de, P.detailsA],
-      [M.de + M.deLen * 0.3, P.detailsA],
-      [M.de + M.deLen * 0.5, P.detailsB],
-      [M.de + M.deLen * 0.64, P.detailsB],
-      [M.de + M.deLen * 0.84, P.detailsC],
+      [M.co + M.coLen * 0.92, coll(2)],
+      [M.de + M.deLen * 0.04, P.detailsA],
+      [M.de + M.deLen * 0.28, P.detailsA],
+      [M.de + M.deLen * 0.4, P.detailsB],
+      [M.de + M.deLen * 0.6, P.detailsB],
+      [M.de + M.deLen * 0.72, P.detailsC],
       [M.de + M.deLen, P.detailsC],
-      [M.pr, P.away],
-      [M.cl - H, P.away],
-      [M.cl - H * 0.1, P.closing],
+      // it leaves with the details, waits out of sight, and arrives with the closing scene
+      [M.de + M.deLen + H, shift(P.detailsC, 2), 'linear'],
+      [M.cl - H, shift({ ...P.closing, dark: 0 }, -2), 'jump'],
+      [M.cl, P.closing, 'linear'],
+      // then it scrolls away with the page as the footer comes up
+      [M.cl + M.foot, shift(P.closing, (2 * M.foot) / H), 'linear'],
     ];
-    travel = Math.max(0, $('#steps').scrollWidth - innerWidth);
     scene?.layout(innerWidth, viewH());
   }
 
   // --- every frame: pose the phone and run the scenes that hold still
+  const intro = { t: reducedMotion ? 1 : 0 };
   let introDone = false;
   let collAt = -1;
   let factAt = -1;
   let lastY = 0;
-  const steps = $('#steps');
+  const steps = $$('#steps li');
+  const stepsFill = $('#steps-fill');
   const facts = $$('.fact');
   const typed = $('#typed');
   const domain = $('#typed-domain');
   const spanFill = $('#span-fill');
   const spanLabel = $('#span-label');
-  let shown = { typed: null, days: null };
+  let shown = { typed: null, days: null, steps: -1 };
   const typedFull = 'riya-and-dev';
   const nav = $('#nav');
   const meta = $('meta[name="theme-color"]');
+  const glow = $('#glow');
 
   function swap(list, from, to, linesOf) {
     const out = list[from];
@@ -284,7 +349,34 @@ async function boot() {
     const y = scrollY;
     const H = M.H;
 
-    if (scene && introDone) scene.setPose(poseAt(frames, y));
+    // the phone
+    let pose = poseAt(frames, y);
+    if (intro.t < 1) pose = mix(load, pose, intro.t);
+    const fp = span(y, M.de, M.de + M.deLen);
+    const f = Math.min(2, Math.floor(fp * 3));
+    if (scene && introDone) {
+      scene.setPose(pose);
+      const turns = poseAt(frames, y).turns;
+      scene.setScreen(
+        y < M.co - H * 0.5 ? 'engagement'
+          : y < M.de - H * 0.5 ? itemScreens[clamp(Math.round(turns), 0, items.length - 1)]
+          : y < M.de + M.deLen + H * 0.5 ? SCREENS_IN_DETAILS[f]
+          : 'engagement',
+      );
+      // the warm light follows the phone
+      const w = scene.where();
+      const off = Math.abs(w.y) > 1 + w.h || Math.abs(w.x) > 1 + w.h;
+      glow.style.opacity = off ? 0 : 1;
+      glow.style.transform = `translate3d(${((w.x + 1) / 2) * innerWidth}px, ${((1 - w.y) / 2) * H}px, 0) scale(${(w.h * H * 1.7) / 100})`;
+    }
+
+    // the hero's words step back as you leave
+    const hl = span(y, narrow ? 0 : H * 0.08, heroLeave);
+    heroCopy.style.opacity = 1 - hl;
+    heroCopy.style.transform = narrow ? '' : `translate3d(0, ${-hl * H * 0.08}px, 0)`;
+
+    // each scene that holds still fades as it lets go, so its words never cross the phone
+    for (const s of stickies) s.el.style.opacity = 1 - span(y, s.end - H * 0.04, s.end + H * 0.2);
 
     // statement: the sentence fills in word by word
     const sp = span(y, M.st + H * 0.05, M.st + M.stLen * 0.8);
@@ -297,22 +389,25 @@ async function boot() {
     if (at !== collAt) {
       swap(items, collAt, at, (it) => $$('.line-in', it));
       collAt = at;
-      $('#coll-at').textContent = at + 1;
+      $('#coll-at').textContent = pad2(at + 1);
       $('#coll-bar').style.transform = `scaleX(${(at + 1) / items.length})`;
     }
 
-    // details: one fact per third
-    const fp = span(y, M.de, M.de + M.deLen);
-    const f = Math.min(2, Math.floor(fp * 3));
+    // details: one fact per third, and the phone shows each one
     if (f !== factAt) {
       swap(facts, factAt, f, (it) => $$('.line-in', it));
       factAt = f;
       $$('.fact-ticks i').forEach((t, i) => t.classList.toggle('on', i === f));
     }
 
-    // process: the steps travel sideways
-    const pp = easeInOut(span(y, M.pr + H * 0.1, M.pr + M.prLen * 0.92));
-    steps.style.transform = `translate3d(${-pp * travel}px,0,0)`;
+    // process: a gold line runs along the steps and lights each one in turn
+    const pp = span(y, M.pr + H * 0.05, M.pr + M.prLen * 0.85);
+    stepsFill.style.transform = `scaleX(${pp})`;
+    const lit4 = clamp(Math.floor(pp * steps.length) + 1, 1, steps.length);
+    if (lit4 !== shown.steps) {
+      steps.forEach((li, i) => li.classList.toggle('on', i < lit4));
+      shown.steps = lit4;
+    }
 
     // address: the link types itself, then its time runs down
     const ap = span(y, M.ad + H * 0.05, M.ad + M.adLen * 0.38);
@@ -338,7 +433,9 @@ async function boot() {
       meta.content = night ? '#1c1714' : '#f3eee6';
     }
 
-    // the bar steps aside while you read, and returns when you scroll back up
+    // the bar gets a frosted ground past the hero, steps aside while you read and
+    // returns when you scroll back up
+    nav.classList.toggle('solid', y > H * 0.6);
     if (y > H * 0.9 && y > lastY + 4) nav.classList.add('away');
     else if (y < lastY - 4 || y < H * 0.9) nav.classList.remove('away');
     lastY = y;
@@ -353,6 +450,12 @@ async function boot() {
     update();
     scene?.jump();
   }, 200));
+
+  // --- the phone leans towards the pointer
+  if (scene && !reducedMotion && matchMedia('(pointer: fine)').matches) {
+    addEventListener('pointermove', (e) => scene.look((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true });
+    document.addEventListener('pointerleave', () => scene.look(0, 0));
+  }
 
   // --- smooth scrolling on desktop; phones keep their own natural scroll
   let lenis = null;
@@ -395,8 +498,8 @@ async function boot() {
   // --- questions open and close smoothly
   for (const b of $$('.q-btn')) b.addEventListener('click', () => b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true')));
 
-  // --- the curtain lifts
-  scene?.setPose(POSES[small() ? 'narrow' : 'wide'].load);
+  // --- the curtain lifts, and the phone rises into the light, turning to show its screen
+  scene?.setPose(load);
   scene?.jump();
   scene?.start();
   const open = gsap.timeline({
@@ -412,6 +515,7 @@ async function boot() {
     .to('#curtain', { yPercent: -100, duration: reducedMotion ? 0.01 : 1.4, ease: 'expo.inOut' }, '-=0.1')
     .add(() => {
       introDone = true;
+      if (!reducedMotion) gsap.to(intro, { t: 1, duration: 2.8, ease: 'power3.out' });
       reveal($('#hero-title'));
       rise($$('[data-rise="hero"]'), 0.35);
     }, '-=0.75');

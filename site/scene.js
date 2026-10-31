@@ -1,6 +1,7 @@
-// The landing page's one 3D object: a phone in blue titanium with a frosted glass
-// back, floating in the page's own light. The page decides where it stands for each
-// section (setPose); the real invitations play on its screen.
+// The landing page's one 3D object: a phone in black glass and brushed gold,
+// floating in the page's own light. The page decides where it stands for each
+// section (setPose) and what its screen shows (setScreen); the real invitations
+// play on it.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
@@ -13,10 +14,21 @@ const BEVEL = 0.024;
 
 // The finish, in one place: the frame, the frosted back, the polished camera
 // plateau and the metal rings round each lens.
-const FINISH = { frame: '#4d5669', back: '#222938', plateau: '#202736', ring: '#3f4759' };
+const FINISH = { frame: '#c9a66b', back: '#141415', plateau: '#0b0b0c', ring: '#cfae76' };
 
-// Every screen the phone can show, in the order the page turns through them.
-export const DECK = ['engagement', 'wedding', 'soon', 'engagement'];
+// Wrap a line of canvas text into lines no wider than w.
+function wrap(g, text, w) {
+  const lines = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && g.measureText(next).width > w) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  return [...lines, line];
+}
 
 function roundedRect(w, h, r) {
   const s = new THREE.Shape();
@@ -86,6 +98,175 @@ function soonCard() {
     g.fillText('First birthday', W / 2, H * 0.58);
     g.font = 'italic 400 30px "Bodoni Moda", serif';
     g.fillText('In preparation', W / 2, H * 0.62);
+  });
+}
+
+// A message in a chat, the way guests receive the invitation: a few words and a
+// link that unfurls into a preview card with the couple's names.
+function chatScreen(still, domain) {
+  return canvasTexture(640, 1386, (g, W, H) => {
+    g.fillStyle = '#efe9e1';
+    g.fillRect(0, 0, W, H);
+    // the faint paper pattern chat apps sit on
+    g.fillStyle = 'rgba(120, 100, 80, .05)';
+    for (let y = 150; y < H; y += 46) for (let x = (y / 46) % 2 ? 23 : 0; x < W; x += 46) g.fillRect(x, y, 4, 4);
+
+    // status bar and header
+    g.fillStyle = '#f8f5f0';
+    g.fillRect(0, 0, W, 196);
+    g.fillStyle = '#141210';
+    g.font = '500 26px "Jost", sans-serif';
+    g.fillText('9:41', 52, 64);
+    g.fillRect(W - 110, 46, 50, 22);
+    g.strokeStyle = 'rgba(20, 18, 16, .12)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(0, 196);
+    g.lineTo(W, 196);
+    g.stroke();
+    const av = g.createLinearGradient(40, 110, 116, 186);
+    av.addColorStop(0, '#d9bd8c');
+    av.addColorStop(1, '#a88b5a');
+    g.fillStyle = av;
+    g.beginPath();
+    g.arc(80, 146, 34, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#fff';
+    g.font = '400 30px "Bodoni Moda", serif';
+    g.textAlign = 'center';
+    g.fillText('I K', 80, 157);
+    g.textAlign = 'left';
+    g.fillStyle = '#141210';
+    g.font = '500 30px "Jost", sans-serif';
+    g.fillText('Ishita & Kabir', 134, 140);
+    g.fillStyle = '#8a8075';
+    g.font = '300 22px "Jost", sans-serif';
+    g.fillText('online', 134, 172);
+
+    // date chip
+    g.fillStyle = 'rgba(255, 255, 255, .8)';
+    g.beginPath();
+    g.roundRect(W / 2 - 60, 236, 120, 40, 12);
+    g.fill();
+    g.fillStyle = '#8a8075';
+    g.font = '400 20px "Jost", sans-serif';
+    g.textAlign = 'center';
+    g.fillText('Today', W / 2, 263);
+    g.textAlign = 'left';
+
+    // the message: a preview card, then the words and the link
+    const bx = 34;
+    const bw = 470;
+    const by = 316;
+    const pad = 14;
+    const imgH = 300;
+    g.font = '300 26px "Jost", sans-serif';
+    const words = wrap(g, 'We would love you to be there. Tap to open your invitation.', bw - 2 * pad - 10);
+    const bh = pad + imgH + 120 + 16 + words.length * 36 + 40 + 44;
+    g.shadowColor = 'rgba(0, 0, 0, .08)';
+    g.shadowBlur = 6;
+    g.shadowOffsetY = 2;
+    g.fillStyle = '#fff';
+    g.beginPath();
+    g.roundRect(bx, by, bw, bh, 22);
+    g.fill();
+    g.shadowColor = 'transparent';
+    // preview
+    g.save();
+    g.beginPath();
+    g.roundRect(bx + pad, by + pad, bw - 2 * pad, imgH + 120, 14);
+    g.clip();
+    g.fillStyle = '#f4efe7';
+    g.fillRect(bx + pad, by + pad, bw - 2 * pad, imgH + 120);
+    if (still) {
+      const iw = still.width;
+      const ih = still.height;
+      const sw = iw;
+      const sh = (iw * imgH) / (bw - 2 * pad);
+      g.drawImage(still, 0, Math.max(0, ih * 0.08), sw, Math.min(sh, ih), bx + pad, by + pad, bw - 2 * pad, imgH);
+    }
+    g.fillStyle = '#141210';
+    g.font = '500 25px "Jost", sans-serif';
+    g.fillText('Ishita & Kabir are getting engaged', bx + pad + 18, by + pad + imgH + 46);
+    g.fillStyle = '#8a8075';
+    g.font = '300 21px "Jost", sans-serif';
+    g.fillText('An invitation, 13 December', bx + pad + 18, by + pad + imgH + 78);
+    g.fillText(domain, bx + pad + 18, by + pad + imgH + 106);
+    g.restore();
+    // words and link
+    let ty = by + pad + imgH + 120 + 16 + 30;
+    g.fillStyle = '#141210';
+    g.font = '300 26px "Jost", sans-serif';
+    for (const l of words) {
+      g.fillText(l, bx + pad + 6, ty);
+      ty += 36;
+    }
+    g.fillStyle = '#2f6fb0';
+    g.font = '300 24px "Jost", sans-serif';
+    g.fillText(`ishita-and-kabir.${domain}`, bx + pad + 6, ty + 4);
+    g.fillStyle = '#8a8075';
+    g.font = '300 19px "Jost", sans-serif';
+    g.textAlign = 'right';
+    g.fillText('7:02 pm', bx + bw - 18, by + bh - 16);
+    g.textAlign = 'left';
+
+    // a reply on its way
+    const ry = by + bh + 34;
+    g.fillStyle = '#e3f0d4';
+    g.beginPath();
+    g.roundRect(W - 34 - 300, ry, 300, 70, 22);
+    g.fill();
+    g.fillStyle = '#141210';
+    g.font = '300 26px "Jost", sans-serif';
+    g.fillText('This is beautiful!', W - 34 - 300 + 24, ry + 44);
+
+    // composer
+    g.fillStyle = '#f8f5f0';
+    g.fillRect(0, H - 150, W, 150);
+    g.fillStyle = '#fff';
+    g.beginPath();
+    g.roundRect(34, H - 126, W - 68, 66, 33);
+    g.fill();
+    g.fillStyle = '#b4aa9e';
+    g.font = '300 24px "Jost", sans-serif';
+    g.fillText('Message', 70, H - 84);
+  });
+}
+
+// What guests see once the plan ends: a short thank-you note in place of the invitation.
+function thanksCard() {
+  return canvasTexture(640, 1386, (g, W, H) => {
+    const bg = g.createRadialGradient(W / 2, H * 0.45, 40, W / 2, H * 0.45, H * 0.7);
+    bg.addColorStop(0, '#2a221c');
+    bg.addColorStop(1, '#16110e');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(201, 166, 107, .55)';
+    g.lineWidth = 2;
+    g.strokeRect(44, 44, W - 88, H - 88);
+    g.strokeStyle = 'rgba(201, 166, 107, .25)';
+    g.strokeRect(58, 58, W - 116, H - 116);
+    g.textAlign = 'center';
+    g.fillStyle = '#c9a66b';
+    g.font = 'italic 400 34px "Bodoni Moda", serif';
+    g.fillText('With gratitude', W / 2, H * 0.36);
+    g.fillStyle = '#f3eee6';
+    g.font = '400 76px "Bodoni Moda", Didot, serif';
+    g.fillText('Ishita', W / 2, H * 0.45);
+    g.font = 'italic 400 44px "Bodoni Moda", serif';
+    g.fillStyle = '#c9a66b';
+    g.fillText('&', W / 2, H * 0.45 + 62);
+    g.fillStyle = '#f3eee6';
+    g.font = '400 76px "Bodoni Moda", Didot, serif';
+    g.fillText('Kabir', W / 2, H * 0.45 + 140);
+    g.fillStyle = '#c9a66b';
+    g.fillRect(W / 2 - 40, H * 0.62, 80, 2);
+    g.fillStyle = 'rgba(243, 238, 230, .7)';
+    g.font = '300 27px "Jost", sans-serif';
+    g.fillText('Thank you for celebrating with us.', W / 2, H * 0.67);
+    g.fillStyle = 'rgba(243, 238, 230, .45)';
+    g.font = '300 22px "Jost", sans-serif';
+    g.fillText('This invitation has now closed.', W / 2, H * 0.7);
   });
 }
 
@@ -192,7 +373,7 @@ function cameraBack() {
   };
 
   // frosted back glass, laid exactly over the body's back face
-  const frosted = new THREE.MeshPhysicalMaterial({ color: FINISH.back, roughness: 0.5, metalness: 0.05, clearcoat: 0.3, clearcoatRoughness: 0.6, envMapIntensity: 0.75 });
+  const frosted = new THREE.MeshPhysicalMaterial({ color: FINISH.back, roughness: 0.46, metalness: 0.05, clearcoat: 0.35, clearcoatRoughness: 0.5, envMapIntensity: 0.8 });
   flat(new THREE.ShapeGeometry(roundedRect(PHONE.w - 2 * BEVEL, PHONE.h - 2 * BEVEL, PHONE.r - BEVEL), 18), frosted, 0, 0, z0 - 0.0006);
 
   // the plateau
@@ -206,7 +387,7 @@ function cameraBack() {
   const top = z0 - P.rise; // the plateau's outer face
 
   // a metal housing turned on a lathe: rounded crown, an inner lip, then down to the glass
-  const ring = new THREE.MeshPhysicalMaterial({ color: FINISH.ring, metalness: 1, roughness: 0.2, side: THREE.DoubleSide });
+  const ring = new THREE.MeshPhysicalMaterial({ color: FINISH.ring, metalness: 1, roughness: 0.18, side: THREE.DoubleSide });
   const housing = (R, tall, u, v) => {
     const pts = [
       [0.8, 0.6], [0.83, 0.88], [0.88, 1], [0.95, 1], [0.99, 0.84], [1, 0.56], [1, 0.1], [1.03, 0],
@@ -235,7 +416,7 @@ function cameraBack() {
   return back;
 }
 
-export async function createScene(canvas, { films, stills: stillUrls, reducedMotion, low }) {
+export async function createScene(canvas, { films, stills: stillUrls, domain = 'yourdomain.in', reducedMotion, low }) {
   const loader = new THREE.TextureLoader();
   const stills = {};
   await Promise.all(
@@ -312,11 +493,13 @@ export async function createScene(canvas, { films, stills: stillUrls, reducedMot
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadowMat);
   scene.add(shadow);
 
-  // --- the films
+  // --- what the screen can show: the films, and a few still cards
   const screens = {
     engagement: film(films.engagement),
     wedding: film(films.wedding),
     soon: { texture: soonCard(), video: null },
+    chat: { texture: chatScreen(stills.engagement?.image, domain), video: null },
+    thanks: { texture: thanksCard(), video: null },
   };
   for (const [k, s] of Object.entries(screens)) {
     if (!s.video) continue;
@@ -325,6 +508,8 @@ export async function createScene(canvas, { films, stills: stillUrls, reducedMot
     s.still = stills[k];
   }
   let showing = '';
+  let wanted = 'engagement';
+  let bright = 1; // the screen dims to black and wakes again when it changes in view
   function showScreen(name) {
     if (name === showing) return;
     showing = name;
@@ -341,9 +526,13 @@ export async function createScene(canvas, { films, stills: stillUrls, reducedMot
 
   // --- poses: where the phone is, in screen terms
   // x, y: centre in the viewport (-1…1); h: its height as a share of the viewport;
-  // ry etc.: rotation; turns: whole spins, which also step through DECK; dark: 0 by day, 1 at night.
+  // ry etc.: rotation; turns: whole spins; dark: 0 by day, 1 at night.
   const target = { x: 0.4, y: -1.6, h: 0.6, rx: 0, ry: -0.4, rz: 0, turns: 0, dark: 0, shadow: 1 };
   const now = { ...target };
+  const offFrame = (p) => Math.abs(p.y) > 1 + p.h * 1.1 || Math.abs(p.x) > 1 + p.h;
+  // the phone leans a little towards the pointer
+  const look = { x: 0, y: 0 };
+  const looking = { x: 0, y: 0 };
   let size = { w: 1, h: 1 };
 
   function layout(w, h) {
@@ -362,19 +551,36 @@ export async function createScene(canvas, { films, stills: stillUrls, reducedMot
     const dt = Math.min(clock.getDelta(), 0.05);
     time += dt;
     const k = reducedMotion ? 1 : 1 - Math.exp(-dt * 5.5); // smooth follow, the same at any frame rate
-    for (const p in target) now[p] += (target[p] - now[p]) * k;
+    // out of frame at both ends of a move: go straight there rather than sweep across the page
+    if (offFrame(now) && offFrame(target)) Object.assign(now, target);
+    else for (const p in target) now[p] += (target[p] - now[p]) * k;
+    const kl = 1 - Math.exp(-dt * 2.5);
+    looking.x += (look.x - looking.x) * kl;
+    looking.y += (look.y - looking.y) * kl;
 
     const halfH = DIST * TAN;
-    const s = (now.h * 2 * halfH) / PHONE.h;
+    // mid-spin the phone tips back a little and draws in, so a turn reads as a flourish
+    // in depth rather than a flat edge
+    const spin = Math.sin(Math.PI * (now.turns - Math.floor(now.turns)));
+    const s = ((now.h * 2 * halfH) / PHONE.h) * (1 - 0.07 * spin);
     const bob = reducedMotion ? 0 : Math.sin(time * 0.9) * 0.012;
     const sway = reducedMotion ? 0 : Math.sin(time * 0.45) * 0.03;
-    phone.position.set(now.x * halfH * camera.aspect, (now.y + bob) * halfH, 0);
+    phone.position.set(now.x * halfH * camera.aspect, (now.y + bob + 0.03 * spin) * halfH, 0);
     phone.scale.setScalar(s);
-    phone.rotation.set(now.rx, 0, now.rz);
-    turn.rotation.y = now.ry + sway + now.turns * Math.PI * 2;
+    phone.rotation.set(now.rx - looking.y * 0.07 + 0.24 * spin, 0, now.rz - 0.07 * spin);
+    turn.rotation.y = now.ry + sway + looking.x * 0.16 + now.turns * Math.PI * 2;
 
-    // a spin swaps the screen while its back is to us
-    showScreen(DECK[Math.max(0, Math.min(DECK.length - 1, Math.round(now.turns)))]);
+    // a new screen: swapped unseen while the back is to us, otherwise the screen
+    // sleeps for a moment and wakes on the new one
+    const facing = Math.cos(turn.rotation.y) * Math.cos(phone.rotation.x) > 0.15;
+    if (wanted !== showing) {
+      if (!facing || reducedMotion || !showing) showScreen(wanted);
+      else if ((bright -= dt * 5) <= 0) {
+        bright = 0;
+        showScreen(wanted);
+      }
+    } else bright = Math.min(1, bright + dt * 3.2);
+    screenMat.color.setScalar(bright * bright);
     sheenTex.offset.x = -turn.rotation.y * 0.18;
 
     // floor shadow
@@ -412,7 +618,7 @@ export async function createScene(canvas, { films, stills: stillUrls, reducedMot
 
   // Upload every texture and compile every shader before the first visible frame.
   layout(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
-  for (const t of [mask, sheenTex, shadowMat.map, screens.soon.texture, stills.engagement, stills.wedding]) renderer.initTexture(t);
+  for (const t of [mask, sheenTex, shadowMat.map, screens.soon.texture, screens.chat.texture, screens.thanks.texture, stills.engagement, stills.wedding]) renderer.initTexture(t);
   await renderer.compileAsync(scene, camera);
 
   let running = false;
@@ -420,6 +626,18 @@ export async function createScene(canvas, { films, stills: stillUrls, reducedMot
     layout,
     setPose(p) {
       Object.assign(target, p);
+    },
+    setScreen(name) {
+      if (screens[name]) wanted = name;
+    },
+    // the pointer, -1…1 across the window
+    look(x, y) {
+      look.x = x;
+      look.y = y;
+    },
+    // where the phone is right now, in pose terms
+    where() {
+      return { x: now.x, y: now.y, h: now.h, dark: now.dark };
     },
     jump() {
       Object.assign(now, target); // no easing, e.g. after a resize or for reduced motion
