@@ -403,7 +403,9 @@ async function boot() {
 
     // as the footer rises over the closing scene, the phone fades into the night
     const covered = span(y, M.cl + H * 0.04, M.cl + Math.min(M.foot, H) * 0.5);
-    stage.style.opacity = 1 - covered;
+    // (never quite 0: a fully transparent canvas loses its drawing surface, and getting
+    // it back costs a visible stall when the phone fades in again)
+    stage.style.opacity = Math.max(0.001, 1 - covered);
     // the closing words fade too, but only where the footer would cut through them
     closingCopy.style.opacity = M.copyCut ? 1 - covered : '';
     if (!narrow) closingCopy.style.translate = `0 ${-covered * 36}px`;
@@ -512,7 +514,16 @@ async function boot() {
   let prevY = scrollY;
   let settling = false;
   let touching = false;
-  addEventListener('touchstart', () => (touching = true), { passive: true });
+  let glide = null; // the settle's own scroll animation on phones
+  addEventListener('touchstart', () => {
+    touching = true;
+    if (glide) {
+      // a finger on the glass always wins over the settle
+      glide.kill();
+      glide = null;
+      settling = false;
+    }
+  }, { passive: true });
   for (const ev of ['touchend', 'touchcancel']) addEventListener(ev, () => { touching = false; moved = performance.now(); }, { passive: true });
   function settle(y) {
     const A = M.cl;
@@ -526,9 +537,21 @@ async function boot() {
       moved = performance.now();
     };
     if (lenis) lenis.scrollTo(to, { duration: 1.2, onComplete: done });
-    else {
-      scrollTo({ top: to, behavior: reducedMotion ? 'auto' : 'smooth' });
-      setTimeout(done, 950);
+    else if (reducedMotion) {
+      scrollTo(0, to);
+      done();
+    } else {
+      // our own glide rather than the browser's smooth scroll, whose length varies by
+      // phone: this one always lands exactly, and we know when it has
+      const at = { y };
+      glide = gsap.to(at, {
+        y: to, duration: 0.9, ease: 'power2.inOut',
+        onUpdate: () => scrollTo(0, at.y),
+        onComplete: () => {
+          glide = null;
+          done();
+        },
+      });
     }
   }
   gsap.ticker.add(() => {

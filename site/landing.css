@@ -142,7 +142,7 @@ html.night .nav-cta:hover { background: var(--ivory); color: var(--ink); }
 .coll-scan { display: flex; align-items: center; gap: 22px; margin-top: 34px; max-width: 28em; }
 .qr-mini {
   --c: var(--gold); --k: 14px;
-  position: relative; flex: none; width: 104px; aspect-ratio: 1; padding: 12px; overflow: hidden;
+  position: relative; flex: none; width: 108px; aspect-ratio: 1; padding: 6px; overflow: hidden;
   background:
     linear-gradient(var(--c), var(--c)) left top / var(--k) 1px no-repeat, linear-gradient(var(--c), var(--c)) left top / 1px var(--k) no-repeat,
     linear-gradient(var(--c), var(--c)) right top / var(--k) 1px no-repeat, linear-gradient(var(--c), var(--c)) right top / 1px var(--k) no-repeat,
@@ -168,7 +168,7 @@ html.night .nav-cta:hover { background: var(--ivory); color: var(--ink); }
   .coll-line { margin-top: 10px; font-size: 16px; }
   .coll-acts, .coll-soon { margin-top: 22px; }
   .coll-scan { margin-top: 20px; }
-  .qr-mini { width: 86px; padding: 9px; }
+  .qr-mini { width: 90px; padding: 5px; }
 }
 @media (max-width: 760px) and (max-aspect-ratio: 4/5), (max-width: 560px) {
   .collection .sticky, .details .sticky { align-items: flex-end; padding: 0 var(--gutter) 4svh; }
