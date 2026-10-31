@@ -563,15 +563,14 @@ export async function createScene(canvas, { films, stills: stillUrls, domain = '
     looking.y += (look.y - looking.y) * kl;
 
     const halfH = DIST * TAN;
-    // mid-spin the phone tips back a little and draws in, so a turn reads as a flourish
-    // in depth rather than a flat edge
+    // while it turns over, the phone draws in a touch and lifts, as a hand would lift it
     const spin = Math.sin(Math.PI * (now.turns - Math.floor(now.turns)));
-    const s = ((now.h * 2 * halfH) / PHONE.h) * (1 - 0.07 * spin);
+    const s = ((now.h * 2 * halfH) / PHONE.h) * (1 - 0.035 * spin);
     const bob = reducedMotion ? 0 : Math.sin(time * 0.9) * 0.012;
     const sway = reducedMotion ? 0 : Math.sin(time * 0.45) * 0.03;
-    phone.position.set(now.x * halfH * camera.aspect, (now.y + bob + 0.03 * spin) * halfH, 0);
+    phone.position.set(now.x * halfH * camera.aspect, (now.y + bob + 0.02 * spin) * halfH, 0);
     phone.scale.setScalar(s);
-    phone.rotation.set(now.rx - looking.y * 0.07 + 0.24 * spin, 0, now.rz - 0.07 * spin);
+    phone.rotation.set(now.rx - looking.y * 0.07 + 0.06 * spin, 0, now.rz - 0.02 * spin);
     turn.rotation.y = now.ry + sway + looking.x * 0.16 + now.turns * Math.PI * 2;
 
     // a new screen: swapped unseen while the back is to us, otherwise the screen

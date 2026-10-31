@@ -118,7 +118,7 @@ html.night .nav-cta:hover { background: var(--ivory); color: var(--ink); }
 }
 
 /* Collection */
-.collection { height: 400vh; }
+.collection { height: 460vh; }
 .collection .sticky, .details .sticky { display: flex; align-items: center; padding: 84px var(--gutter) 24px; }
 .coll-copy { position: relative; width: min(560px, 44vw); }
 .coll-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; }

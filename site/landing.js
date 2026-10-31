@@ -110,23 +110,30 @@ function renderPlans(cat) {
 // height. These hold the angles; where the phone stands is fitted to the words around
 // it when the page is measured, so the two never overlap.
 const PI = Math.PI;
+// turns count whole turns made so far: after the collection's two the phone keeps that
+// count, so it never unwinds
 const ANGLES = {
   hero: { rx: 0.04, ry: -0.38, rz: 0.03, turns: 0, dark: 0 },
   statement: { rx: 0.06, ry: -0.7, rz: 0.02, turns: 0, dark: 0 },
   collection: { rx: 0, ry: -0.14, rz: 0, turns: 0, dark: 0 },
-  // between two designs the phone leans away a little while its screen changes
-  collectionTurn: { rx: 0.05, ry: -0.58, rz: 0.03, turns: 0, dark: 0 },
-  detailsA: { rx: 0.05, ry: -0.46, rz: 0.025, turns: 0, dark: 0 },
-  detailsB: { rx: 0.02, ry: -0.14, rz: 0, turns: 0, dark: 0 },
-  detailsC: { rx: 0.04, ry: 0.24, rz: -0.015, turns: 0, dark: 0 },
-  closing: { rx: 0.02, ry: -0.3, rz: 0.03, turns: 0, dark: 1 },
+  // between two designs the phone turns over in a slow half-turn and rests on its
+  // back, at an angle where the gold frame and the camera catch the light, then
+  // turns on round to show the next design
+  collectionBack: { rx: 0.1, ry: -0.55, rz: 0.04, dark: 0 },
+  detailsA: { rx: 0.05, ry: -0.46, rz: 0.025, turns: 2, dark: 0 },
+  detailsB: { rx: 0.02, ry: -0.14, rz: 0, turns: 2, dark: 0 },
+  detailsC: { rx: 0.04, ry: 0.24, rz: -0.015, turns: 2, dark: 0 },
+  closing: { rx: 0.02, ry: -0.3, rz: 0.03, turns: 2, dark: 1 },
 };
 // on a wide screen: the phone's height as a share of the window; it stands in the
 // middle of the room the words leave on the right
 const WIDE = { hero: 0.72, statement: 0.66, collection: 0.72, details: 0.72, closing: 0.68 };
 const SCREENS_IN_DETAILS = ['chat', 'engagement', 'thanks'];
-// where in the collection's hold each design hands over to the next
-const COLL_TURNS = [0.29, 0.63];
+// where in the collection's hold the phone rests on its back and hands one design
+// over to the next; each half-turn takes 14% of the hold, the rest 6%
+const COLL_TURNS = [0.29, 0.71];
+const HALF_TURN = 0.14;
+const BACK_REST = 0.03;
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 // frames: [scroll y, pose, how to get there from the frame before: eased, 'linear' or 'jump']
@@ -278,7 +285,8 @@ async function boot() {
       detailsC: { ...at.details, ...ANGLES.detailsC, shadow },
       closing: { ...at.closing, ...ANGLES.closing, shadow: 0 },
     };
-    const turning = { ...P.collection, ...ANGLES.collectionTurn, h: P.collection.h * 0.97 };
+    const front = (n) => ({ ...P.collection, turns: n });
+    const back = (n) => ({ ...P.collection, ...ANGLES.collectionBack, turns: n + 0.5 });
     const shift = (p, d) => ({ ...p, y: p.y + d }); // d in pose units: 2 is one window height
     // the opening: the phone rises from below the fold, turning from its back to its screen
     load = { ...P.hero, y: P.hero.y - 1.9, rx: 0.45, ry: P.hero.ry - PI, rz: 0.12 };
@@ -291,14 +299,15 @@ async function boot() {
       [0, P.hero],
       ...(narrow ? [[rise, P.statement, 'linear']] : [[rise, P.hero], [M.st, P.statement]]),
       [M.st + M.stLen * 0.86, P.statement],
-      [M.co, P.collection],
-      // each design hands over to the next with a gentle lean, never a spin
-      ...COLL_TURNS.flatMap((at) => [
-        [M.co + M.coLen * (at - 0.12), P.collection],
-        [M.co + M.coLen * at, turning],
-        [M.co + M.coLen * (at + 0.12), P.collection],
+      [M.co, front(0)],
+      // design by design: a slow half-turn onto the back, a rest, and on round to the next
+      ...COLL_TURNS.flatMap((at, i) => [
+        [M.co + M.coLen * (at - BACK_REST - HALF_TURN), front(i)],
+        [M.co + M.coLen * (at - BACK_REST), back(i)],
+        [M.co + M.coLen * (at + BACK_REST), back(i)],
+        [M.co + M.coLen * (at + BACK_REST + HALF_TURN), front(i + 1)],
       ]),
-      [M.co + M.coLen * 0.92, P.collection],
+      [M.co + M.coLen * 0.92, front(COLL_TURNS.length)],
       [M.de + M.deLen * 0.04, P.detailsA],
       [M.de + M.deLen * 0.28, P.detailsA],
       [M.de + M.deLen * 0.4, P.detailsB],
