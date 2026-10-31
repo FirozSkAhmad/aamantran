@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "invite-platform",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["serve.py", "5180", "--lan"],
+      "port": 5180
+    }
+  ]
+}

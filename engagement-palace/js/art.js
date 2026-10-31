@@ -1,0 +1,698 @@
+// The engagement template's illustration: a Rajasthani palace drawn as SVG in
+// code, rasterised once into canvases for the 3D stage. Nothing is downloaded.
+// One library of shaded flowers and carved ornaments is reused by every texture.
+
+const NS = 'http://www.w3.org/2000/svg';
+const n1 = (v) => Math.round(v * 10) / 10;
+
+export async function rasterize(svg, w, h) {
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    return c;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+const doc = (w, h, body, defs = '') => `<svg xmlns="${NS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${defs}</defs>${body}</svg>`;
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const ring = (n, fn) => Array.from({ length: n }, (_, i) => fn((i * 360) / n, i)).join('');
+const use = (id, x, y, s = 1, rot = 0) => `<use href="#${id}" transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(rot)}) scale(${+s.toFixed(4)})"/>`;
+
+// ---------- the cusped (Mughal) arch ----------
+
+// Points on a two-centred pointed arch, left springing to apex (SVG y-down).
+function pointedArc(cx, spring, hw, point, steps) {
+  const e = hw * point * 2;
+  const R = hw + e;
+  const ta = Math.acos(-e / R);
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = Math.PI - ((Math.PI - ta) * i) / steps;
+    pts.push([cx + e + R * Math.cos(t), spring - R * Math.sin(t)]);
+  }
+  return pts;
+}
+
+export const archRise = (hw, point = 0.18) => {
+  const e = hw * point * 2;
+  const R = hw + e;
+  return R * Math.sin(Math.acos(-e / R));
+};
+
+// Arch outline whose inner edge is scalloped into lobes. half: 0 whole, -1 left leaf, 1 right leaf.
+export function archD({ cx, base, hw, spring, lobes = 4, point = 0.18, bulge = 0.62, half = 0 }) {
+  const left = pointedArc(cx, spring, hw, point, lobes);
+  const right = left.map(([x, y]) => [2 * cx - x, y]).reverse();
+  const lobe = ([x0, y0], [x1, y1]) => {
+    const r = Math.hypot(x1 - x0, y1 - y0) * bulge;
+    return `A${n1(r)} ${n1(r)} 0 0 0 ${n1(x1)} ${n1(y1)}`;
+  };
+  const apex = left[left.length - 1];
+  let d = '';
+  if (half <= 0) {
+    d += `M${n1(cx - hw)} ${n1(base)}L${n1(cx - hw)} ${n1(spring)}`;
+    for (let i = 1; i < left.length; i++) d += lobe(left[i - 1], left[i]);
+  } else d += `M${n1(cx)} ${n1(base)}L${n1(apex[0])} ${n1(apex[1])}`;
+  if (half >= 0) {
+    for (let i = 1; i < right.length; i++) d += lobe(right[i - 1], right[i]);
+    d += `L${n1(cx + hw)} ${n1(base)}Z`;
+  } else d += `L${n1(cx)} ${n1(base)}Z`;
+  return d;
+}
+
+// Evenly spaced points along a smooth pointed arch, left springing → apex → right springing.
+function archPoints(cx, spring, hw, gap, point = 0.18) {
+  const left = pointedArc(cx, spring, hw, point, 160);
+  const pts = [left[0]];
+  let acc = 0;
+  for (let i = 1; i < left.length; i++) {
+    acc += Math.hypot(left[i][0] - left[i - 1][0], left[i][1] - left[i - 1][1]);
+    if (acc >= gap) {
+      acc = 0;
+      pts.push(left[i]);
+    }
+  }
+  return pts.concat(pts.slice(0, -1).map(([x, y]) => [2 * cx - x, y]).reverse());
+}
+
+const vline = (x, y0, y1, gap) => {
+  const pts = [];
+  for (let y = y0; y <= y1; y += gap) pts.push([x, y]);
+  return pts;
+};
+
+// ---------- the flower library ----------
+
+const GRADIENTS = `
+<radialGradient id="gRose" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="105"><stop offset="0" stop-color="#4f0410"/><stop offset=".32" stop-color="#9c1029"/><stop offset=".7" stop-color="#d33450"/><stop offset="1" stop-color="#f07a8e"/></radialGradient>
+<linearGradient id="gBud" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-30"><stop offset="0" stop-color="#8a0d25"/><stop offset="1" stop-color="#e2465f"/></linearGradient>
+<radialGradient id="gPeony" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="105"><stop offset="0" stop-color="#d06683"/><stop offset=".35" stop-color="#efacbd"/><stop offset=".75" stop-color="#fcdde5"/><stop offset="1" stop-color="#fff6f8"/></radialGradient>
+<radialGradient id="gDaisy" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="110"><stop offset="0" stop-color="#c3b8a5"/><stop offset=".33" stop-color="#ebe5da"/><stop offset=".6" stop-color="#fbf9f5"/><stop offset="1" stop-color="#ffffff"/></radialGradient>
+<radialGradient id="gDisc" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#eaa525"/><stop offset="1" stop-color="#b86a0c"/></radialGradient>
+<radialGradient id="gCosmos" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="105"><stop offset="0" stop-color="#6d0b3a"/><stop offset=".22" stop-color="#b91d68"/><stop offset=".5" stop-color="#e2579b"/><stop offset="1" stop-color="#fbc6de"/></radialGradient>
+<linearGradient id="gBract" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-62"><stop offset="0" stop-color="#7d0848"/><stop offset=".45" stop-color="#d42c80"/><stop offset="1" stop-color="#f765b2"/></linearGradient>
+<linearGradient id="gLeaf" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-72"><stop offset="0" stop-color="#2f5a29"/><stop offset=".6" stop-color="#5a8848"/><stop offset="1" stop-color="#8fb875"/></linearGradient>
+<linearGradient id="gSage" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-62"><stop offset="0" stop-color="#5d7d56"/><stop offset="1" stop-color="#bdd0b5"/></linearGradient>
+<radialGradient id="gMari" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="34"><stop offset="0" stop-color="#a84203"/><stop offset=".5" stop-color="#ec8110"/><stop offset="1" stop-color="#ffc63f"/></radialGradient>
+<linearGradient id="gJas" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-20"><stop offset="0" stop-color="#e6d8c0"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+<radialGradient id="gPearl" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f3ebe5"/><stop offset="1" stop-color="#c6bab1"/></radialGradient>
+<linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8e19a"/><stop offset=".4" stop-color="#d7a945"/><stop offset=".7" stop-color="#a6741d"/><stop offset="1" stop-color="#f2d27c"/></linearGradient>
+<linearGradient id="gGoldV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8e19a"/><stop offset=".5" stop-color="#cf9d3c"/><stop offset="1" stop-color="#9e6d1c"/></linearGradient>`;
+
+function roseG() {
+  const petal = (a, d, rx, ry) =>
+    `<g transform="rotate(${a})"><ellipse cx="3" cy="${-d + 5}" rx="${rx}" ry="${ry}" fill="#3d030c" opacity=".38"/><ellipse cy="${-d}" rx="${rx}" ry="${ry}" fill="url(#gRose)"/><path d="M${n1(-rx * 0.82)} ${n1(-d - ry * 0.25)}Q0 ${n1(-d - ry * 1.18)} ${n1(rx * 0.82)} ${n1(-d - ry * 0.25)}" stroke="#f9a3b1" stroke-width="2.4" fill="none" opacity=".75"/></g>`;
+  let s = '<circle r="96" fill="#56050f"/>';
+  s += ring(6, (a) => petal(a, 58, 52, 44));
+  s += ring(5, (a) => petal(a + 36, 40, 40, 33));
+  s += ring(5, (a) => petal(a + 14, 25, 28, 23));
+  s += ring(3, (a) => petal(a + 52, 12, 18, 15));
+  s += '<path d="M-9 3C-11 -12 9 -17 12 -3C15 11 -5 17 -11 7C-16 -3 -6 -14 6 -12" fill="none" stroke="#42030d" stroke-width="3.2" stroke-linecap="round"/>';
+  return `<g id="f-rose">${s}</g>`;
+}
+
+function peonyG() {
+  const ruffle = (rx, ry, y0) => {
+    const Y = (v) => n1(v + y0);
+    return `M${-rx} ${Y(0)}C${-rx} ${Y(-ry * 0.9)} ${n1(-rx * 0.62)} ${Y(-ry * 1.25)} ${n1(-rx * 0.3)} ${Y(-ry * 1.08)}Q0 ${Y(-ry * 1.42)} ${n1(rx * 0.3)} ${Y(-ry * 1.08)}C${n1(rx * 0.62)} ${Y(-ry * 1.25)} ${rx} ${Y(-ry * 0.9)} ${rx} ${Y(0)}Z`;
+  };
+  const petal = (a, d, rx, ry) => {
+    const p = ruffle(rx, ry, -d + ry * 0.55);
+    return `<g transform="rotate(${a})"><path d="${p}" fill="#9e4560" opacity=".25" transform="translate(2 4)"/><path d="${p}" fill="url(#gPeony)" stroke="#ffffff" stroke-width="1.5" stroke-opacity=".6"/></g>`;
+  };
+  let s = '<circle r="90" fill="#e7a0b2"/>';
+  s += ring(7, (a) => petal(a, 66, 40, 38)) + ring(7, (a) => petal(a + 25, 48, 34, 32)) + ring(6, (a) => petal(a + 10, 32, 27, 26)) + ring(5, (a) => petal(a + 40, 17, 19, 18));
+  s += ring(12, (a) => `<circle cx="0" cy="-7" r="2.6" fill="#e8b445" transform="rotate(${a})"/>`);
+  return `<g id="f-peony">${s}</g>`;
+}
+
+function daisyG(r) {
+  const petal = (a, L, W) =>
+    `<path transform="rotate(${n1(a)})" d="M${n1(-W)} -26C${n1(-W * 1.35)} ${n1(-L * 0.6)} ${n1(-W * 1.2)} ${n1(-L * 0.92)} ${n1(-W * 0.45)} ${n1(-L)}L0 ${n1(-L * 0.955)}L${n1(W * 0.45)} ${n1(-L)}C${n1(W * 1.2)} ${n1(-L * 0.92)} ${n1(W * 1.35)} ${n1(-L * 0.6)} ${n1(W)} -26Z" fill="url(#gDaisy)" stroke="#d3cabb" stroke-width="1.3"/>`;
+  let s = '';
+  for (let i = 0; i < 21; i++) s += petal((i * 360) / 21 + (r() - 0.5) * 6, 100 + (r() - 0.5) * 10, 11 + r() * 2);
+  for (let i = 0; i < 17; i++) s += petal((i * 360) / 17 + 9 + (r() - 0.5) * 6, 86 + (r() - 0.5) * 8, 10 + r() * 2);
+  s += '<circle r="35" fill="#c47510"/>';
+  s += ring(28, (a) => `<circle cx="0" cy="-29" r="4.6" fill="#e59c20" stroke="#b0680b" stroke-width=".8" transform="rotate(${a})"/>`);
+  s += '<circle r="25" fill="url(#gDisc)"/>';
+  for (let i = 0; i < 34; i++) {
+    const a = r() * Math.PI * 2;
+    const d = Math.sqrt(r()) * 21;
+    s += `<circle cx="${n1(Math.cos(a) * d)}" cy="${n1(Math.sin(a) * d)}" r="1.5" fill="#a65c09" opacity=".55"/>`;
+  }
+  s += '<ellipse cx="-8" cy="-9" rx="10" ry="6" fill="#fff6c8" opacity=".5"/>';
+  return `<g id="f-daisy">${s}</g>`;
+}
+
+function cosmosG() {
+  const P = 'M-13 -14C-30 -40 -36 -80 -24 -100L-12 -93L0 -103L12 -93L24 -100C36 -80 30 -40 13 -14Z';
+  let s = ring(8, (a) => `<g transform="rotate(${a + 4})"><path d="${P}" transform="translate(3 4)" fill="#5e0a33" opacity=".22"/><path d="${P}" fill="url(#gCosmos)" stroke="#c23a7d" stroke-width="1"/><path d="M0 -18V-96M-5 -24L-14 -90M5 -24L14 -90" stroke="#fde3ee" stroke-width="1.3" opacity=".5"/></g>`);
+  s += '<circle r="20" fill="#6a0b38"/>' + ring(16, (a) => `<circle cx="0" cy="-15" r="3.4" fill="#f4c63a" transform="rotate(${a})"/>`) + '<circle r="10" fill="#e9b02c"/><circle cx="-3" cy="-3" r="3.5" fill="#fff0a8" opacity=".6"/>';
+  return `<g id="f-cosmos">${s}</g>`;
+}
+
+function bougainG() {
+  const B = 'M0 0C18 -6 30 -26 27 -44C24 -60 8 -64 0 -57C-8 -64 -24 -60 -27 -44C-30 -26 -18 -6 0 0Z';
+  const bract = (a) => `<g transform="rotate(${a})"><path d="${B}" fill="url(#gBract)" stroke="#6d063f" stroke-width=".9"/><path d="M0 -4V-52M0 -16Q-11 -28 -17 -42M0 -16Q11 -28 17 -42M0 -32Q-7 -42 -9 -50M0 -32Q7 -42 9 -50" stroke="#ffa4d2" stroke-width="1.1" fill="none" opacity=".55"/></g>`;
+  const floret = (a) => `<g transform="rotate(${a})"><ellipse cy="-7" rx="3" ry="7.5" fill="#fff4ea"/><path d="M0 -19l2.2 3 3.6.4-2.6 2.4.7 3.6L0 -11.8l-3.9 1.7.7-3.6-2.6-2.4 3.6-.4z" fill="#fffdf8"/><circle cy="-14.5" r="1.5" fill="#efc443"/></g>`;
+  const group = (x, y, sc, rot) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${sc})">${bract(0)}${bract(120)}${bract(240)}${floret(60)}${floret(180)}${floret(300)}</g>`;
+  let s = '';
+  for (const [x, y, a, sc] of [[-62, 48, -125, 1.05], [70, 40, 120, 1], [-18, -78, -10, 0.95], [58, -62, 40, 0.85], [-75, -30, -70, 0.9]]) s += use('f-leaf', x, y, sc, a);
+  for (const g of [[-40, -18, 1.05, 10], [42, -26, 1, 70], [4, 36, 1.1, 200], [-62, 44, 0.85, 150], [68, 40, 0.8, 250], [-12, -66, 0.9, 30], [34, 82, 0.75, 300]]) s += group(...g);
+  return `<g id="f-bougain">${s}</g>`;
+}
+
+function smallParts() {
+  const leaf = '<g id="f-leaf"><path d="M0 0C14 -10 21 -40 0 -72C-21 -40 -14 -10 0 0Z" fill="url(#gLeaf)" stroke="#2c5226" stroke-width=".9"/><path d="M0 -4Q2 -36 0 -66" stroke="#bcd8a6" stroke-width="1.6" fill="none"/><path d="M0 -18L9 -26M0 -30L11 -38M0 -42L9 -50M0 -18L-9 -26M0 -30L-11 -38M0 -42L-9 -50" stroke="#a6c891" stroke-width=".9" opacity=".8"/></g>';
+  const sage = '<g id="f-sage"><path d="M0 0C10 -12 13 -38 0 -62C-13 -38 -10 -12 0 0Z" fill="url(#gSage)" stroke="#52704c" stroke-width=".8"/><path d="M0 -4V-56" stroke="#dce7d6" stroke-width="1.4"/></g>';
+  let mari = '<circle r="34" fill="#9a3c03"/>';
+  for (const [rad, n, rx, ry] of [[27, 20, 7, 9], [20, 16, 6.5, 8.5], [13, 12, 6, 8], [6, 7, 5, 6.5]]) mari += ring(n, (a) => `<ellipse cy="${-rad}" rx="${rx}" ry="${ry}" transform="rotate(${n1(a + rad)})" fill="url(#gMari)" stroke="#c15c08" stroke-width=".7"/>`);
+  const jbud = '<g id="f-jbud"><path d="M0 0C3 -3 4.5 -12 0 -20C-4.5 -12 -3 -3 0 0Z" fill="url(#gJas)" stroke="#ded1bb" stroke-width=".6"/><path d="M-2.6 1.5L0 -3L2.6 1.5Z" fill="#78a15c"/></g>';
+  const jflower = `<g id="f-jflower">${ring(5, (a) => `<ellipse cy="-8" rx="4.4" ry="8.5" transform="rotate(${a})" fill="#fffdf8" stroke="#e5dbcb" stroke-width=".6"/>`)}<circle r="2.4" fill="#f0d99f"/></g>`;
+  const rosebud = '<g id="f-rosebud"><path d="M0 0C9 -6 11 -20 0 -30C-11 -20 -9 -6 0 0Z" fill="url(#gBud)"/><path d="M-1 -4C-6 -14 4 -22 3 -28" stroke="#5a0612" stroke-width="1.2" fill="none"/><path d="M0 2L-9 -9L-2 -6ZM0 2L9 -9L2 -6Z" fill="#5c8744"/></g>';
+  const pearl = '<g id="f-pearl"><circle r="6" fill="url(#gPearl)"/><circle cx="-2" cy="-2.2" r="1.6" fill="#fff" opacity=".9"/></g>';
+  const bell = '<g id="f-bell"><path d="M0 -14C5 -14 7 -8 7.5 -2C8 3 10 5 10 7H-10C-10 5 -8 3 -7.5 -2C-7 -8 -5 -14 0 -14Z" fill="url(#gGold)" stroke="#94661a" stroke-width=".8"/><circle cy="9" r="2.4" fill="#b8862f"/><circle cy="-16" r="2" fill="#d6a744"/></g>';
+  const gyp = `<g id="f-gyp">${ring(5, (a) => `<circle cx="0" cy="-3.2" r="3.3" fill="#ffffff" stroke="#e6e0d5" stroke-width=".6" transform="rotate(${a})"/>`)}<circle r="1.6" fill="#efe5d0"/></g>`;
+  const urn = '<g id="f-urn"><ellipse cy="2" rx="17" ry="14" fill="url(#gGold)" stroke="#8d6119" stroke-width="1"/><rect x="-7" y="-16" width="14" height="6" fill="url(#gGoldV)"/><ellipse cy="-17" rx="11" ry="3.5" fill="#e8c46a" stroke="#8d6119" stroke-width=".8"/><ellipse cx="-6" cy="-3" rx="4" ry="7" fill="#fff3c4" opacity=".5"/><rect x="-9" y="15" width="18" height="4" rx="1" fill="#b98a2f"/></g>';
+  // carved stone and wood rosettes: highlight up-left, shadow down-right, then the face
+  const carved = (id, hi, lo, face, centre) =>
+    `<g id="${id}">${ring(8, (a) => `<g transform="rotate(${a})"><ellipse cx=".9" cy="-10" rx="4.6" ry="9" fill="${lo}"/><ellipse cx="-.7" cy="-12" rx="4.6" ry="9" fill="${hi}"/><ellipse cy="-11" rx="4.4" ry="8.6" fill="${face}"/></g>`)}<circle r="5" fill="${lo}"/><circle r="4.2" fill="${centre}"/><circle cx="-1" cy="-1" r="1.6" fill="#f6dc8d"/></g>`;
+  return [leaf, sage, `<g id="f-mari">${mari}</g>`, jbud, jflower, rosebud, pearl, bell, gyp, urn, carved('f-srose', '#fdebd3', '#a5714a', '#dcab7f', '#c3895c'), carved('f-wrose', '#8d5d3e', '#160a04', '#4b2c1b', '#b88a3a')].join('');
+}
+
+let floraCache = null;
+function flora() {
+  if (!floraCache) floraCache = GRADIENTS + roseG() + peonyG() + daisyG(rng(41)) + cosmosG() + bougainG() + smallParts();
+  return floraCache;
+}
+
+// ---------- ornament helpers (all sizes in px) ----------
+
+const pathAngle = (pts, i) => {
+  const [ax, ay] = pts[Math.max(0, i - 1)];
+  const [bx, by] = pts[Math.min(pts.length - 1, i + 1)];
+  return (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
+};
+
+// A rope of blossoms along a path: leaves tucked underneath, jasmine clusters, and a
+// rose or marigold every few steps. size = the radius of a rose in px.
+function floralRope(pts, size, r) {
+  let leaves = '';
+  let blooms = '';
+  pts.forEach(([x, y], i) => {
+    const a = pathAngle(pts, i);
+    if (i % 2 === 0) leaves += use('f-leaf', x, y, size / 52, a + 35) + use('f-leaf', x, y, size / 58, a + 145);
+    const kind = i % 6;
+    if (kind === 0) blooms += use('f-rose', x, y, size / 96, r() * 360);
+    else if (kind === 3) blooms += use('f-mari', x, y, size / 35, r() * 360);
+    else {
+      blooms += use('f-jbud', x, y, size / 21, a - 70 + (r() - 0.5) * 30) + use('f-jbud', x, y, size / 23, a + 70 + (r() - 0.5) * 30);
+      if (kind !== 2) blooms += use('f-jflower', x, y, size / 24, r() * 72);
+    }
+  });
+  return leaves + blooms;
+}
+
+// A strung line of jasmine buds, alternating sides, with a rosebud now and then.
+function jasmineLine(pts, size, r) {
+  return pts
+    .map(([x, y], i) => {
+      const a = pathAngle(pts, i);
+      if (i % 7 === 3) return use('f-rosebud', x, y, size / 26, a + (i % 2 ? 80 : -80));
+      return use('f-jbud', x, y, size / 20, a + (i % 2 ? 70 : -70) + (r() - 0.5) * 20);
+    })
+    .join('');
+}
+
+// A hanging strand: pearls and jasmine, a rosebud every few, finished with a little bell.
+function strandOf(x, y0, y1, size) {
+  let s = '';
+  let i = 0;
+  for (let y = y0; y < y1; y += size * 2.1, i++) {
+    if (i % 4 === 2) s += use('f-rosebud', x, y + size, size / 22, 180);
+    else if (i % 2) s += use('f-pearl', x, y, size / 6);
+    else s += use('f-jbud', x, y + size * 0.9, size / 18, 180);
+  }
+  return s + use('f-bell', x, y1 + size * 1.6, size / 9);
+}
+
+// A carved line in relief: a dark edge below-right, a light edge above-left, then the face.
+function relief(d, w, face, hi = '#fbe6cc', lo = '#a06d46') {
+  return `<path d="${d}" fill="none" stroke="${lo}" stroke-width="${n1(w)}" stroke-linecap="round" transform="translate(${n1(w * 0.3)} ${n1(w * 0.4)})"/><path d="${d}" fill="none" stroke="${hi}" stroke-width="${n1(w)}" stroke-linecap="round" transform="translate(${n1(-w * 0.25)} ${n1(-w * 0.35)})"/><path d="${d}" fill="none" stroke="${face}" stroke-width="${n1(w)}" stroke-linecap="round"/>`;
+}
+
+// A filled shape with a bevel: shadow offset down-right, light offset up-left, then the fill.
+function bevel(d, fill, depth, hi = '#fff1dc', lo = '#93633f') {
+  return `<path d="${d}" fill="${lo}" transform="translate(${n1(depth * 0.6)} ${n1(depth * 0.9)})"/><path d="${d}" fill="${hi}" opacity=".7" transform="translate(${n1(-depth * 0.5)} ${n1(-depth * 0.7)})"/><path d="${d}" fill="${fill}"/>`;
+}
+
+// A carved vine climbing a panel: a wavy stem with leaves in relief.
+function carvedVine(x, y0, y1, amp, w) {
+  let d = `M${n1(x)} ${n1(y1)}`;
+  const steps = 18;
+  for (let i = 1; i <= steps; i++) {
+    const y = y1 + ((y0 - y1) * i) / steps;
+    d += `L${n1(x + Math.sin(i * 0.9) * amp)} ${n1(y)}`;
+  }
+  let s = relief(d, w, '#d6a374');
+  for (let i = 2; i < steps; i += 3) {
+    const y = y1 + ((y0 - y1) * i) / steps;
+    const sx = x + Math.sin(i * 0.9) * amp;
+    const side = i % 2 ? 1 : -1;
+    s += relief(`M${n1(sx)} ${n1(y)}q${n1(side * amp * 1.4)} ${n1(-amp * 0.4)} ${n1(side * amp * 1.6)} ${n1(-amp * 1.4)}`, w * 0.8, '#d6a374');
+  }
+  return s;
+}
+
+// Stone grain: a small tile of soft specks.
+const GRAIN = (id, dark) => `<pattern id="${id}" width="64" height="64" patternUnits="userSpaceOnUse">${(() => {
+  const r = rng(id.length * 31);
+  let s = '';
+  for (let i = 0; i < 26; i++) s += `<circle cx="${n1(r() * 64)}" cy="${n1(r() * 64)}" r="${n1(0.6 + r() * 1.3)}" fill="${r() < 0.5 ? dark : '#fff6e8'}" opacity="${n1(0.12 + r() * 0.18)}"/>`;
+  return s;
+})()}</pattern>`;
+
+// ---------- the front of the palace ----------
+
+const WALL_DEFS = `
+<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ebc59e"/><stop offset="1" stop-color="#d6a175"/></linearGradient>
+<linearGradient id="recess" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b623d"/><stop offset=".6" stop-color="#b97f53"/><stop offset="1" stop-color="#c99263"/></linearGradient>
+<radialGradient id="sun" cx=".5" cy=".42" r=".55"><stop offset="0" stop-color="#fff4dd" stop-opacity=".38"/><stop offset="1" stop-color="#fff4dd" stop-opacity="0"/></radialGradient>
+${GRAIN('grain', '#a77249')}`;
+
+// Stone courses: one path with all the joints.
+function courses(w, h, k, seed) {
+  const r = rng(seed);
+  let d = '';
+  const ch = 0.32 * k;
+  for (let y = ch, row = 0; y < h; y += ch, row++) {
+    d += `M0 ${n1(y)}H${n1(w)}`;
+    for (let x = (row % 2) * 0.35 * k + r() * 0.1 * k; x < w; x += 0.7 * k) d += `M${n1(x)} ${n1(y - ch)}V${n1(y)}`;
+  }
+  return `<path d="${d}" stroke="#bf885b" stroke-width="${n1(0.008 * k)}" opacity=".32" fill="none"/>`;
+}
+
+// A blind niche: a small cusped arch recessed into the wall, with a brass urn of flowers.
+function niche(cx, base, hw, spring, k, r, vase = true) {
+  const outer = archD({ cx, base, hw: hw + 0.06 * k, spring, lobes: 3 });
+  const inner = archD({ cx, base, hw, spring, lobes: 3 });
+  let s = bevel(outer, '#c99161', 0.012 * k) + `<path d="${inner}" fill="url(#recess)"/><path d="${inner}" fill="none" stroke="#f3d5b4" stroke-width="${n1(0.01 * k)}" opacity=".7"/>`;
+  if (vase) {
+    // sizes are fractions of the niche's half-width
+    const uS = hw * 0.0147;
+    const urnY = base - 0.05 * k - 19 * uS;
+    s += use('f-leaf', cx - hw * 0.12, urnY - 17 * uS, hw * 0.0042, -40) + use('f-leaf', cx + hw * 0.12, urnY - 17 * uS, hw * 0.0042, 40);
+    s += use('f-peony', cx - hw * 0.14, urnY - 26 * uS, hw * 0.00105) + use('f-rose', cx + hw * 0.05, urnY - 30 * uS, hw * 0.00125, r() * 360) + use('f-jflower', cx + hw * 0.2, urnY - 22 * uS, hw * 0.0045);
+    s += use('f-urn', cx, urnY, uS);
+  }
+  return s;
+}
+
+// Centre of the facade: plane spans x in [-PW/2, PW/2], y in [floor, top] (world units).
+export function facadeSVG({ PW, floor, top, k, door }) {
+  const W = Math.round(PW * k);
+  const H = Math.round((top - floor) * k);
+  const X = (x) => (x + PW / 2) * k;
+  const Y = (y) => (top - y) * k;
+  const r = rng(3);
+  const cx = X(0);
+  const base = Y(floor);
+  const hw = door.hw * k;
+  const spring = Y(door.spring);
+  const fw = 1.62 * k;
+  const ftop = Y(2.55);
+  let body = `<rect width="${W}" height="${H}" fill="url(#wall)"/><rect width="${W}" height="${H}" fill="url(#grain)"/>${courses(W, H, k, 3)}`;
+
+  for (const s of [-1, 1]) {
+    for (let x = 2.6; x < PW / 2 + 0.7; x += 1.3) body += niche(X(s * x), Y(-1.25), 0.42 * k, Y(0.95), k, r) + strandOf(X(s * x), Y(1.95), Y(1.2), 0.022 * k);
+    // pilasters hugging the main frame, carved with a climbing vine
+    const px = X(s * 1.77);
+    body += bevel(`M${n1(px - 0.12 * k)} ${n1(Y(2.9))}H${n1(px + 0.12 * k)}V${n1(base)}H${n1(px - 0.12 * k)}Z`, '#e5bb90', 0.01 * k);
+    body += carvedVine(px, Y(2.75), Y(-1.15), 0.035 * k, 0.012 * k);
+    for (let y = -0.9; y < 2.6; y += 1.1) body += use('f-srose', px, Y(y), 0.0042 * k);
+  }
+
+  // upper screen of small niches under a dentilled cornice
+  for (let x = -PW / 2 + 0.35; x < PW / 2; x += 0.5) body += niche(X(x), Y(3.05), 0.15 * k, Y(3.45), k, r, false);
+  body += bevel(`M0 ${n1(Y(3.0))}H${W}V${n1(Y(2.93))}H0Z`, '#c58c5d', 0.008 * k);
+  let dent = '';
+  for (let x = 0; x < W; x += 0.06 * k) dent += `<rect x="${n1(x)}" y="${n1(Y(2.93))}" width="${n1(0.032 * k)}" height="${n1(0.035 * k)}" fill="#b98055"/>`;
+  body += dent;
+
+  // the frame around the doorway, edged with carved rosettes
+  body += bevel(`M${n1(cx - fw)} ${n1(ftop)}H${n1(cx + fw)}V${n1(base)}H${n1(cx - fw)}Z`, '#efcaa2', 0.016 * k);
+  body += `<rect x="${n1(cx - fw + 0.12 * k)}" y="${n1(ftop + 0.12 * k)}" width="${n1(fw * 2 - 0.24 * k)}" height="${n1(base - ftop - 0.12 * k)}" fill="none" stroke="#cf9a6b" stroke-width="${n1(0.02 * k)}"/>`;
+  for (let x = cx - fw + 0.08 * k; x < cx + fw - 0.04 * k; x += 0.16 * k) body += use('f-srose', x, ftop + 0.065 * k, 0.0026 * k);
+  for (const s of [-1, 1]) for (let y = ftop + 0.22 * k; y < base - 0.1 * k; y += 0.16 * k) body += use('f-srose', cx + s * (fw - 0.065 * k), y, 0.0026 * k);
+  // spandrels: a rosette with carved vines curling out of it
+  for (const s of [-1, 1]) {
+    const sx = cx + s * (fw - 0.45 * k);
+    const sy = ftop + 0.42 * k;
+    body += relief(`M${n1(sx)} ${n1(sy)}c${n1(-s * 0.22 * k)} ${n1(0.06 * k)} ${n1(-s * 0.32 * k)} ${n1(0.22 * k)} ${n1(-s * 0.26 * k)} ${n1(0.36 * k)}`, 0.016 * k, '#d9a777');
+    body += relief(`M${n1(sx)} ${n1(sy)}c${n1(s * 0.1 * k)} ${n1(-0.14 * k)} ${n1(s * 0.24 * k)} ${n1(-0.18 * k)} ${n1(s * 0.3 * k)} ${n1(-0.12 * k)}`, 0.014 * k, '#d9a777');
+    body += use('f-srose', sx, sy, 0.0095 * k);
+  }
+
+  // stepped arch mouldings with bevels, outermost first, and a gilded edge
+  for (const [m, fill] of [[0.34, '#c88e5e'], [0.24, '#edc699'], [0.13, '#d6a172'], [0.055, '#a86e45']]) body += bevel(archD({ cx, base, hw: hw + m * k, spring, lobes: 4 }), fill, 0.008 * k);
+  body += `<path d="${archD({ cx, base, hw: hw + 0.02 * k, spring, lobes: 4 })}" fill="none" stroke="url(#gGold)" stroke-width="${n1(0.016 * k)}"/>`;
+  body += floralRope(archPoints(cx, spring, hw + 0.46 * k, 0.07 * k), 0.058 * k, r);
+  for (const s of [-1, 1]) body += strandOf(cx + s * (hw + 0.46 * k), spring + 0.08 * k, base - 0.65 * k, 0.026 * k);
+
+  // plinth
+  body += bevel(`M0 ${n1(Y(-1.38))}H${W}V${n1(base)}H0Z`, '#bb855a', 0.01 * k);
+  body += `<rect width="${W}" height="${H}" fill="url(#sun)"/>`;
+
+  // cut the doorway out so the doors and the courtyard show through
+  const defs = `${WALL_DEFS}${flora()}<mask id="hole"><rect width="${W}" height="${H}" fill="#fff"/><path d="${archD({ cx, base: base + 2, hw, spring, lobes: 4 })}" fill="#000"/></mask>`;
+  return { svg: doc(W, H, `<g mask="url(#hole)">${body}</g>`, defs), w: W, h: H };
+}
+
+// One repeating bay of side wall (tiles horizontally): a niche with an urn and a strand.
+export function bayTileSVG({ floor, top, k }) {
+  const BW = 1.3;
+  const W = Math.round(BW * k);
+  const H = Math.round((top - floor) * k);
+  const Y = (y) => (top - y) * k;
+  const r = rng(9);
+  let body = `<rect width="${W}" height="${H}" fill="url(#wall)"/><rect width="${W}" height="${H}" fill="url(#grain)"/>${courses(W, H, k, 9)}`;
+  body += niche(W / 2, Y(-1.25), 0.42 * k, Y(0.95), k, r) + strandOf(W / 2, Y(1.95), Y(1.2), 0.022 * k);
+  body += niche(W / 4, Y(3.05), 0.15 * k, Y(3.45), k, r, false) + niche((W * 3) / 4, Y(3.05), 0.15 * k, Y(3.45), k, r, false);
+  body += bevel(`M0 ${n1(Y(3.0))}H${W}V${n1(Y(2.93))}H0Z`, '#c58c5d', 0.008 * k) + bevel(`M0 ${n1(Y(-1.38))}H${W}V${n1(H)}H0Z`, '#bb855a', 0.01 * k);
+  return { svg: doc(W, H, body, WALL_DEFS + flora()), w: W, h: H };
+}
+
+// ---------- the carved wooden doors ----------
+
+export function doorSVG({ hw, rise, spring, k, side }) {
+  // leaf spans x in [0, W]; the doorway centre is at the leaf's inner edge
+  const W = Math.round(hw * k);
+  const H = Math.round((spring + rise) * k);
+  const cx = side < 0 ? W : 0;
+  const shape = archD({ cx, base: H, hw: W, spring: H - spring * k, lobes: 4, half: side });
+  const p = 0.05 * k;
+  const cols = 3;
+  const cw = (W - p * 2) / cols;
+  let grain = '';
+  const r = rng(side < 0 ? 5 : 6);
+  for (let x = 0; x < W; x += 0.018 * k) grain += `<path d="M${n1(x)} 0V${H}" stroke="${r() < 0.5 ? '#21110a' : '#5a3622'}" stroke-width="${n1(0.003 * k)}" opacity="${n1(0.25 + r() * 0.3)}"/>`;
+  let panels = '';
+  for (let y = H - p; y > 0; ) {
+    const ph = cw * 1.12;
+    y -= ph;
+    for (let c = 0; c < cols; c++) {
+      const x = p + c * cw;
+      const inset = cw * 0.12;
+      panels += `<rect x="${n1(x + inset * 0.4)}" y="${n1(y + inset * 0.4)}" width="${n1(cw - inset * 0.8)}" height="${n1(ph - inset * 0.8)}" fill="#1f1009"/>`;
+      panels += `<rect x="${n1(x + inset)}" y="${n1(y + inset)}" width="${n1(cw - inset * 2)}" height="${n1(ph - inset * 2)}" fill="url(#panel)"/>`;
+      panels += `<path d="M${n1(x + inset)} ${n1(y + ph - inset)}V${n1(y + inset)}H${n1(x + cw - inset)}" stroke="#86593b" stroke-width="${n1(0.007 * k)}" fill="none"/><path d="M${n1(x + inset)} ${n1(y + ph - inset)}H${n1(x + cw - inset)}V${n1(y + inset)}" stroke="#140904" stroke-width="${n1(0.007 * k)}" fill="none"/>`;
+      panels += use('f-wrose', x + cw / 2, y + ph / 2, (cw * 0.28) / 20);
+      panels += `<circle cx="${n1(x + inset * 0.4)}" cy="${n1(y + inset * 0.4)}" r="${n1(0.017 * k)}" fill="url(#gGold)" stroke="#6b4a17" stroke-width="${n1(0.003 * k)}"/>`;
+    }
+  }
+  const inner = side < 0 ? W - 0.1 * k : 0.1 * k;
+  const ringY = H - 1.55 * k;
+  const hardware =
+    `<rect x="${n1(side < 0 ? W - 0.05 * k : 0)}" y="0" width="${n1(0.05 * k)}" height="${H}" fill="#24130b"/>` +
+    `<rect x="${n1(side < 0 ? W * 0.35 : 0)}" y="${n1(H - 1.78 * k)}" width="${n1(W * 0.65)}" height="${n1(0.045 * k)}" rx="${n1(0.01 * k)}" fill="url(#gGoldV)" stroke="#6b4a17" stroke-width="${n1(0.004 * k)}"/>` +
+    `<circle cx="${n1(inner)}" cy="${n1(ringY - 0.1 * k)}" r="${n1(0.05 * k)}" fill="url(#gGold)" stroke="#6b4a17" stroke-width="${n1(0.004 * k)}"/><circle cx="${n1(inner)}" cy="${n1(ringY - 0.1 * k)}" r="${n1(0.018 * k)}" fill="#8d6119"/>` +
+    `<circle cx="${n1(inner)}" cy="${n1(ringY)}" r="${n1(0.09 * k)}" fill="none" stroke="url(#gGold)" stroke-width="${n1(0.03 * k)}"/><circle cx="${n1(inner)}" cy="${n1(ringY)}" r="${n1(0.09 * k)}" fill="none" stroke="#fff3c0" stroke-width="${n1(0.006 * k)}" stroke-dasharray="${n1(0.08 * k)} ${n1(0.5 * k)}" opacity=".7"/>`;
+  const defs = `<linearGradient id="wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${side < 0 ? '#2a170e' : '#4d2e1d'}"/><stop offset="1" stop-color="${side < 0 ? '#4d2e1d' : '#2a170e'}"/></linearGradient>
+<linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a3622"/><stop offset="1" stop-color="#3a2216"/></linearGradient>
+<clipPath id="leaf"><path d="${shape}"/></clipPath>${flora()}`;
+  const body = `<g clip-path="url(#leaf)"><rect width="${W}" height="${H}" fill="url(#wood)"/>${grain}${panels}${hardware}</g><path d="${shape}" fill="none" stroke="#1a0c06" stroke-width="${n1(0.05 * k)}"/><path d="${shape}" fill="none" stroke="url(#gGold)" stroke-width="${n1(0.008 * k)}" opacity=".8"/>`;
+  return { svg: doc(W, H, body, defs), w: W, h: H };
+}
+
+// ---------- the freestanding arch in the courtyard ----------
+
+// Adds the points of one scallop between p0 and p1, bulging to the right of travel
+// (into the opening when the outline runs clockwise). World units, y up.
+function lobe(p0, p1, bulge, steps, out) {
+  const dx = p1[0] - p0[0];
+  const dy = p1[1] - p0[1];
+  const c = Math.hypot(dx, dy);
+  const rad = c * bulge;
+  const h = Math.sqrt(Math.max(0, rad * rad - (c * c) / 4));
+  const nx = dy / c;
+  const ny = -dx / c;
+  const cx = (p0[0] + p1[0]) / 2 - nx * h;
+  const cy = (p0[1] + p1[1]) / 2 - ny * h;
+  const a0 = Math.atan2(p0[1] - cy, p0[0] - cx);
+  let da = Math.atan2(p1[1] - cy, p1[0] - cx) - a0;
+  while (da > Math.PI) da -= 2 * Math.PI;
+  while (da < -Math.PI) da += 2 * Math.PI;
+  for (let i = 1; i <= steps; i++) out.push([cx + rad * Math.cos(a0 + (da * i) / steps), cy + rad * Math.sin(a0 + (da * i) / steps)]);
+}
+
+const pointedUp = (hw, spring, point, n) => {
+  const e = hw * point * 2;
+  const R = hw + e;
+  const ta = Math.acos(-e / R);
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = Math.PI - ((Math.PI - ta) * i) / n;
+    return [e + R * Math.cos(t), spring + R * Math.sin(t)];
+  });
+};
+
+// The arch frame's silhouette as one solid inverted U: plinths, pillars, a pointed
+// outer arch with a finial, and a cusped opening down to the floor. World units, y up.
+export function frameGeometry({ hw, floor, spring, band, lobes = 5 }) {
+  const left = pointedUp(hw, spring, 0.18, lobes);
+  const ridge = left.concat(left.map(([x, y]) => [-x, y]).reverse().slice(1));
+  const opening = [[-hw, floor], ridge[0]];
+  for (let i = 1; i < ridge.length; i++) lobe(ridge[i - 1], ridge[i], 0.62, 6, opening);
+  opening.push([hw, floor]);
+  const ow = hw + band;
+  const arcAll = pointedUp(ow, spring, 0.22, 24);
+  const arc = arcAll.slice(0, -1);
+  const apexOuter = arcAll[24][1];
+  const finial = apexOuter + band * 0.9;
+  const plinth = band * 0.25;
+  const outer = [
+    [-ow - plinth, floor], [-ow - plinth, floor + 0.28], [-ow, floor + 0.32],
+    ...arc,
+    [-band * 0.25, apexOuter], [0, finial], [band * 0.25, apexOuter],
+    ...arc.map(([x, y]) => [-x, y]).reverse(),
+    [ow, floor + 0.32], [ow + plinth, floor + 0.28], [ow + plinth, floor],
+  ];
+  return { outline: outer.concat([...opening].reverse()), opening, apexOuter, finial, ow, plinth };
+}
+
+// Paint for the front of the arch frame. The texture spans x in [-HW, HW], y in [floor, top].
+export function frameSVG({ hw, floor, spring, apex, band, k, HW, top, geo }) {
+  const W = Math.round(HW * 2 * k);
+  const H = Math.round((top - floor) * k);
+  const X = (x) => (x + HW) * k;
+  const Y = (y) => (top - y) * k;
+  const r = rng(13);
+  const cx = X(0);
+  const base = Y(floor);
+  const s = Y(spring);
+  const B = band * k;
+  const toPath = (pts) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${n1(X(x))} ${n1(Y(y))}`).join('');
+  let body = `<rect width="${W}" height="${H}" fill="url(#fStone)"/><rect width="${W}" height="${H}" fill="url(#fgrain)"/>`;
+
+  // stepped, bevelled mouldings around the opening
+  // sunlit carving: soft warm shadows rather than dark brown
+  for (const [m, fill] of [[0.9, '#dfae80'], [0.7, '#f4d8b5'], [0.5, '#e8bc92'], [0.3, '#f7dfc1'], [0.12, '#d29e70']]) {
+    body += bevel(archD({ cx, base, hw: hw * k + B * m, spring: s, lobes: 5 }), fill, Math.max(1.2, B * 0.026), '#fff4e3', '#b9875c');
+  }
+  // pillars: a recessed panel with a carved vine and a lotus at its foot
+  for (const side of [-1, 1]) {
+    const px = X(side * (hw + band * 0.5));
+    const pw = B * 0.62;
+    const top0 = s + B * 0.38;
+    const bot = base - 0.42 * k;
+    body += bevel(`M${n1(px - pw / 2)} ${n1(top0)}H${n1(px + pw / 2)}V${n1(bot)}H${n1(px - pw / 2)}Z`, '#d9a679', Math.max(1.5, B * 0.03), '#fbe7cf', '#9a6842');
+    body += carvedVine(px, top0 + B * 0.25, bot - B * 0.3, pw * 0.16, Math.max(1.6, B * 0.045));
+    body += use('f-srose', px, top0 + B * 0.18, (pw * 0.34) / 20) + use('f-srose', px, bot - B * 0.2, (pw * 0.34) / 20);
+    // capital where the arch springs, with a gold band
+    const cap = `M${n1(X(side < 0 ? -geo.ow - geo.plinth * 0.6 : hw))} ${n1(s - B * 0.16)}H${n1(X(side < 0 ? -hw : geo.ow + geo.plinth * 0.6))}V${n1(s + B * 0.16)}H${n1(X(side < 0 ? -geo.ow - geo.plinth * 0.6 : hw))}Z`;
+    body += bevel(cap, '#c99062', Math.max(1.5, B * 0.03));
+    body += `<rect x="${n1(Math.min(X(side * hw), X(side * (geo.ow + geo.plinth * 0.6))))}" y="${n1(s - B * 0.035)}" width="${n1((band + geo.plinth * 0.6) * k)}" height="${n1(B * 0.07)}" fill="url(#gGoldV)"/>`;
+    // plinth: a band of carved lotus petals
+    for (let i = 0; i < 4; i++) body += use('f-srose', X(side * (hw + band * (0.18 + i * 0.22))), base - 0.16 * k, (B * 0.17) / 20);
+  }
+  // a gilded edge right at the opening
+  body += `<path d="${toPath(geo.opening)}" fill="none" stroke="url(#gGold)" stroke-width="${n1(Math.max(2, B * 0.07))}"/>`;
+  // jasmine lining just outside the opening, and a full floral rope along the arch band
+  body += jasmineLine(archPoints(cx, s, hw * k + B * 0.22, B * 0.11), B * 0.28, r);
+  body += floralRope(archPoints(cx, s, hw * k + B * 0.62, B * 0.2), B * 0.27, r);
+  for (const side of [-1, 1]) body += strandOf(X(side * (hw + band * 0.62)), s + B * 0.25, s + B * 2.6, B * 0.09);
+  // keystone: a carved lotus medallion with a gold heart
+  body += use('f-srose', cx, Y(apex) - B * 0.5, (B * 0.55) / 20);
+  // gilded finial and a fine border where stone meets sky
+  body += `<path d="M${n1(cx)} ${n1(Y(geo.finial))}C${n1(cx + B * 0.3)} ${n1(Y(geo.apexOuter + band * 0.4))} ${n1(cx + B * 0.22)} ${n1(Y(geo.apexOuter))} ${n1(cx)} ${n1(Y(geo.apexOuter - band * 0.1))}C${n1(cx - B * 0.22)} ${n1(Y(geo.apexOuter))} ${n1(cx - B * 0.3)} ${n1(Y(geo.apexOuter + band * 0.4))} ${n1(cx)} ${n1(Y(geo.finial))}Z" fill="url(#gGold)" stroke="#8d6119" stroke-width="${n1(Math.max(1, B * 0.02))}"/>`;
+  const outline = `${toPath(geo.outline)}Z`;
+  body += `<path d="${outline}" fill="none" stroke="#a87048" stroke-width="${n1(Math.max(2, B * 0.08))}"/><path d="${outline}" fill="none" stroke="#f6dcbc" stroke-width="${n1(Math.max(1, B * 0.025))}" transform="translate(${n1(-B * 0.02)} ${n1(-B * 0.03)})" opacity=".8"/>`;
+  const defs = `<linearGradient id="fStone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5d8b4"/><stop offset="1" stop-color="#dcab7e"/></linearGradient>${GRAIN('fgrain', '#a77249')}${flora()}`;
+  return { svg: doc(W, H, body, defs), w: W, h: H };
+}
+
+export function jaliSVG({ hw, rise, spring, k, side }) {
+  const W = Math.round(hw * k);
+  const H = Math.round((spring + rise) * k);
+  const cx = side < 0 ? W : 0;
+  const shape = archD({ cx, base: H, hw: W, spring: H - spring * k, lobes: 5, half: side });
+  const t = Math.max(10, 0.1 * k);
+  const sw = n1(Math.max(1.4, 0.012 * k));
+  const star = (x, y) => `<path d="M${n1(x)} ${n1(y - t * 0.22)}L${n1(x + t * 0.07)} ${n1(y - t * 0.07)}L${n1(x + t * 0.22)} ${n1(y)}L${n1(x + t * 0.07)} ${n1(y + t * 0.07)}L${n1(x)} ${n1(y + t * 0.22)}L${n1(x - t * 0.07)} ${n1(y + t * 0.07)}L${n1(x - t * 0.22)} ${n1(y)}L${n1(x - t * 0.07)} ${n1(y - t * 0.07)}Z" fill="url(#gGold)"/>`;
+  const defs = `<pattern id="lat" width="${n1(t)}" height="${n1(t)}" patternUnits="userSpaceOnUse">
+${[[0, 0], [t, 0], [0, t], [t, t]].map(([x, y]) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(t / 2)}" fill="none" stroke="#a87a2a" stroke-width="${sw}"/><circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(t / 2)}" fill="none" stroke="#f3d27e" stroke-width="${n1(sw * 0.45)}"/>`).join('')}
+${star(t / 2, t / 2)}</pattern>
+<clipPath id="leaf"><path d="${shape}"/></clipPath>${GRADIENTS}`;
+  let rails = '';
+  for (let y = H * 0.25; y < H; y += H * 0.25) rails += `<rect x="0" y="${n1(y)}" width="${W}" height="${n1(0.035 * k)}" fill="url(#gGoldV)"/>`;
+  const edge = side < 0 ? W - 0.04 * k : 0;
+  const body = `<g clip-path="url(#leaf)"><rect width="${W}" height="${H}" fill="url(#lat)"/>${rails}<rect x="${n1(edge)}" y="0" width="${n1(0.04 * k)}" height="${H}" fill="url(#gGold)"/></g><path d="${shape}" fill="none" stroke="#9c6f22" stroke-width="${n1(0.05 * k)}"/><path d="${shape}" fill="none" stroke="#f6dc8e" stroke-width="${n1(0.012 * k)}"/>`;
+  return { svg: doc(W, H, body, defs), w: W, h: H };
+}
+
+// ---------- the courtyard ----------
+
+export function skySVG() {
+  const W = 1024;
+  const H = 1024;
+  let clouds = '';
+  const r = rng(11);
+  for (let i = 0; i < 11; i++) {
+    const x = r() * W;
+    const y = 120 + r() * 380;
+    for (let j = 0; j < 3; j++) clouds += `<ellipse cx="${n1(x + (j - 1) * 70)}" cy="${n1(y + (j % 2) * 8)}" rx="${n1(90 + r() * 120)}" ry="${n1(16 + r() * 22)}" fill="url(#cloud)"/>`;
+  }
+  const defs = `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#76b4df"/><stop offset=".45" stop-color="#b2daef"/><stop offset=".72" stop-color="#f4ead9"/><stop offset="1" stop-color="#f7d8b5"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".74" r=".42"><stop offset="0" stop-color="#fff5de" stop-opacity=".9"/><stop offset="1" stop-color="#fff5de" stop-opacity="0"/></radialGradient>
+<radialGradient id="cloud"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`;
+  return { svg: doc(W, H, `<rect width="${W}" height="${H}" fill="url(#sky)"/>${clouds}<rect width="${W}" height="${H}" fill="url(#glow)"/>`, defs), w: W, h: H };
+}
+
+// The arcade across the far side of the pool. Plane spans x in [-CW/2, CW/2], y in [floor, top].
+export function colonnadeSVG({ CW, floor, top, k }) {
+  const W = Math.round(CW * k);
+  const H = Math.round((top - floor) * k);
+  const X = (x) => (x + CW / 2) * k;
+  const Y = (y) => (top - y) * k;
+  const roof = Y(-0.35);
+  let body = `<rect x="0" y="${n1(roof)}" width="${W}" height="${n1(Y(floor) - roof)}" fill="url(#cWall)"/>`;
+  for (let x = -CW / 2 + 0.31; x < CW / 2; x += 0.62) {
+    body += `<path d="${archD({ cx: X(x), base: Y(-1.5), hw: 0.235 * k, spring: Y(-0.95), lobes: 3 })}" fill="#e0b592"/>`;
+    body += `<path d="${archD({ cx: X(x), base: Y(-1.5), hw: 0.19 * k, spring: Y(-0.95), lobes: 3 })}" fill="url(#cArch)"/>`;
+    body += `<rect x="${n1(X(x + 0.31) - 0.035 * k)}" y="${n1(Y(-0.9))}" width="${n1(0.07 * k)}" height="${n1(0.04 * k)}" fill="#e8c39f"/>`;
+  }
+  body += `<rect x="0" y="${n1(Y(-1.5))}" width="${W}" height="${n1(0.1 * k)}" fill="#e7c5a3"/>`;
+  body += `<rect x="0" y="${n1(roof)}" width="${W}" height="${n1(0.05 * k)}" fill="#d9ad88"/><rect x="0" y="${n1(roof + 0.05 * k)}" width="${W}" height="${n1(0.012 * k)}" fill="#f6dcc0"/>`;
+  // parapet with little arched openings, domed kiosks, and a central pavilion
+  body += `<rect x="0" y="${n1(Y(-0.25))}" width="${W}" height="${n1(0.1 * k)}" fill="#f6dcc1"/>`;
+  for (let x = -CW / 2 + 0.12; x < CW / 2; x += 0.24) body += `<rect x="${n1(X(x) - 0.03 * k)}" y="${n1(Y(-0.27))}" width="${n1(0.06 * k)}" height="${n1(0.05 * k)}" rx="${n1(0.03 * k)}" fill="#dcb08d"/>`;
+  for (let x = -CW / 2 + 1.2; x < CW / 2; x += 2.48) if (Math.abs(x) > 0.6) body += kiosk(X(x), Y(-0.25), 0.16 * k, 0.32 * k);
+  body += kiosk(X(0), Y(-0.25), 0.3 * k, 0.42 * k);
+  const defs = `<linearGradient id="dome" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fdf6ee"/><stop offset=".6" stop-color="#ecdccc"/><stop offset="1" stop-color="#d6c2b0"/></linearGradient>
+<linearGradient id="cWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4d6b8"/><stop offset="1" stop-color="#e7c09d"/></linearGradient>
+<linearGradient id="cArch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b98468"/><stop offset="1" stop-color="#d4a786"/></linearGradient>`;
+  return { svg: doc(W, H, body, defs), w: W, h: H };
+}
+
+function kiosk(cx, base, hw, h) {
+  const dome = `M${n1(cx - hw)} ${n1(base - h * 0.45)}C${n1(cx - hw)} ${n1(base - h)} ${n1(cx)} ${n1(base - h * 1.05)} ${n1(cx)} ${n1(base - h * 1.15)}C${n1(cx)} ${n1(base - h * 1.05)} ${n1(cx + hw)} ${n1(base - h)} ${n1(cx + hw)} ${n1(base - h * 0.45)}Z`;
+  return `<rect x="${n1(cx - hw * 0.85)}" y="${n1(base - h * 0.45)}" width="${n1(hw * 1.7)}" height="${n1(h * 0.45)}" fill="#efcfae"/>
+<path d="${archD({ cx, base, hw: hw * 0.32, spring: base - h * 0.2, lobes: 3 })}" fill="#c99a7c"/>
+<rect x="${n1(cx - hw * 0.95)}" y="${n1(base - h * 0.47)}" width="${n1(hw * 1.9)}" height="${n1(h * 0.05)}" fill="#e2bd99"/>
+<path d="${dome}" fill="url(#dome)"/><circle cx="${n1(cx)}" cy="${n1(base - h * 1.2)}" r="${n1(hw * 0.08)}" fill="#d8b35c"/>`;
+}
+
+// Polished stone floor: warm marble tiles with soft veins and a little inlaid star at each corner.
+export function floorTileSVG() {
+  const S = 512;
+  const r = rng(21);
+  let veins = '';
+  for (let i = 0; i < 10; i++) {
+    let d = `M${n1(r() * S)} ${n1(r() * S)}`;
+    for (let j = 0; j < 4; j++) d += `q${n1((r() - 0.5) * 120)} ${n1((r() - 0.5) * 120)} ${n1((r() - 0.5) * 160)} ${n1((r() - 0.5) * 160)}`;
+    veins += `<path d="${d}" stroke="#c9a17b" stroke-width="${n1(0.8 + r() * 1.6)}" fill="none" opacity="${n1(0.18 + r() * 0.2)}"/>`;
+  }
+  const star = (x, y) => `<path d="M${x} ${y - 22}L${x + 7} ${y - 7}L${x + 22} ${y}L${x + 7} ${y + 7}L${x} ${y + 22}L${x - 7} ${y + 7}L${x - 22} ${y}L${x - 7} ${y - 7}Z" fill="#b9714a"/><circle cx="${x}" cy="${y}" r="5" fill="#6f8d5d"/>`;
+  const body = `<rect width="${S}" height="${S}" fill="#efdcc4"/><rect width="${S / 2}" height="${S / 2}" fill="#e7cfb2"/><rect x="${S / 2}" y="${S / 2}" width="${S / 2}" height="${S / 2}" fill="#e7cfb2"/>${veins}
+<path d="M0 0H${S}M0 ${S / 2}H${S}M0 ${S}H${S}M0 0V${S}M${S / 2} 0V${S}M${S} 0V${S}" stroke="#c49a73" stroke-width="5"/>${[[0, 0], [S / 2, 0], [S, 0], [0, S / 2], [S / 2, S / 2], [S, S / 2], [0, S], [S / 2, S], [S, S]].map(([x, y]) => star(x, y)).join('')}`;
+  return { svg: doc(S, S, body), w: S, h: S };
+}
+
+export function waterTileSVG() {
+  const S = 512;
+  const r = rng(33);
+  let waves = '';
+  for (let i = 0; i < 18; i++) {
+    const y = (i + 0.5) * (S / 18);
+    let d = `M0 ${n1(y)}`;
+    for (let x = 0; x <= S; x += 32) d += `L${x} ${n1(y + Math.sin((x / S) * Math.PI * 4 + i) * 3)}`;
+    waves += `<path d="${d}" stroke="${i % 2 ? '#dcf4f3' : '#76b9bf'}" stroke-width="${i % 2 ? 2 : 1.5}" opacity=".55" fill="none"/>`;
+  }
+  for (let i = 0; i < 40; i++) waves += `<ellipse cx="${n1(r() * S)}" cy="${n1(r() * S)}" rx="${n1(4 + r() * 10)}" ry="1.4" fill="#ffffff" opacity="${n1(0.25 + r() * 0.4)}"/>`;
+  return { svg: doc(S, S, `<rect width="${S}" height="${S}" fill="#a5d7d8"/>${waves}`), w: S, h: S };
+}
+
+// ---------- the flower atlas ----------
+
+export const FLOWER_CELLS = ['daisy', 'cosmos', 'rose', 'bougainvillea', 'sprig', 'babysbreath', 'peony'];
+
+function sprigCell(r) {
+  let s = '<path d="M-185 205C-90 95 15 -15 165 -195" stroke="#5f7a53" stroke-width="6" fill="none"/>';
+  for (let i = 1; i <= 12; i++) {
+    const t = i / 13;
+    const x = -185 + 350 * t;
+    const y = 205 - 400 * t + Math.sin(t * Math.PI) * 30;
+    s += use('f-sage', x, y, 1.55 - t * 0.55, 40 + (i % 2 ? -75 : 75) + (r() - 0.5) * 16);
+  }
+  s += use('f-jflower', 160, -200, 2.2) + use('f-jflower', 128, -168, 1.8, 30) + use('f-jbud', 186, -168, 2.2, 60);
+  return s;
+}
+
+function gypCell(r) {
+  let s = '';
+  for (let i = 0; i < 10; i++) {
+    const a = -1.2 + (2.4 * i) / 9 + (r() - 0.5) * 0.2;
+    const len = 150 + r() * 70;
+    const ex = Math.sin(a) * len;
+    const ey = 210 - Math.cos(a) * len - 60;
+    s += `<path d="M0 220Q${n1(ex * 0.4)} 120 ${n1(ex)} ${n1(ey)}" stroke="#96ad8f" stroke-width="3" fill="none"/>`;
+    for (let j = 0; j < 9; j++) s += use('f-gyp', ex + (r() - 0.5) * 80, ey + (r() - 0.5) * 70, 2.3 + r() * 0.8, r() * 72);
+  }
+  return s;
+}
+
+// A 4 x 2 atlas of square cells (each width/4 wide), drawn in a 2048-wide space.
+export function flowerAtlasSVG(width = 2048) {
+  const r = rng(5);
+  const leafRing = (s, d, n, turn = 0) => ring(n, (a) => use('f-leaf', Math.sin(((a + turn) * Math.PI) / 180) * d, -Math.cos(((a + turn) * Math.PI) / 180) * d, s, a + turn));
+  const cells = {
+    daisy: () => use('f-leaf', -100, 130, 1.8, -140) + use('f-leaf', 140, 120, 1.8, 140) + use('f-daisy', 0, 0, 2.25),
+    cosmos: () => use('f-cosmos', 0, 0, 2.3),
+    rose: () => leafRing(1.9, 90, 5, 20) + use('f-rose', 0, 0, 1.85),
+    bougainvillea: () => use('f-bougain', 0, 0, 1.6),
+    sprig: () => sprigCell(r),
+    babysbreath: () => gypCell(r),
+    peony: () => leafRing(1.9, 85, 4, 30) + use('f-peony', 0, 0, 1.95),
+  };
+  // each cell is clipped to its own square so nothing bleeds into a neighbour
+  const body = FLOWER_CELLS.map((name, i) => `<g transform="translate(${(i % 4) * 512 + 256} ${Math.floor(i / 4) * 512 + 256})"><g clip-path="url(#cell)">${cells[name]()}</g></g>`).join('');
+  const defs = `${flora()}<clipPath id="cell"><rect x="-250" y="-250" width="500" height="500"/></clipPath>`;
+  return { svg: doc(width, width / 2, `<g transform="scale(${width / 2048})">${body}</g>`, defs), w: width, h: width / 2 };
+}

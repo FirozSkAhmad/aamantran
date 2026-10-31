@@ -1,0 +1,11 @@
+{
+  "template": "engagement-palace",
+  "couple": ["Ishita", "Kabir"],
+  "headline": "are getting engaged",
+  "date": "2026-12-13T19:00:00+05:30",
+  "hours": 4,
+  "locale": "en-IN",
+  "timezone": "Asia/Kolkata",
+  "venue": { "name": "Rambagh Palace", "city": "Jaipur", "mapQuery": "Rambagh Palace, Jaipur" },
+  "brand": { "name": "yourdomain.in", "url": "" }
+}

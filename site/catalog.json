@@ -1,0 +1,111 @@
+{
+  "brand": {
+    "name": "Aamantran",
+    "domain": "yourdomain.in",
+    "email": "hello@yourdomain.in"
+  },
+  "currency": "₹",
+  "plans": [
+    {
+      "id": "fortnight",
+      "label": "Two weeks",
+      "days": 15,
+      "price": 499,
+      "fits": "For an engagement or a first birthday"
+    },
+    {
+      "id": "season",
+      "label": "Two months",
+      "days": 60,
+      "price": 999,
+      "fits": "For most weddings, with invitations sent four to six weeks ahead",
+      "pick": true
+    },
+    {
+      "id": "half-year",
+      "label": "Six months",
+      "days": 182,
+      "price": 1799,
+      "fits": "For save-the-dates sent early and kept open after the day"
+    }
+  ],
+  "occasions": [
+    {
+      "id": "wedding",
+      "label": "Wedding"
+    },
+    {
+      "id": "engagement",
+      "label": "Engagement"
+    },
+    {
+      "id": "birthday",
+      "label": "First birthday"
+    }
+  ],
+  "templates": [
+    {
+      "id": "engagement-palace",
+      "name": "Palace Courtyard",
+      "occasion": "engagement",
+      "ready": true,
+      "live": true,
+      "line": "Rose-framed doors open onto a palace courtyard, and your names rise inside the arch.",
+      "video": "/site/media/engagement-palace.mp4",
+      "poster": "/site/media/engagement-palace-start.jpg",
+      "still": "/site/media/engagement-palace-card.jpg"
+    },
+    {
+      "id": "wedding-gatefold",
+      "name": "Pearl Gate",
+      "occasion": "wedding",
+      "ready": true,
+      "live": false,
+      "line": "A sealed gate opens, and every arch you pass through holds a chapter of your wedding.",
+      "video": "/site/media/wedding-gatefold.mp4",
+      "poster": "/site/media/wedding-gatefold-start.jpg",
+      "still": "/site/media/wedding-gatefold-card.jpg",
+      "themes": [
+        {
+          "id": "blush",
+          "label": "Blush",
+          "swatch": [
+            "#efd6c8",
+            "#a7795f"
+          ]
+        },
+        {
+          "id": "ivory",
+          "label": "Ivory",
+          "swatch": [
+            "#f2ebdf",
+            "#ad8d57"
+          ]
+        },
+        {
+          "id": "sage",
+          "label": "Sage",
+          "swatch": [
+            "#cdd8c0",
+            "#7f9470"
+          ]
+        },
+        {
+          "id": "royal",
+          "label": "Royal",
+          "swatch": [
+            "#6d1d29",
+            "#d8b06c"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "birthday-balloons",
+      "name": "Balloon Garden",
+      "occasion": "birthday",
+      "ready": false,
+      "line": "Balloons carry your baby’s name up into a soft morning sky."
+    }
+  ]
+}

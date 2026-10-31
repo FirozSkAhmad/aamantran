@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Studio · Aamantran</title>
+  <meta name="description" content="Put your names in a 3D invitation, see it on your phone and get your own link.">
+  <meta name="theme-color" content="#f3eee6">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..600&family=Jost:wght@300..500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/site/base.css">
+  <link rel="stylesheet" href="/site/studio.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="wordmark" href="/" aria-label="Aamantran home">Aamantran</a>
+    <label class="pick">
+      <span class="sr">Design</span>
+      <select id="design"></select>
+    </label>
+    <button class="btn btn-go btn-sm bar-claim" type="button" data-claim>Get your link</button>
+  </header>
+
+  <main class="desk">
+    <section class="panel" aria-labelledby="panel-title">
+      <div class="panel-head">
+        <h1 id="panel-title" class="serif">Your details</h1>
+        <p>The preview changes while you type. Nothing is shared until you get your link.</p>
+      </div>
+      <form id="details" class="details" novalidate autocomplete="off"></form>
+      <p class="restart"><button type="button" class="link" id="restart">Clear my details and start again</button></p>
+    </section>
+
+    <section class="stage" id="stage" aria-label="Preview">
+      <button type="button" class="stage-close btn btn-sm" id="close-preview">Back to my details</button>
+      <div class="device" id="device">
+        <div class="device-screen" id="device-screen">
+          <iframe id="preview" title="Preview of your invitation" allow="fullscreen"></iframe>
+        </div>
+      </div>
+      <div class="stage-acts" id="stage-acts" role="group" aria-label="Preview controls"></div>
+    </section>
+
+    <aside class="check" id="check" aria-labelledby="check-title">
+      <h2 id="check-title" class="serif">See it on your phone</h2>
+      <div class="qr" id="qr" role="img" aria-label="QR code that opens this preview on your phone"></div>
+      <p>Point your phone's camera at the code. After more changes here, reload it on your phone.</p>
+      <p class="check-note" id="check-note"></p>
+    </aside>
+  </main>
+
+  <div class="dock">
+    <button type="button" class="btn" id="open-preview">Preview</button>
+    <button type="button" class="btn btn-go" data-claim>Get your link</button>
+  </div>
+
+  <dialog id="claim" aria-labelledby="claim-title">
+    <form method="dialog" class="claim" id="claim-form" novalidate>
+      <div class="claim-head">
+        <h2 id="claim-title" class="serif">Get your link</h2>
+        <button class="x" value="cancel" aria-label="Close" formnovalidate>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="claim-pick" id="claim-pick">
+        <label class="field" for="sub">
+          <span class="lbl">Your link</span>
+          <span class="link-in">
+            <input id="sub" name="sub" maxlength="40" spellcheck="false" autocapitalize="none" autocomplete="off" inputmode="url" aria-describedby="sub-status">
+            <span class="suffix" id="suffix">.yourdomain.in</span>
+          </span>
+          <span class="status" id="sub-status" aria-live="polite"></span>
+        </label>
+        <fieldset class="plan-pick">
+          <legend class="lbl">How long should it stay live?</legend>
+          <div id="plan-options"></div>
+        </fieldset>
+        <p class="pay-note">Early access: publishing is free while we set up payments.</p>
+        <p class="err" id="claim-err" role="alert"></p>
+        <button class="btn btn-go claim-go" id="publish" type="submit" value="publish">Publish my invitation</button>
+      </div>
+      <div class="claim-done" id="claim-done" hidden>
+        <p class="done-lead">Your invitation is live at</p>
+        <p class="done-link" id="done-link"></p>
+        <p class="done-until" id="done-until"></p>
+        <div class="done-acts">
+          <a class="btn btn-go" id="share" target="_blank" rel="noopener">Share on WhatsApp</a>
+          <button class="btn" type="button" id="copy">Copy link</button>
+          <a class="link" id="open-live" target="_blank" rel="noopener">Open it</a>
+        </div>
+        <div class="done-qr">
+          <div class="qr qr-sm" id="done-qr" role="img" aria-label="QR code that opens your published invitation"></div>
+          <p>Scan to open your published invitation on your phone.</p>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/site/studio.js"></script>
+</body>
+</html>

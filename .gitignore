@@ -1,0 +1,3 @@
+# Customer drafts and published invitations the dev server writes; never commit them.
+data/
+__pycache__/

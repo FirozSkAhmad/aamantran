@@ -1,0 +1,32 @@
+{
+  "template": "wedding-gatefold",
+  "theme": { "preset": "blush" },
+  "locale": "en-IN",
+  "timezone": "Asia/Kolkata",
+  "invocation": "॥ शुभ विवाह ॥",
+  "couple": [
+    { "name": "Ananya", "relation": "Daughter of", "parents": "Mrs. Lakshmi & Mr. Raghav Sharma" },
+    { "name": "Arjun", "relation": "Son of", "parents": "Mrs. Meera & Mr. Vikram Rao" }
+  ],
+  "message": "With the blessings of our elders, we joyfully invite you to celebrate the beginning of our forever.",
+  "main": { "date": "2026-12-12T19:30:00+05:30", "label": "Muhurtham at 7:30 in the evening", "hours": 5 },
+  "events": [
+    { "name": "Haldi", "date": "2026-12-11T10:00:00+05:30", "venue": "Sharma Residence, Jubilee Hills" },
+    { "name": "Mehendi", "date": "2026-12-11T16:00:00+05:30", "venue": "Sharma Residence, Jubilee Hills" },
+    { "name": "Sangeet", "date": "2026-12-11T19:30:00+05:30", "venue": "The Lawns, Taj Falaknuma Palace" },
+    { "name": "Wedding", "date": "2026-12-12T19:30:00+05:30", "venue": "Taj Falaknuma Palace" },
+    { "name": "Reception", "date": "2026-12-13T19:00:00+05:30", "venue": "Gulmohar Hall, Banjara Hills" }
+  ],
+  "venue": {
+    "name": "Taj Falaknuma Palace",
+    "address": "Engine Bowli, Falaknuma, Hyderabad, Telangana",
+    "mapQuery": "Taj Falaknuma Palace, Hyderabad"
+  },
+  "quote": "Two souls, one journey, and every step of it together.",
+  "photos": [],
+  "rsvp": { "enabled": true, "by": "2026-12-01", "maxGuests": 8, "endpoint": "" },
+  "music": { "src": "" },
+  "closing": "We can't wait to celebrate with you.",
+  "families": "With love, the Sharma & Rao families",
+  "brand": { "name": "yourdomain.in" }
+}

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Aamantran · Cinematic 3D invitations</title>
+  <meta name="description" content="Cinematic 3D invitation websites for weddings, engagements and first birthdays. Add your names, see it on your phone, and send a single link.">
+  <meta property="og:title" content="Aamantran · The first room of your celebration">
+  <meta property="og:description" content="Cinematic 3D invitation websites for weddings, engagements and first birthdays.">
+  <meta property="og:image" content="/site/media/engagement-palace-card.jpg">
+  <meta name="theme-color" content="#f3eee6">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..600&family=Jost:wght@300..500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/site/base.css">
+  <link rel="stylesheet" href="/site/landing.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js",
+      "gsap/": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/",
+      "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.mjs"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- the opening: the name settles, a gold line draws, the curtain lifts -->
+  <div class="curtain" id="curtain" aria-hidden="true">
+    <p class="curtain-mark wordmark" id="curtain-mark">Aamantran</p>
+    <div class="curtain-line"><i id="curtain-fill"></i></div>
+  </div>
+
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div id="probe" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <nav class="nav-links" aria-label="Sections">
+      <a class="link" href="#collection">Collection</a>
+      <a class="link" href="#process">Process</a>
+      <a class="link" href="#prices">Prices</a>
+    </nav>
+    <a class="wordmark nav-mark" href="/" aria-label="Aamantran home">Aamantran</a>
+    <a class="btn btn-sm nav-cta" href="/studio/?t=engagement-palace">Personalise</a>
+  </header>
+
+  <main>
+    <section class="hero" id="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 class="serif hero-title" id="hero-title" data-split="hero">The first room of your celebration.</h1>
+        <p class="hero-sub" data-rise="hero">Cinematic 3D invitation websites for weddings, engagements and first birthdays. Add your names, see it on your phone, and send a single link.</p>
+        <div class="hero-acts" data-rise="hero">
+          <a class="btn btn-go" href="/studio/?t=engagement-palace">Personalise a design <span class="reach" aria-hidden="true"></span></a>
+          <a class="link" href="#collection">View the collection</a>
+        </div>
+      </div>
+      <div class="cue" aria-hidden="true"><i></i></div>
+    </section>
+
+    <section class="statement" id="statement" aria-label="What we make">
+      <div class="sticky">
+        <p class="serif statement-text" id="statement-text">We make invitations the way an atelier makes a dress: one design at a time, fitted to your names, and delivered as a single link that opens like a film.</p>
+      </div>
+    </section>
+
+    <section class="collection" id="collection" aria-labelledby="collection-title">
+      <div class="sticky">
+        <div class="coll-copy">
+          <div class="coll-head">
+            <h2 class="serif coll-title" id="collection-title">The collection</h2>
+            <p class="coll-count" aria-live="polite"><span id="coll-at">1</span> of <span id="coll-of">3</span></p>
+          </div>
+          <div class="coll-track" aria-hidden="true"><i id="coll-bar"></i></div>
+          <div class="coll-items" id="coll-items"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="details" id="details" aria-labelledby="details-title">
+      <h2 class="sr" id="details-title">What your guests receive</h2>
+      <div class="sticky">
+        <div class="facts" id="facts">
+          <article class="fact">
+            <h3 class="serif">Opens from a WhatsApp message.</h3>
+            <p>No app and no download. Your guests tap the link in the chat and the film begins.</p>
+          </article>
+          <article class="fact">
+            <h3 class="serif">Fits every phone.</h3>
+            <p>Each design measures the screen it opens on and fills it edge to edge, from a small Android to the largest iPhone. Older phones get a lighter version of the same scene.</p>
+          </article>
+          <article class="fact">
+            <h3 class="serif">Closes on its own.</h3>
+            <p>When your plan ends, the link shows a short thank-you note in place of the invitation.</p>
+          </article>
+        </div>
+        <div class="fact-ticks" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+    </section>
+
+    <section class="process" id="process" aria-labelledby="process-title">
+      <div class="sticky">
+        <h2 class="serif process-title" id="process-title" data-split>Four steps, about five minutes.</h2>
+        <ol class="steps" id="steps">
+          <li><span class="serif numeral">I</span><h3 class="serif">Choose</h3><p>Play each design the way your guests will, on your phone or your computer.</p></li>
+          <li><span class="serif numeral">II</span><h3 class="serif">Personalise</h3><p>Names, date and venue. The invitation changes while you type.</p></li>
+          <li><span class="serif numeral">III</span><h3 class="serif">Preview</h3><p>Scan the code on screen and see it on your own phone before anyone else does.</p></li>
+          <li><span class="serif numeral">IV</span><h3 class="serif">Share</h3><p>Choose your link and how long it stays open, then send it on WhatsApp.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="address" id="address" aria-labelledby="address-title">
+      <div class="sticky">
+        <h2 class="address-lead" id="address-title">Every invitation lives at an address of its own.</h2>
+        <p class="serif address-url" aria-label="riya-and-dev.yourdomain.in"><span id="typed"></span><i class="caret" aria-hidden="true"></i><span class="domain" id="typed-domain">.yourdomain.in</span></p>
+        <div class="span">
+          <div class="span-line" aria-hidden="true"><i id="span-fill"></i></div>
+          <p class="span-label" id="span-label">Open for <b class="serif">60</b> days</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="prices" id="prices" aria-labelledby="prices-title">
+      <div class="wrap">
+        <div class="prices-head">
+          <h2 class="serif" id="prices-title" data-split>One design. Your choice of time.</h2>
+          <p data-rise>Every plan includes the full design and every feature. Only the time your link stays open changes.</p>
+        </div>
+        <ul class="plans" id="plans"></ul>
+        <p class="plans-all" data-rise>Each plan includes your own link, a WhatsApp preview with your names, directions and calendar buttons, and a lighter version for older phones.</p>
+      </div>
+    </section>
+
+    <section class="questions" id="questions" aria-labelledby="questions-title">
+      <div class="wrap questions-in">
+        <h2 class="serif" id="questions-title" data-split>Questions</h2>
+        <div class="qs" id="qs">
+          <div class="q"><button type="button" class="q-btn" aria-expanded="false">Do my guests need to install anything?</button><div class="q-body"><p>No. The link opens in the browser on any phone or computer. They tap it in WhatsApp and the invitation begins.</p></div></div>
+          <div class="q"><button type="button" class="q-btn" aria-expanded="false">What happens when my plan ends?</button><div class="q-body"><p>The link closes by itself and shows a short thank-you note with your names in place of the invitation.</p></div></div>
+          <div class="q"><button type="button" class="q-btn" aria-expanded="false">Will it work on older phones?</button><div class="q-body"><p>Yes. Each design checks the phone it opens on and plays a lighter version of the same scene on older ones.</p></div></div>
+          <div class="q"><button type="button" class="q-btn" aria-expanded="false">Can I write in Hindi, Telugu or another language?</button><div class="q-body"><p>Yes. Type names and lines in any script and they appear exactly as you typed them.</p></div></div>
+          <div class="q"><button type="button" class="q-btn" aria-expanded="false">Who can see my invitation?</button><div class="q-body"><p>Only the people you send the link to. It isn't listed anywhere, and search engines are asked not to show it.</p></div></div>
+          <div class="q"><button type="button" class="q-btn" aria-expanded="false">Can I try it before paying?</button><div class="q-body"><p>Yes. Open the studio, add your details and look at it on your phone as long as you like. You only pay when you publish your link.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing" id="closing" aria-labelledby="closing-title">
+      <div class="closing-copy">
+        <h2 class="serif" id="closing-title" data-split>Begin with your names.</h2>
+        <p data-rise>It takes a minute, and nothing is shared until you choose your link.</p>
+        <a class="btn btn-light" href="/studio/?t=engagement-palace" data-rise>Personalise a design <span class="reach" aria-hidden="true"></span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-in">
+      <a class="wordmark" href="/">Aamantran</a>
+      <p>Cinematic 3D invitations, made in India.</p>
+      <p><a class="link" id="mail" href="mailto:hello@yourdomain.in">hello@yourdomain.in</a></p>
+      <p class="copy">© <span id="year">2026</span></p>
+    </div>
+  </footer>
+
+  <script type="module" src="/site/landing.js"></script>
+</body>
+</html>

@@ -1,0 +1,514 @@
+// Studio: the customer types their details and watches their own invitation change
+// in a phone-sized preview, opens it on their real phone with a QR code, and
+// publishes it at a link of their own.
+import { $, $$, el, debounce, loadCatalog } from './dom.js';
+import { drawQR, onPhone, phoneOrigin } from './qr.js';
+
+const params = new URLSearchParams(location.search);
+const IST = '+05:30'; // every date is entered and shown in India time
+const narrow = matchMedia('(max-width: 860px)');
+const onThisComputer = ['localhost', '127.0.0.1'].includes(location.hostname) || /^\d+\.\d+\.\d+\.\d+$/.test(location.hostname);
+const store = {
+  get: (k) => {
+    try {
+      return JSON.parse(localStorage.getItem(k));
+    } catch {
+      return null;
+    }
+  },
+  set: (k, v) => {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch {
+      // private browsing: the studio still works, it just won't remember
+    }
+  },
+  drop: (k) => {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      // nothing to forget
+    }
+  },
+};
+
+// --- the form for each design ---------------------------------------------------
+// `page` is the part of the invitation a group appears in, so the preview can go
+// there while it's being edited.
+const field = (key, label, opts = {}) => ({ key, label, ...opts });
+const FORMS = {
+  'engagement-palace': [
+    { legend: 'Your names', items: [{ row: [field('couple.0', 'First name', { max: 24, required: true }), field('couple.1', 'Second name', { max: 24, required: true })], amp: true }, field('headline', 'Line under your names', { max: 40 })] },
+    { legend: 'When', items: [{ kind: 'when', key: 'date', required: true }] },
+    { legend: 'Where', items: [field('venue.name', 'Venue', { max: 60 }), field('venue.city', 'City', { max: 40 })] },
+  ],
+  'wedding-gatefold': [
+    { legend: 'Colour', page: 'names', items: [{ kind: 'theme', key: 'theme.preset' }] },
+    { legend: 'Your names', page: 'names', items: [{ row: [field('couple.0.name', 'First name', { max: 24, required: true }), field('couple.1.name', 'Second name', { max: 24, required: true })], amp: true }] },
+    {
+      legend: 'Families',
+      page: 'names',
+      items: [
+        { row: [field('couple.0.relation', 'First family', { max: 24, placeholder: 'Daughter of' }), field('couple.0.parents', 'Parents', { max: 70 })], cols: '2fr 3fr' },
+        { row: [field('couple.1.relation', 'Second family', { max: 24, placeholder: 'Son of' }), field('couple.1.parents', 'Parents', { max: 70 })], cols: '2fr 3fr' },
+      ],
+    },
+    { legend: 'Opening words', page: 'names', items: [field('invocation', 'Blessing at the top', { max: 40, hint: 'Optional, in any language. For example ॥ शुभ विवाह ॥' }), field('message', 'Invitation message', { kind: 'textarea', max: 220 })] },
+    { legend: 'Wedding day', page: 'date', items: [{ kind: 'when', key: 'main.date', required: true }, field('main.label', 'Muhurtham line', { max: 60, placeholder: 'Muhurtham at 7:30 in the evening' })] },
+    { legend: 'Celebrations', page: 'events', items: [{ kind: 'events', key: 'events' }] },
+    { legend: 'Venue', page: 'venue', items: [field('venue.name', 'Venue', { max: 60 }), field('venue.address', 'Address', { kind: 'textarea', max: 140 })] },
+    { legend: 'Countdown', page: 'countdown', items: [field('quote', 'A line under the countdown', { max: 90 })] },
+    { legend: 'Replies', page: 'rsvp', items: [{ kind: 'toggle', key: 'rsvp.enabled', label: 'Let guests reply inside the invitation' }, field('rsvp.by', 'Reply by', { kind: 'date' })] },
+    { legend: 'Closing', page: 'finale', items: [field('closing', 'Closing line', { max: 90 }), field('families', 'Signed by', { max: 80 })] },
+  ],
+};
+const PAGES = [['names', 'Names'], ['date', 'Date'], ['events', 'Celebrations'], ['venue', 'Venue'], ['countdown', 'Countdown'], ['rsvp', 'Replies'], ['finale', 'Closing']];
+
+const getPath = (o, path) => path.split('.').reduce((a, k) => a?.[k], o);
+function setPath(o, path, v) {
+  const keys = path.split('.');
+  let at = o;
+  keys.slice(0, -1).forEach((k, i) => {
+    if (at[k] == null) at[k] = /^\d+$/.test(keys[i + 1]) ? [] : {};
+    at = at[k];
+  });
+  at[keys.at(-1)] = v;
+}
+const splitWhen = (iso) => /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(iso || '')?.slice(1) || ['', ''];
+const joinWhen = (date, time) => (date ? `${date}T${time || '19:00'}:00${IST}` : '');
+const slug = (s) =>
+  String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+const coupleNames = (d) => (d.couple || []).map((c) => (typeof c === 'string' ? c : c?.name || '')).filter(Boolean);
+const fmtDate = (date) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(date);
+
+const ICON = {
+  replay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg>',
+  card: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V10a6 6 0 0 1 12 0v11z"/><path d="M9.5 15h5"/></svg>',
+  remove: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+};
+
+async function boot() {
+  const cat = await loadCatalog();
+  const ready = cat.templates.filter((t) => t.ready && FORMS[t.id]);
+  const tpl = ready.find((t) => t.id === params.get('t')) || ready[0];
+  document.title = `${tpl.name} · Studio · ${cat.brand.name}`;
+  $('#suffix').textContent = `.${cat.brand.domain}`;
+
+  // design picker, grouped by occasion
+  const picker = $('#design');
+  for (const o of cat.occasions) {
+    const group = el('optgroup', { label: o.label });
+    for (const t of ready.filter((x) => x.occasion === o.id)) group.append(el('option', { value: t.id, text: t.name, selected: t === tpl }));
+    if (group.children.length) picker.append(group);
+  }
+  picker.addEventListener('change', () => (location.href = `/studio/?t=${picker.value}`));
+
+  // --- the details: what this browser remembers, or the design's sample
+  const dataKey = `studio:data:${tpl.id}`;
+  let data = store.get(dataKey);
+  if (!data) data = await fetch(`/${tpl.id}/invite.json`).then((r) => r.json());
+  const theme = params.get('theme');
+  if (theme && tpl.themes?.some((t) => t.id === theme)) {
+    data.theme = { ...data.theme, preset: theme };
+    // applied once; after this the colour they pick in the form is the one that sticks
+    const url = new URL(location.href);
+    url.searchParams.delete('theme');
+    history.replaceState(null, '', url);
+  }
+
+  const frame = $('#preview');
+  const send = (msg) => frame.contentWindow?.postMessage(msg, location.origin);
+  let shown = 'names';
+  let firstLoad = true;
+
+  // Tell the preview. A live design takes every keystroke; the others rebuild their
+  // pages, so they get a breath between updates.
+  const pushData = debounce(() => send({ type: 'invite:data', data, show: tpl.live ? undefined : shown }), tpl.live ? 40 : 320);
+  const remember = debounce(() => {
+    store.set(dataKey, data);
+    syncDraft();
+  }, 900);
+  function changed() {
+    if (data.venue) data.venue.mapQuery = [data.venue.name, data.venue.city || data.venue.address].filter(Boolean).join(', ');
+    pushData();
+    remember();
+  }
+  function show(page) {
+    if (tpl.live) send({ type: 'invite:goto', to: 'end' });
+    else if (page && page !== shown) send({ type: 'invite:show', page });
+    if (page) shown = page;
+    $$('.page-chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.page === shown)));
+  }
+
+  // --- build the form
+  const form = $('#details');
+  let uid = 0;
+  const inputFor = (f) => {
+    const id = `f${++uid}`;
+    const value = getPath(data, f.key) ?? '';
+    const input =
+      f.kind === 'textarea'
+        ? el('textarea', { id, class: 'input', rows: 3, maxlength: f.max, placeholder: f.placeholder })
+        : el('input', { id, class: 'input', type: f.kind === 'date' ? 'date' : 'text', maxlength: f.max, placeholder: f.placeholder, required: f.required, autocomplete: 'off' });
+    input.value = value;
+    input.dataset.key = f.key;
+    input.addEventListener('input', () => {
+      input.removeAttribute('aria-invalid');
+      setPath(data, f.key, input.value);
+      changed();
+    });
+    const label = el('label', { class: 'field', for: id }, el('span', { class: 'lbl', text: f.label }), input);
+    if (f.hint) label.append(el('small', { text: f.hint }));
+    return label;
+  };
+  const whenFor = (f) => {
+    const [d, t] = splitWhen(getPath(data, f.key));
+    const date = el('input', { class: 'input', type: 'date', required: f.required, 'aria-label': 'Date' });
+    const time = el('input', { class: 'input', type: 'time', step: 300, 'aria-label': 'Time' });
+    date.value = d;
+    time.value = t;
+    date.dataset.key = f.key;
+    const update = () => {
+      date.removeAttribute('aria-invalid');
+      setPath(data, f.key, joinWhen(date.value, time.value));
+      changed();
+    };
+    date.addEventListener('input', update);
+    time.addEventListener('input', update);
+    return el('div', { class: 'row' }, el('label', { class: 'field' }, el('span', { class: 'lbl', text: 'Date' }), date), el('label', { class: 'field' }, el('span', { class: 'lbl', text: 'Time' }), time));
+  };
+  const themeFor = (f) => {
+    const box = el('div', { class: 'themes', role: 'radiogroup', 'aria-label': 'Colour' });
+    for (const th of tpl.themes || []) {
+      const radio = el('input', { type: 'radio', name: 'theme', value: th.id, checked: getPath(data, f.key) === th.id });
+      radio.addEventListener('change', () => {
+        setPath(data, f.key, th.id);
+        changed();
+      });
+      box.append(el('label', { class: 'theme' }, radio, el('i', { style: `--a:${th.swatch[0]};--b:${th.swatch[1]}` }), document.createTextNode(th.label)));
+    }
+    return box;
+  };
+  const toggleFor = (f) => {
+    const box = el('input', { type: 'checkbox', checked: !!getPath(data, f.key) });
+    box.addEventListener('change', () => {
+      setPath(data, f.key, box.checked);
+      changed();
+    });
+    return el('label', { class: 'toggle' }, box, document.createTextNode(f.label));
+  };
+  const eventsFor = (f) => {
+    const list = el('div', { class: 'events' });
+    const add = el('button', { type: 'button', class: 'btn btn-sm add', text: 'Add a celebration' });
+    const items = () => getPath(data, f.key) || [];
+    function draw() {
+      list.replaceChildren(
+        ...items().map((ev, i) => {
+          const name = el('input', { class: 'input', maxlength: 30, 'aria-label': 'Celebration', placeholder: 'Haldi, Mehendi, Sangeet…' });
+          name.value = ev.name || '';
+          name.addEventListener('input', () => {
+            ev.name = name.value;
+            changed();
+          });
+          const remove = el('button', { type: 'button', class: 'remove', 'aria-label': `Remove ${ev.name || 'this celebration'}` });
+          remove.innerHTML = ICON.remove;
+          remove.addEventListener('click', () => {
+            items().splice(i, 1);
+            draw();
+            changed();
+          });
+          const [d, t] = splitWhen(ev.date);
+          const date = el('input', { class: 'input', type: 'date', 'aria-label': 'Date' });
+          const time = el('input', { class: 'input', type: 'time', step: 300, 'aria-label': 'Time' });
+          date.value = d;
+          time.value = t;
+          const when = () => {
+            ev.date = joinWhen(date.value, time.value);
+            changed();
+          };
+          date.addEventListener('input', when);
+          time.addEventListener('input', when);
+          const venue = el('input', { class: 'input', maxlength: 70, 'aria-label': 'Where', placeholder: 'Where' });
+          venue.value = ev.venue || '';
+          venue.addEventListener('input', () => {
+            ev.venue = venue.value;
+            changed();
+          });
+          return el('div', { class: 'event' }, el('div', { class: 'event-head' }, name, remove), el('div', { class: 'row' }, date, time), venue);
+        }),
+      );
+      add.hidden = items().length >= 8;
+    }
+    add.addEventListener('click', () => {
+      if (!getPath(data, f.key)) setPath(data, f.key, []);
+      const last = items().at(-1);
+      items().push({ name: '', date: last?.date || getPath(data, 'main.date') || '', venue: last?.venue || '' });
+      draw();
+      changed();
+      list.lastElementChild?.querySelector('input')?.focus();
+    });
+    draw();
+    return el('div', { class: 'events-wrap', style: 'display:grid;gap:12px' }, list, add);
+  };
+  const build = (item) => {
+    if (item.row) {
+      const kids = item.row.map(inputFor);
+      if (item.amp) kids.splice(1, 0, el('i', { 'aria-hidden': 'true', text: '&' }));
+      return el('div', { class: item.amp ? 'row amp' : 'row', style: item.cols ? `grid-template-columns:${item.cols}` : null }, ...kids);
+    }
+    return { when: whenFor, theme: themeFor, toggle: toggleFor, events: eventsFor }[item.kind]?.(item) || inputFor(item);
+  };
+  for (const g of FORMS[tpl.id]) {
+    const set = el('fieldset', { class: 'group' }, el('legend', { text: g.legend }), ...g.items.map(build));
+    if (g.page) set.dataset.page = g.page;
+    form.append(set);
+  }
+  form.addEventListener('focusin', (e) => show(e.target.closest('[data-page]')?.dataset.page));
+  form.addEventListener('submit', (e) => e.preventDefault());
+
+  // start again: a second tap within a few seconds clears everything
+  const restart = $('#restart');
+  let armed = 0;
+  restart.addEventListener('click', () => {
+    if (!armed) {
+      restart.textContent = 'Tap again to clear everything';
+      armed = setTimeout(() => {
+        armed = 0;
+        restart.textContent = 'Clear my details and start again';
+      }, 3500);
+      return;
+    }
+    store.drop(dataKey);
+    store.drop(`studio:draft:${tpl.id}`);
+    location.reload();
+  });
+
+  // --- the preview
+  const acts = $('#stage-acts');
+  const chip = (label, icon, onClick, extra = {}) => {
+    const b = el('button', { type: 'button', class: 'chip', ...extra });
+    if (icon) b.insertAdjacentHTML('beforeend', icon);
+    b.append(label);
+    b.addEventListener('click', onClick);
+    acts.append(b);
+    return b;
+  };
+  chip('Replay the opening', ICON.replay, () => (tpl.live ? send({ type: 'invite:play' }) : frame.contentWindow?.location.reload()));
+  if (tpl.live) chip('Show the card', ICON.card, () => send({ type: 'invite:goto', to: 'end' }));
+  else for (const [page, label] of PAGES) chip(label, null, () => show(page), { class: 'chip page-chip', 'data-page': page, 'aria-pressed': String(page === shown) });
+
+  addEventListener('message', (e) => {
+    if (e.source !== frame.contentWindow || e.origin !== location.origin) return;
+    if (e.data?.type === 'invite:hello') send({ type: 'invite:data', data });
+    if (e.data?.type === 'invite:ready') {
+      if (tpl.live && firstLoad) send({ type: 'invite:play' });
+      else if (!tpl.live && shown !== 'names') setTimeout(() => send({ type: 'invite:show', page: shown }), 400);
+      firstLoad = false;
+    }
+  });
+  const loadPreview = () => {
+    if (!frame.getAttribute('src')) frame.src = `/${tpl.id}/?studio=1`;
+  };
+
+  // fit the phone-sized page into the device frame
+  const stage = $('#stage');
+  const fit = () => {
+    if (narrow.matches) return;
+    const room = stage.clientHeight - acts.offsetHeight - 90;
+    const w = Math.max(220, Math.min(360, stage.clientWidth - 60, (room * 390) / 844));
+    const device = $('#device');
+    device.style.setProperty('--w', `${w}px`);
+    device.style.setProperty('--k', w / 390);
+  };
+  new ResizeObserver(fit).observe(stage);
+  fit();
+
+  // on phones the preview opens over the form, and only loads when first asked for
+  const openPreview = () => {
+    loadPreview();
+    stage.classList.add('open');
+    document.documentElement.style.overflow = 'hidden';
+    $('#close-preview').focus();
+  };
+  const closePreview = () => {
+    stage.classList.remove('open');
+    document.documentElement.style.overflow = '';
+    $('#open-preview').focus();
+  };
+  $('#open-preview').addEventListener('click', openPreview);
+  $('#close-preview').addEventListener('click', closePreview);
+  addEventListener('keydown', (e) => e.key === 'Escape' && stage.classList.contains('open') && closePreview());
+  if (!narrow.matches) loadPreview();
+  narrow.addEventListener('change', () => !narrow.matches && loadPreview());
+
+  // --- on your phone: a short link to a draft of these details
+  const draftKey = `studio:draft:${tpl.id}`;
+  let draft = store.get(draftKey);
+  const origin = await phoneOrigin();
+  const lan = origin !== location.origin ? origin : null;
+  const note = $('#check-note');
+  const qrBox = $('#qr');
+  async function syncDraft() {
+    if (onPhone()) return; // already in their hand
+    try {
+      const body = (extra) => JSON.stringify({ template: tpl.id, data, ...extra });
+      let res = draft ? await fetch(`/api/drafts/${draft.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: body({ key: draft.key }) }) : null;
+      if (!res || res.status === 404) {
+        res = await fetch('/api/drafts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body() });
+        const made = await res.json();
+        draft = { id: made.id, key: made.key };
+        store.set(draftKey, draft);
+      }
+      if (!res.ok) throw new Error(`draft ${res.status}`);
+      const link = `${lan || location.origin}/${tpl.id}/?draft=${draft.id}`;
+      drawQR(qrBox, link);
+      note.replaceChildren();
+      if (!lan && onThisComputer) note.textContent = 'Your phone can’t open this computer’s address. Restart the server with --lan and use the same Wi-Fi.';
+      else note.append(el('a', { class: 'link', href: link, target: '_blank', rel: 'noopener', text: 'Open this preview in a new tab' }));
+    } catch (err) {
+      console.warn(err);
+      qrBox.replaceChildren();
+      qrBox.classList.add('empty');
+      note.textContent = 'The phone code needs a connection to the studio. Check your internet, then change any detail to try again.';
+    }
+  }
+  syncDraft();
+
+  // --- get your link
+  setupClaim({ cat, tpl, getData: () => data, lan });
+}
+
+function setupClaim({ cat, tpl, getData, lan }) {
+  const dialog = $('#claim');
+  const sub = $('#sub');
+  const status = $('#sub-status');
+  const err = $('#claim-err');
+  const publish = $('#publish');
+  let free = false;
+
+  // plans, each with the date the link would close
+  const box = $('#plan-options');
+  const wanted = cat.plans.find((p) => p.id === new URLSearchParams(location.search).get('plan')) || cat.plans.find((p) => p.pick) || cat.plans[0];
+  const drawPlans = () =>
+    box.replaceChildren(
+      ...cat.plans.map((p) => {
+        const radio = el('input', { type: 'radio', name: 'plan', value: p.id, checked: p === wanted });
+        return el('label', { class: 'plan-opt' }, radio, el('b', { text: p.label }), el('span', { class: 'amt', text: `${cat.currency}${p.price.toLocaleString('en-IN')}` }), el('span', { class: 'until', text: `Live until ${fmtDate(new Date(Date.now() + p.days * 864e5))}` }));
+      }),
+    );
+
+  const check = debounce(async () => {
+    const name = sub.value;
+    if (!name) {
+      status.textContent = '';
+      return;
+    }
+    try {
+      const res = await fetch(`/api/names/${encodeURIComponent(name)}`).then((r) => r.json());
+      if (sub.value !== name) return;
+      free = res.available;
+      status.className = `status ${free ? 'ok' : 'bad'}`;
+      status.textContent = free ? `${name}.${cat.brand.domain} is free.` : res.reason;
+    } catch {
+      status.className = 'status bad';
+      status.textContent = 'Couldn’t check that name. Check your internet and try again.';
+    }
+  }, 280);
+  sub.addEventListener('input', () => {
+    // keep it to what a web address allows while they type
+    const clean = sub.value.toLowerCase().replace(/[\s_.]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-{2,}/g, '-').slice(0, 40);
+    if (clean !== sub.value) sub.value = clean;
+    free = false;
+    status.className = 'status';
+    status.textContent = clean ? 'Checking…' : '';
+    check();
+  });
+
+  function missing() {
+    // names and the date have to be there before anything goes out
+    const empty = $$('#details [required]').filter((i) => !i.value.trim());
+    empty.forEach((i) => i.setAttribute('aria-invalid', 'true'));
+    return empty[0];
+  }
+
+  for (const b of $$('[data-claim]')) {
+    b.addEventListener('click', () => {
+      const first = missing();
+      if (first) {
+        $('#stage').classList.remove('open');
+        document.documentElement.style.overflow = '';
+        first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        first.focus({ preventScroll: true });
+        return;
+      }
+      $('#claim-pick').hidden = false;
+      $('#claim-done').hidden = true;
+      err.textContent = '';
+      if (!sub.value) {
+        const [a, b2] = coupleNames(getData()).map(slug);
+        sub.value = a && b2 ? `${a}-and-${b2}`.slice(0, 40).replace(/-+$/, '') : '';
+      }
+      drawPlans();
+      sub.dispatchEvent(new Event('input'));
+      dialog.showModal();
+      sub.focus();
+    });
+  }
+
+  $('#claim-form').addEventListener('submit', async (e) => {
+    if (e.submitter?.value !== 'publish') return; // the close button
+    e.preventDefault();
+    err.textContent = '';
+    if (!sub.value || !free) {
+      err.textContent = sub.value ? 'Pick a link that’s free first.' : 'Choose your link first.';
+      sub.focus();
+      return;
+    }
+    publish.disabled = true;
+    publish.textContent = 'Publishing…';
+    try {
+      const plan = new FormData(e.target).get('plan');
+      const res = await fetch('/api/invitations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: sub.value, plan, template: tpl.id, data: getData() }) });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error || 'Publishing didn’t work. Try again in a moment.');
+      published(out);
+    } catch (x) {
+      err.textContent = x.message;
+    } finally {
+      publish.disabled = false;
+      publish.textContent = 'Publish my invitation';
+    }
+  });
+
+  function published(out) {
+    const d = getData();
+    // On this computer the real domain isn't set up yet, so "Open it" uses the local address.
+    const open = onThisComputer ? (location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? out.local : `${location.origin}${out.path}`) : out.live;
+    const phone = onThisComputer ? `${lan || location.origin}${out.path}` : out.live;
+    $('#done-link').textContent = out.live.replace(/^https:\/\//, '').replace(/\/$/, '');
+    $('#done-until').textContent = `Live until ${fmtDate(new Date(out.expiresAt))}. After that it closes by itself.`;
+    const names = coupleNames(d).join(' & ');
+    const text = `${names} ${d.headline || 'invite you to celebrate with them'}\n${out.live}`;
+    $('#share').href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    $('#open-live').href = open;
+    const copy = $('#copy');
+    copy.textContent = 'Copy link';
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(out.live);
+        copy.textContent = 'Copied';
+      } catch {
+        copy.textContent = 'Select and copy the link above';
+      }
+    };
+    drawQR($('#done-qr'), phone);
+    $('#claim-pick').hidden = true;
+    $('#claim-done').hidden = false;
+    sub.value = '';
+  }
+}
+
+boot().catch((err) => {
+  console.error(err);
+  $('#details').replaceChildren(el('p', { class: 'err', text: 'The studio couldn’t load. Check your internet and reload the page.' }));
+});

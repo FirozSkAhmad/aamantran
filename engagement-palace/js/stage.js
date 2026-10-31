@@ -1,0 +1,470 @@
+// The 3D stage: flowers in front of a carved palace doorway, the doors, an open
+// courtyard with a reflecting pool, and a freestanding arch with golden lattice gates.
+// The scroll timeline moves `state`; this file only draws it.
+import * as THREE from 'three';
+import {
+  rasterize, archRise, facadeSVG, bayTileSVG, doorSVG, frameGeometry, frameSVG, jaliSVG,
+  skySVG, colonnadeSVG, floorTileSVG, waterTileSVG, flowerAtlasSVG, FLOWER_CELLS,
+} from './art.js';
+
+const FOV = 45;
+const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+export const Z0 = 10; // camera at the start
+export const Z_END = -0.3; // camera at the end
+const EYE = 0.1;
+const FLOOR = -1.6;
+const WATER = FLOOR - 0.08;
+const DOOR = { hw: 0.95, jamb: 2.2 };
+const FACADE_W = 6.5;
+const INNER_Z = -2.5;
+const POOL_NEAR = -6.2;
+const POOL_FAR = -17;
+const SKY_Z = -45;
+
+// The freestanding arch is shaped for the screen so it frames the final view. On wide
+// screens it sits a little lower, so open sky shows around its crown.
+function innerArch(aspect) {
+  const halfH = (Z_END - INNER_Z) * TAN;
+  const hw = Math.min(halfH * aspect * 0.8, halfH * 0.75);
+  const rise = archRise(hw);
+  const apex = EYE + halfH * (aspect < 1 ? 0.86 : 0.78);
+  const band = Math.min(Math.max(hw * 0.36, 0.12), 0.22); // wide enough to carry a full garland
+  return { hw, rise, apex, band, spring: apex - rise, jamb: apex - rise - FLOOR, halfH, halfW: halfH * aspect };
+}
+
+const seeded = (seed) => {
+  let a = seed;
+  return () => (a = (a * 16807) % 2147483647) / 2147483647;
+};
+
+// Blooms heaped at the feet of the arch, sprays where it springs, a crown at the top.
+function frameFlowers(arch, geo, frontZ) {
+  const r = seeded(17);
+  const pick = (cells) => cells[Math.floor(r() * cells.length)];
+  const out = [];
+  const add = (cell, x, y, z, size) => out.push({ cell, x, y, z, size, rot: (r() - 0.5) * 1.2, flip: r() < 0.5, phase: r() * 6.28 });
+  const mid = arch.hw + arch.band / 2;
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 11; i++) add(pick(['peony', 'rose', 'daisy', 'cosmos', 'babysbreath', 'sprig']), s * (mid + (r() - 0.3) * 0.5), FLOOR + 0.1 + r() * 0.42, frontZ + 0.04 + r() * 0.25, 0.2 + r() * 0.18);
+    // sprays on the outer shoulders, clear of the words inside the arch
+    for (let i = 0; i < 5; i++) add(pick(['rose', 'peony', 'bougainvillea', 'sprig']), s * (geo.ow + 0.02 + r() * 0.1), arch.spring + (r() - 0.2) * 0.32, frontZ + 0.02 + r() * 0.05, 0.13 + r() * 0.09);
+  }
+  for (let i = 0; i < 5; i++) add(pick(['rose', 'peony', 'bougainvillea']), (r() - 0.5) * arch.band * 2.4, geo.apexOuter + 0.02 + r() * 0.08, frontZ + 0.03 + r() * 0.04, 0.1 + r() * 0.06);
+  return out;
+}
+
+// Flowering bushes along the near edge of the pool, kept to the sides so the
+// middle of the final view (behind the buttons) stays clean.
+function rimFlowers() {
+  const r = seeded(29);
+  const cells = ['peony', 'rose', 'daisy', 'cosmos', 'sprig', 'bougainvillea'];
+  const out = [];
+  for (let x = -10; x <= 10; x += 0.7) {
+    if (Math.abs(x) < 2.2) continue;
+    out.push({ cell: cells[Math.floor(r() * cells.length)], x: x + (r() - 0.5) * 0.4, y: FLOOR + 0.16 + r() * 0.1, z: POOL_NEAR + 0.2 + r() * 0.2, size: 0.34 + r() * 0.2, rot: (r() - 0.5) * 0.6, flip: r() < 0.5, phase: r() * 6.28 });
+  }
+  return out;
+}
+
+function texture(canvas, { repeat, aniso = 1, flip = true } = {}) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = aniso;
+  t.flipY = flip;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+async function paint({ svg, w, h }, opts) {
+  return texture(await rasterize(svg, w, h), opts);
+}
+
+function glowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,248,226,1)');
+  grad.addColorStop(0.35, 'rgba(255,236,196,.55)');
+  grad.addColorStop(1, 'rgba(255,236,196,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  return texture(c);
+}
+
+// A cut-out painted plane: crisp edges with MSAA, no sorting needed.
+const cutout = (map, extra = {}) => new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, ...extra });
+
+// A plane whose pivot sits at its bottom-left (side -1) or bottom-right (side 1) corner.
+function leaf(map, w, h, side) {
+  const g = new THREE.PlaneGeometry(w, h);
+  g.translate((-side * w) / 2, h / 2, 0);
+  return new THREE.Mesh(g, cutout(map));
+}
+
+// Flowers are instanced quads that each pick a cell of the atlas and sway gently.
+function flowerMaterial(map, uniforms) {
+  const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, uniforms);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 aRect;\nattribute float aPhase;\nuniform float uTime;\nuniform float uIntro;\nuniform float uSway;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2( mix( aRect.x, aRect.z, uv.x ), mix( aRect.y, aRect.w, uv.y ) );')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+float sw = sin( uTime * 0.9 + aPhase ) * 0.05 * uSway;
+transformed.xy = mat2( cos( sw ), sin( sw ), -sin( sw ), cos( sw ) ) * transformed.xy;
+transformed.xy *= mix( 0.55, 1.0, clamp( uIntro * 1.4 - fract( aPhase ) * 0.4, 0.0, 1.0 ) );`,
+      );
+  };
+  m.customProgramCacheKey = () => 'flower';
+  return m;
+}
+
+function flowerMesh(items, atlas, material) {
+  items.sort((a, b) => a.z - b.z); // far to near, so blending stacks correctly
+  const geo = new THREE.PlaneGeometry(1, 1);
+  const rect = new Float32Array(items.length * 4);
+  const phase = new Float32Array(items.length);
+  const mesh = new THREE.InstancedMesh(geo, material, items.length);
+  const o = new THREE.Object3D();
+  items.forEach((it, i) => {
+    const c = FLOWER_CELLS.indexOf(it.cell);
+    const u0 = (c % 4) / 4;
+    const v1 = 1 - Math.floor(c / 4) / 2;
+    rect.set([u0, v1 - 0.5, u0 + 0.25, v1], i * 4);
+    phase[i] = it.phase;
+    o.position.set(it.x, it.y, it.z);
+    o.rotation.set(0, 0, it.rot);
+    o.scale.set(it.size * (it.flip ? -1 : 1), it.size, 1);
+    o.updateMatrix();
+    mesh.setMatrixAt(i, o.matrix);
+  });
+  geo.setAttribute('aRect', new THREE.InstancedBufferAttribute(rect, 4));
+  geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+// Where every flower goes. Sizes and positions are in screen terms at the start view,
+// so the opening frame looks the same on a phone and a wide monitor.
+function flowerLayout(aspect, seed = 7) {
+  let a = seed;
+  const r = () => ((a = (a * 16807) % 2147483647) / 2147483647);
+  const pick = (table) => {
+    let x = r();
+    for (const [cell, w] of table) if ((x -= w) <= 0) return cell;
+    return table[0][0];
+  };
+  const items = [];
+  const screen = (cell, fx, fy, z, size) => {
+    const hh = (Z0 - z) * TAN;
+    items.push({ cell, x: fx * hh * aspect, y: EYE + fy * hh, z, size: size * hh, rot: (r() - 0.5) * 1.4, flip: r() < 0.5, phase: r() * 6.28 });
+  };
+  const more = Math.max(1, aspect * 0.75);
+  const canopy = [['bougainvillea', 0.68], ['daisy', 0.14], ['sprig', 0.18]];
+  const bed = [['daisy', 0.3], ['cosmos', 0.22], ['peony', 0.1], ['rose', 0.1], ['sprig', 0.16], ['babysbreath', 0.12]];
+  for (let i = 0; i < 26 * more; i++) screen(pick(canopy), (r() * 2 - 1) * 1.15, 0.55 + r() * 0.65, 7 + r() * 2.2, 0.42 + r() * 0.35);
+  for (let i = 0; i < 32 * more; i++) screen(pick(bed), (r() * 2 - 1) * 1.15, -0.45 - r() * 0.75, 7 + r() * 2.3, 0.34 + r() * 0.36);
+  for (let i = 0; i < 22; i++) {
+    const side = i % 2 ? 1 : -1;
+    screen(pick(bed), side * (0.72 + r() * 0.5), -0.5 + r() * 1.1, 7.4 + r() * 1.8, 0.32 + r() * 0.3);
+  }
+  for (let i = 0; i < 8; i++) screen(pick([['babysbreath', 0.5], ['daisy', 0.5]]), (r() * 2 - 1) * 0.6, i % 2 ? -0.3 - r() * 0.15 : 0.45 + r() * 0.15, 5.4 + r() * 1.2, 0.16 + r() * 0.1);
+  // bougainvillea spilling over the palace wall, and bushes either side of the door
+  const wallSpan = Math.max(3.4, Z0 * TAN * aspect * 1.1);
+  for (let x = -wallSpan; x < wallSpan; x += 0.32) items.push({ cell: r() < 0.82 ? 'bougainvillea' : 'sprig', x: x + r() * 0.2, y: 2.75 + r() * 0.75, z: 0.08 + r() * 0.3, size: 0.42 + r() * 0.3, rot: (r() - 0.5) * 2, flip: r() < 0.5, phase: r() * 6.28 });
+  for (const s of [-1, 1])
+    for (let i = 0; i < 7; i++) items.push({ cell: pick(bed), x: s * (1.25 + r() * 0.9), y: FLOOR + 0.12 + r() * 0.35, z: 0.25 + r() * 0.5, size: 0.3 + r() * 0.2, rot: (r() - 0.5) * 0.8, flip: r() < 0.5, phase: r() * 6.28 });
+  return items;
+}
+
+class Petals {
+  constructor(count) {
+    const s = new THREE.Shape();
+    s.moveTo(0, -0.5);
+    s.bezierCurveTo(0.45, -0.32, 0.52, 0.28, 0.1, 0.5);
+    s.quadraticCurveTo(0, 0.4, -0.1, 0.5);
+    s.bezierCurveTo(-0.52, 0.28, -0.45, -0.32, 0, -0.5);
+    const geo = new THREE.ShapeGeometry(s, 5);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, pos.getX(i) ** 2 * 0.9);
+    geo.computeVertexNormals();
+    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), count);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false;
+    const colors = ['#d8213f', '#b8132f', '#f08aa1', '#f7b6c6', '#e8455f'];
+    const c = new THREE.Color();
+    this.items = [];
+    for (let i = 0; i < count; i++) {
+      this.mesh.setColorAt(i, c.set(colors[i % colors.length]));
+      this.items.push({ live: false, shown: true, pos: new THREE.Vector3(), rot: new THREE.Euler(), spin: new THREE.Vector3(), vy: 0, phase: 0, size: 0 });
+    }
+    this.o = new THREE.Object3D();
+    this.active = 8;
+  }
+
+  spawn(p, camZ, aspect, top) {
+    p.pos.z = camZ - (1.3 + Math.random() * 4.2); // never right against the lens
+    const hh = (camZ - p.pos.z) * TAN;
+    p.pos.x = (Math.random() * 2 - 1) * hh * aspect * 1.1;
+    p.pos.y = EYE + hh * (top ? 1.05 + Math.random() * 0.3 : Math.random() * 2 - 1);
+    p.vy = 0.25 + Math.random() * 0.25;
+    p.phase = Math.random() * 6.28;
+    p.rot.set(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3);
+    p.spin.set((Math.random() - 0.5) * 2.6, (Math.random() - 0.5) * 2.6, (Math.random() - 0.5) * 1.4);
+    p.size = 0.034 + Math.random() * 0.03;
+    p.live = true;
+  }
+
+  update(dt, t, camZ, aspect) {
+    const o = this.o;
+    this.items.forEach((p, i) => {
+      if (!p.live) {
+        if (i < this.active && Math.random() < dt * 1.5) this.spawn(p, camZ, aspect, true);
+        else {
+          if (p.shown) {
+            o.scale.setScalar(0);
+            o.updateMatrix();
+            this.mesh.setMatrixAt(i, o.matrix);
+            p.shown = false;
+          }
+          return;
+        }
+      }
+      p.pos.y -= p.vy * dt;
+      p.pos.x += Math.sin(t * 1.1 + p.phase) * 0.12 * dt;
+      p.rot.x += p.spin.x * dt;
+      p.rot.y += p.spin.y * dt;
+      p.rot.z += p.spin.z * dt;
+      const hh = (camZ - p.pos.z) * TAN;
+      if (p.pos.y < EYE - hh - 0.1 || p.pos.z > camZ - 0.2 || i >= this.active + 6) p.live = false;
+      o.position.copy(p.pos);
+      o.rotation.copy(p.rot);
+      o.scale.setScalar(p.live ? p.size : 0);
+      o.updateMatrix();
+      this.mesh.setMatrixAt(i, o.matrix);
+      p.shown = p.live;
+    });
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+export async function createStage(canvas, { tier, reducedMotion, size }) {
+  const low = tier === 'low';
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
+  let dpr = Math.min(window.devicePixelRatio || 1, low ? 1.5 : 2);
+  renderer.setPixelRatio(dpr);
+  renderer.setClearColor('#b3dbef');
+  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const maxTex = Math.min(4096, renderer.capabilities.maxTextureSize);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog('#f3e6d6', 22, 80);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 120);
+  const sun = new THREE.DirectionalLight(0xfff2e0, 1.4);
+  sun.position.set(-2, 4, 3);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9b38c, 1.7), sun); // only the petals are lit
+
+  const state = { camZ: Z0, lift: 0.7, intro: 0, doors: 0, glow: 0, jali: 0, shower: 0 };
+  const uniforms = { uTime: { value: 0 }, uIntro: { value: 0 }, uSway: { value: reducedMotion ? 0 : 1 } };
+
+  // size-independent pieces
+  const [sky, floorTex, waterTex, atlas] = await Promise.all([
+    paint(skySVG()),
+    paint(floorTileSVG(), { repeat: true, aniso }),
+    paint(waterTileSVG(), { repeat: true, aniso }),
+    // the opening flowers fill the screen, so capable devices get a sharper sheet
+    paint(flowerAtlasSVG(low ? 2048 : (navigator.deviceMemory ?? 8) >= 6 ? Math.min(4096, maxTex) : 2048), { aniso: 4 }),
+  ]);
+  // wide enough that the open courtyard never shows its edge, horizon three quarters down
+  const skyMesh = new THREE.Mesh(new THREE.PlaneGeometry(130, 52), new THREE.MeshBasicMaterial({ map: sky, fog: false }));
+  skyMesh.position.set(0, EYE + 0.75 * 52 - 26, SKY_Z);
+  const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(44, 12 - POOL_NEAR), new THREE.MeshBasicMaterial({ map: floorTex }));
+  floorMesh.rotation.x = -Math.PI / 2;
+  floorMesh.position.set(0, FLOOR, (12 + POOL_NEAR) / 2);
+  floorTex.repeat.set(44 / 0.9, (12 - POOL_NEAR) / 0.9);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(44, POOL_NEAR - POOL_FAR), new THREE.MeshBasicMaterial({ map: waterTex, transparent: true, opacity: 0.78 }));
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(0, WATER, (POOL_NEAR + POOL_FAR) / 2);
+  water.renderOrder = 2;
+  waterTex.repeat.set(10, 4);
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(44, 0.1, 0.24), new THREE.MeshBasicMaterial({ color: '#d7ad83' }));
+  rim.position.set(0, FLOOR - 0.03, POOL_NEAR);
+  const flowerMat = flowerMaterial(atlas, uniforms);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 5.5), new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
+  glow.position.set(0, 0.2, -0.3);
+  const petals = new Petals(low ? 40 : 70);
+  scene.add(skyMesh, floorMesh, water, rim, glow, petals.mesh);
+
+  // size-dependent pieces, rebuilt when the screen shape changes a lot
+  const world = new THREE.Group();
+  scene.add(world);
+  const doors = { left: null, right: null };
+  const jali = { left: null, right: null };
+  let built = null;
+
+  async function build(w, h) {
+    const aspect = w / h;
+    const px = h * dpr;
+    const top = EYE + Z0 * TAN * 1.12;
+    const kFacade = Math.min((px / (2 * 5.2 * TAN)) * 0.9, maxTex / FACADE_W, maxTex / (top - FLOOR));
+    const arch = innerArch(aspect);
+    const geo = frameGeometry({ hw: arch.hw, floor: FLOOR, spring: arch.spring, band: arch.band });
+    const frameHW = geo.ow + geo.plinth + 0.02;
+    const frameTop = geo.finial + 0.05;
+    const kIn = Math.min((px / (2 * arch.halfH)) * 0.85, maxTex / (2 * frameHW), maxTex / (frameTop - FLOOR));
+    const doorRise = archRise(DOOR.hw);
+    const sideW = Math.max(0, Z0 * TAN * aspect * 1.2 - FACADE_W / 2);
+    // the colonnade spans the whole view once you step into the courtyard
+    const colW = Math.min(44, Math.max(20, 2 * (Z_END - POOL_FAR + 0.6) * TAN * aspect * 1.15));
+    const colTop = 1.0;
+    const kCol = Math.min((px / (2 * (Z_END - POOL_FAR) * TAN)) * 1.3, maxTex / colW);
+
+    const [facade, bay, doorL, doorR, inner, jaliL, jaliR, col] = await Promise.all([
+      paint(facadeSVG({ PW: FACADE_W, floor: FLOOR, top, k: kFacade, door: { hw: DOOR.hw, spring: FLOOR + DOOR.jamb } }), { aniso }),
+      paint(bayTileSVG({ floor: FLOOR, top, k: kFacade * 0.7 }), { repeat: true, aniso }),
+      paint(doorSVG({ hw: DOOR.hw, rise: doorRise, spring: DOOR.jamb, k: kFacade * 1.3, side: -1 }), { aniso }),
+      paint(doorSVG({ hw: DOOR.hw, rise: doorRise, spring: DOOR.jamb, k: kFacade * 1.3, side: 1 }), { aniso }),
+      paint(frameSVG({ hw: arch.hw, floor: FLOOR, spring: arch.spring, apex: arch.apex, band: arch.band, k: kIn, HW: frameHW, top: frameTop, geo }), { aniso }),
+      paint(jaliSVG({ hw: arch.hw, rise: arch.rise, spring: arch.jamb, k: kIn, side: -1 }), { aniso }),
+      paint(jaliSVG({ hw: arch.hw, rise: arch.rise, spring: arch.jamb, k: kIn, side: 1 }), { aniso }),
+      paint(colonnadeSVG({ CW: colW, floor: WATER, top: colTop, k: kCol }), { aniso }),
+    ]);
+
+    world.traverse((o) => {
+      o.geometry?.dispose();
+      for (const m of [o.material].flat()) {
+        if (!m || m === flowerMat) continue; // the flower atlas is shared and kept
+        m.map?.dispose();
+        m.dispose();
+      }
+    });
+    world.clear();
+
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(FACADE_W, top - FLOOR), cutout(facade));
+    front.position.set(0, (top + FLOOR) / 2, 0);
+    world.add(front);
+    if (sideW > 0) {
+      for (const s of [-1, 1]) {
+        const t = s < 0 ? bay : bay.clone();
+        t.repeat.set(sideW / 1.3, 1);
+        t.needsUpdate = true;
+        const side = new THREE.Mesh(new THREE.PlaneGeometry(sideW, top - FLOOR), new THREE.MeshBasicMaterial({ map: t }));
+        side.position.set(s * (FACADE_W / 2 + sideW / 2), (top + FLOOR) / 2, 0);
+        side.scale.x = s;
+        world.add(side);
+      }
+    }
+    doors.left = leaf(doorL, DOOR.hw, DOOR.jamb + doorRise, -1);
+    doors.right = leaf(doorR, DOOR.hw, DOOR.jamb + doorRise, 1);
+    doors.left.position.set(-DOOR.hw, FLOOR, -0.03);
+    doors.right.position.set(DOOR.hw, FLOOR, -0.03);
+
+    // The freestanding arch: a carved frame with real depth, standing in the open courtyard.
+    const depth = 0.14;
+    const frameGeo = new THREE.ExtrudeGeometry(new THREE.Shape(geo.outline.map(([x, y]) => new THREE.Vector2(x, y))), { depth, bevelEnabled: false });
+    const uv = frameGeo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + frameHW) / (2 * frameHW), (uv.getY(i) - FLOOR) / (frameTop - FLOOR));
+    const frame = new THREE.Mesh(frameGeo, [new THREE.MeshBasicMaterial({ map: inner }), new THREE.MeshLambertMaterial({ color: '#d4a377' })]);
+    frame.position.z = INNER_Z - depth / 2;
+    const frontZ = INNER_Z + depth / 2;
+    jali.left = leaf(jaliL, arch.hw, arch.jamb + arch.rise, -1);
+    jali.right = leaf(jaliR, arch.hw, arch.jamb + arch.rise, 1);
+    jali.left.position.set(-arch.hw, FLOOR, frontZ + 0.005);
+    jali.right.position.set(arch.hw, FLOOR, frontZ + 0.005);
+
+    const colH = colTop - WATER;
+    const colonnade = new THREE.Mesh(new THREE.PlaneGeometry(colW, colH), cutout(col));
+    colonnade.position.set(0, WATER + colH / 2, POOL_FAR);
+    const reflection = new THREE.Mesh(new THREE.PlaneGeometry(colW, colH), new THREE.MeshBasicMaterial({ map: col, transparent: true, opacity: 0.45, color: '#bfe3e4', side: THREE.DoubleSide, depthWrite: false }));
+    reflection.position.set(0, WATER - colH / 2, POOL_FAR + 0.01);
+    reflection.scale.y = -1;
+    reflection.renderOrder = 1;
+
+    const flowers = flowerMesh([...flowerLayout(aspect), ...frameFlowers(arch, geo, frontZ), ...rimFlowers()], atlas, flowerMat);
+    flowers.renderOrder = 3; // after the see-through water, so the pool never washes over a bloom
+    world.add(doors.left, doors.right, frame, jali.left, jali.right, colonnade, reflection, flowers);
+    built = { aspect, arch, w, h };
+    // upload every picture now, so nothing hitches the first time it comes into view
+    scene.traverse((o) => [o.material].flat().forEach((m) => m?.map && renderer.initTexture(m.map)));
+  }
+
+  function resize(w, h) {
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+
+  await build(size.w, size.h);
+  resize(size.w, size.h);
+  camera.position.set(0, EYE, Z0 + state.lift);
+  await renderer.compileAsync(scene, camera);
+
+  // Where the words go at the end: the sky inside the inner arch, as screen fractions.
+  function textBox() {
+    const { arch } = built;
+    const halfCol = (Z_END - POOL_FAR) * TAN;
+    const yTop = 0.5 - (arch.apex - 0.1 * arch.halfH - EYE) / (2 * arch.halfH);
+    // down to the middle of the far arcade; the soft halo keeps the words clear over it
+    const yBottom = 0.5 - (-0.9 - EYE) / (2 * halfCol) - 0.015;
+    const half = (arch.hw * 0.88) / (2 * arch.halfW);
+    return { left: 0.5 - half, right: 0.5 + half, top: yTop, bottom: yBottom };
+  }
+
+  const clock = new THREE.Clock();
+  const perf = { warm: 0, acc: 0, n: 0, spike: false, slow: 0 };
+  renderer.setAnimationLoop(() => {
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const t = clock.elapsedTime;
+    const camZ = state.camZ + state.lift;
+    // a locked, straight-on view: only the scroll moves the camera
+    camera.position.set(0, EYE, camZ);
+    uniforms.uTime.value = t;
+    waterTex.offset.set(t * 0.012, Math.sin(t * 0.3) * 0.01); // the pool shimmers gently
+    uniforms.uIntro.value = state.intro;
+    const open = state.doors * 1.85;
+    if (doors.left) {
+      doors.left.rotation.y = open;
+      doors.right.rotation.y = -open;
+      jali.left.rotation.y = -state.jali * 1.2;
+      jali.right.rotation.y = state.jali * 1.2;
+    }
+    glow.material.opacity = state.glow;
+    petals.active = reducedMotion ? 0 : Math.round(8 + state.shower * Math.min(34, petals.items.length - 14));
+    petals.update(dt, t, camZ, built.aspect);
+    renderer.render(scene, camera);
+
+    // Drop the pixel ratio a step if this device can't keep up: two slow stretches
+    // in a row, ignoring stretches with a one-off hitch (tab switch, garbage collection).
+    if (perf.warm++ > 90) {
+      perf.acc += dt;
+      if (dt >= 0.05) perf.spike = true;
+      if (++perf.n === 90) {
+        const slow = !perf.spike && perf.acc / perf.n > 1 / 48;
+        perf.slow = slow ? perf.slow + 1 : 0;
+        if (perf.slow >= 2 && dpr > 1) {
+          dpr = Math.max(1, dpr - 0.25);
+          renderer.setPixelRatio(dpr);
+          renderer.setSize(built.w, built.h, false);
+          perf.slow = 0;
+        }
+        perf.acc = 0;
+        perf.n = 0;
+        perf.spike = false;
+      }
+    }
+  });
+
+  return {
+    state,
+    textBox,
+    async layout(w, h) {
+      if (Math.abs(w / h - built.aspect) / built.aspect > 0.08) await build(w, h);
+      built.w = w;
+      built.h = h;
+      resize(w, h);
+    },
+  };
+}
