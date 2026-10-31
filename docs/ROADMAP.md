@@ -51,8 +51,8 @@ work**: tick what's done, add what was learned, and note any decision the owner 
   media checks.
 - [x] Architecture plan (`docs/ARCHITECTURE.md`) and hosting/costs plan
   (`docs/HOSTING-AND-COSTS.md`).
-- [x] **Palace Courtyard polish** (the lead template). Research-led end card: a vellum
-  card in the arch, gold script names at the centre written on as the peak, a
+- [x] **Palace Courtyard polish** (the lead template). Research-led end card: ivory
+  filling the whole arch (the arch is the border), gold script names at the centre written on as the peak, a
   stationery date trio, a countdown seal, blessing lines, and the gates opening
   edge-on. Plan, research and progress are in `docs/templates/engagement-palace.md`.
 - [x] Design skill: Anthropic's `frontend-design` in `.claude/skills/`.
@@ -147,6 +147,8 @@ These came up in review. Keep them unless the owner says otherwise.
 - **The lead template must be fabulous and beautiful, with feeling.** The end card is
   the most important frame (peak-end rule), and the names sit at the centre, not the
   top. Research comes first, then a written plan, then building step by step.
+- **No frame inside a frame.** On the engagement end card, the ivory fills the arch's
+  whole opening, and the arch is the border.
 - **Work happens in the GitHub repo** (`FirozSkAhmad/aamantran`). The owner runs it
   locally from `D:\Dev\Projects\aamantran` on Windows, using `git pull` then
   `python serve.py 5180`.

@@ -202,9 +202,23 @@ All three are editable in the studio. An empty value hides the line.
    landing phone shows the new ending, then run `media.mjs` and `film.mjs`.
 6. **Wrap up.** Update `docs/ROADMAP.md`, then commit and push.
 
+## Revision after owner review (31 Oct 2026)
+
+The owner didn't like the separate vellum card. A card with its own arched border,
+inside the garlanded arch, read as a frame inside a frame, and its proportions never
+matched the arch. Decision: **the ivory fills the arch's whole opening.** It is drawn
+in the 3D scene (`ivory` in `stage.js`), cut to the exact shape of the arch's cusped
+opening (`geo.opening`) and set just behind the carved frame. The arch itself is the
+card's border, with its carved inner edges giving real depth, and there is no second
+border.
+- The words sit on the ivory between the pillars (`openingBox()` in `stage.js`,
+  `placeCard()` in `main.js`).
+- The seal now sits in the flow of the text, above the buttons.
+- The paper is solid at rest, because any translucency showed ghosts of the arcade.
+
 ## Progress (31 Oct 2026)
 
-- [x] **Step 1, layout and hierarchy.** The vellum card has an arched top and a gold
+- [x] **Step 1, layout and hierarchy** (later revised, see above). The vellum card has an arched top and a gold
   double border. The names are stacked in gold Pinyon Script at the centre. Below
   them: italic intro and headline, the stationery date trio, venue and city, and the
   closing line. The countdown is a gold seal. The brand line is readable.

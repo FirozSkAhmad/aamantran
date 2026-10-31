@@ -150,23 +150,24 @@ async function boot() {
   const stage = await createStage($('#gl'), { tier, reducedMotion, size: { w: innerWidth, h: viewH() } });
   const S = stage.state;
 
-  // The card stands in the arch's opening: from under its crown to just above the
-  // buttons, never wider than a comfortable card, centred, with its contents (and so
-  // the names) at the middle of the screen.
+  // The words sit on the ivory that fills the arch: between its pillars, from inside
+  // the pointed head down to just above the buttons, centred, so the names fall near the
+  // middle of the screen.
   function placeCard() {
-    const box = stage.textBox();
+    const o = stage.openingBox();
     const w = innerWidth;
     const h = viewH();
     const s = document.documentElement.style;
-    const top = box.top * h;
-    const bottom = h * 0.8;
-    const bw = Math.min((box.right - box.left) * w, (bottom - top) * 0.66, 560);
+    // (on wide screens the arch's head is broad enough for the words to start higher)
+    const top = (o.apex + (o.spring - o.apex) * (w > h ? 0.2 : 0.38)) * h;
+    const bottom = h * 0.865;
+    const bw = Math.min((o.right - o.left) * w * 0.88, 600);
     const bh = bottom - top;
     s.setProperty('--bx', `${(w - bw) / 2}px`);
     s.setProperty('--by', `${top}px`);
     s.setProperty('--bw', `${bw}px`);
     s.setProperty('--bh', `${bh}px`);
-    s.setProperty('--u', `${clamp(Math.min(bw / 62, bh / 118), 2.4, 7.2)}px`);
+    s.setProperty('--u', `${clamp(Math.min(bw / 60, bh / 112), 2.4, 7.4)}px`);
     fitNames();
   }
   placeCard();
@@ -194,7 +195,7 @@ async function boot() {
     .to(S, { jali: 1, duration: 22, ease: 'power2.inOut' }, 62)
     .to(S, { shower: 1, duration: 12 }, 80);
   // the card arrives, then the names, then the details, then the seal
-  tl.fromTo('.vellum', { opacity: 0, y: 14, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 5, ease: 'power2.out' }, 80);
+  tl.to(S, { card: 1, duration: 5, ease: 'power2.inOut' }, 79.5); // the ivory fills the arch
   rise('.t-rings', 82.5);
   rise('.t-intro', 83.5);
   // the peak: each name is written in gold, left to right, then the ampersand joins them
@@ -210,7 +211,7 @@ async function boot() {
   rise('.t-date', 91);
   rise('.t-venue', 92);
   rise('.t-closing', 92.8);
-  tl.fromTo('.t-seal', { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 3, ease: 'back.out(1.6)' }, 93.5);
+  tl.fromTo('.t-seal', { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 3, ease: 'back.out(1.6)' }, 93.5);
   const showCount = () => (daysEl.textContent = Math.round(count.n * days));
   tl.fromTo(count, { n: 0 }, { n: 1, duration: 4, ease: 'power1.out', onUpdate: showCount }, 93.5);
   rise('#actions', 95.5);

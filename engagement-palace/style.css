@@ -32,21 +32,7 @@ body.ready { overflow: auto; }
   position: absolute; left: var(--bx); top: var(--by); width: var(--bw); height: var(--bh);
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
 }
-/* translucent vellum with an arched top and a gold double border, the courtyard
-   softly visible through it */
-.vellum {
-  position: absolute; inset: 0; z-index: -1;
-  border-radius: 50% 50% calc(var(--u) * 2.2) calc(var(--u) * 2.2) / calc(var(--bw) * .46) calc(var(--bw) * .46) calc(var(--u) * 2.2) calc(var(--u) * 2.2);
-  background: linear-gradient(180deg, rgba(255, 251, 242, .86), rgba(255, 249, 238, .8));
-  -webkit-backdrop-filter: blur(6px) saturate(1.08); backdrop-filter: blur(6px) saturate(1.08);
-  box-shadow: 0 calc(var(--u) * 5) calc(var(--u) * 12) calc(var(--u) * -6) rgba(70, 45, 10, .45), inset 0 0 0 1px rgba(255, 255, 255, .6);
-}
-.low .vellum { background: rgba(255, 250, 240, .93); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.vellum::before, .vellum::after { content: ""; position: absolute; border-radius: inherit; pointer-events: none; }
-.vellum::before { inset: calc(var(--u) * 1.5); border: 1.5px solid var(--gold); border-radius: 50% 50% calc(var(--u) * 1.2) calc(var(--u) * 1.2) / calc(var(--bw) * .43) calc(var(--bw) * .43) calc(var(--u) * 1.2) calc(var(--u) * 1.2); }
-.vellum::after { inset: calc(var(--u) * 2.4); border: 1px solid rgba(176, 129, 42, .45); border-radius: 50% 50% calc(var(--u) * .8) calc(var(--u) * .8) / calc(var(--bw) * .415) calc(var(--bw) * .415) calc(var(--u) * .8) calc(var(--u) * .8); }
-
-.card-in { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.9); width: 100%; padding: calc(var(--u) * 9) calc(var(--u) * 6) calc(var(--u) * 7); }
+.card-in { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.9); width: 100%; padding: 0 calc(var(--u) * 2); }
 .t { opacity: 0; }
 .t-rings { position: relative; width: calc(var(--u) * 9); }
 .t-rings svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 3px rgba(120, 80, 20, .3)); }
@@ -100,9 +86,9 @@ body.ready { overflow: auto; }
 .t-closing { max-width: 22em; font-size: calc(var(--u) * 3); font-style: italic; font-weight: 500; line-height: 1.3; color: var(--emerald-2); }
 .t-intro:empty, .t-head:empty, .t-closing:empty, .t-venue .vc:empty { display: none; }
 
-/* the seal at the foot of the card holds the countdown */
+/* a gold seal holds the countdown, the last thing on the card */
 .t-seal {
-  position: absolute; left: 50%; bottom: 0; width: max(64px, calc(var(--u) * 16)); aspect-ratio: 1; translate: -50% 52%;
+  width: max(62px, calc(var(--u) * 14.5)); aspect-ratio: 1; margin-top: calc(var(--u) * .6);
   border-radius: 50%; display: grid; place-items: center;
   background: radial-gradient(circle at 35% 30%, #f6dd98, #c99a3d 45%, #8e6619 80%, #b0812a);
   box-shadow: 0 calc(var(--u) * 1.2) calc(var(--u) * 3) rgba(70, 45, 10, .35), inset 0 0 0 calc(var(--u) * .5) rgba(255, 240, 200, .55);

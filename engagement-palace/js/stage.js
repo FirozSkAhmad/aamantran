@@ -92,6 +92,33 @@ function glowTexture() {
   return texture(c);
 }
 
+// The ivory that fills the arch's opening for the invitation: warm paper, a touch
+// lighter at the heart where the names sit and deeper towards the carved edges.
+function ivoryTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 512;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(128, 230, 10, 128, 250, 330);
+  grad.addColorStop(0, '#fffdf8');
+  grad.addColorStop(0.55, '#fcf5e8');
+  grad.addColorStop(1, '#f1e2c6');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 512);
+  // the faintest paper grain
+  const img = g.getImageData(0, 0, 256, 512);
+  let seed = 9;
+  for (let i = 0; i < img.data.length; i += 4) {
+    seed = (seed * 16807) % 2147483647;
+    const n = ((seed / 2147483647) - 0.5) * 5;
+    img.data[i] += n;
+    img.data[i + 1] += n;
+    img.data[i + 2] += n;
+  }
+  g.putImageData(img, 0, 0);
+  return texture(c);
+}
+
 // A cut-out painted plane: crisp edges with MSAA, no sorting needed.
 const cutout = (map, extra = {}) => new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, ...extra });
 
@@ -267,7 +294,9 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
   sun.position.set(-2, 4, 3);
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd9b38c, 1.7), sun); // only the petals are lit
 
-  const state = { camZ: Z0, lift: 0.7, intro: 0, doors: 0, glow: 0, jali: 0, shower: 0 };
+  const state = { camZ: Z0, lift: 0.7, intro: 0, doors: 0, glow: 0, jali: 0, shower: 0, card: 0 };
+  const ivoryMap = ivoryTexture();
+  let ivory = null;
   const uniforms = { uTime: { value: 0 }, uIntro: { value: 0 }, uSway: { value: reducedMotion ? 0 : 1 } };
 
   // size-independent pieces
@@ -297,6 +326,7 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
   glow.position.set(0, 0.2, -0.3);
   const petals = new Petals(low ? 40 : 70);
   scene.add(skyMesh, floorMesh, water, rim, glow, petals.mesh);
+  petals.mesh.renderOrder = 4; // petals drift in front of the ivory, not behind it
 
   // size-dependent pieces, rebuilt when the screen shape changes a lot
   const world = new THREE.Group();
@@ -379,6 +409,16 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
     // depends on the screen's shape, because the arch does.
     jali.open = Math.atan2(Z_END - (frontZ + 0.005), arch.hw);
 
+    // The invitation is written on ivory that fills the arch's opening exactly, set just
+    // behind the carved frame, so the arch itself is the card's border, with real depth.
+    const fill = new THREE.ShapeGeometry(new THREE.Shape(geo.opening.map(([x, y]) => new THREE.Vector2(x, y))), 24);
+    const fuv = fill.attributes.uv;
+    const fillTop = arch.apex + 0.05;
+    for (let i = 0; i < fuv.count; i++) fuv.setXY(i, (fuv.getX(i) + arch.hw) / (2 * arch.hw), (fuv.getY(i) - FLOOR) / (fillTop - FLOOR));
+    ivory = new THREE.Mesh(fill, new THREE.MeshBasicMaterial({ map: ivoryMap, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    ivory.position.z = INNER_Z - depth / 2 - 0.002;
+    ivory.renderOrder = 2;
+
     const colH = colTop - WATER;
     const colonnade = new THREE.Mesh(new THREE.PlaneGeometry(colW, colH), cutout(col));
     colonnade.position.set(0, WATER + colH / 2, POOL_FAR);
@@ -389,8 +429,8 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
 
     const flowers = flowerMesh([...flowerLayout(aspect), ...frameFlowers(arch, geo, frontZ), ...rimFlowers()], atlas, flowerMat);
     flowers.renderOrder = 3; // after the see-through water, so the pool never washes over a bloom
-    world.add(doors.left, doors.right, frame, jali.left, jali.right, colonnade, reflection, flowers);
-    built = { aspect, arch, w, h };
+    world.add(doors.left, doors.right, frame, ivory, jali.left, jali.right, colonnade, reflection, flowers);
+    built = { aspect, arch, w, h, frontZ };
     // upload every picture now, so nothing hitches the first time it comes into view
     scene.traverse((o) => [o.material].flat().forEach((m) => m?.map && renderer.initTexture(m.map)));
   }
@@ -406,15 +446,14 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
   camera.position.set(0, EYE, Z0 + state.lift);
   await renderer.compileAsync(scene, camera);
 
-  // Where the words go at the end: the sky inside the inner arch, as screen fractions.
-  function textBox() {
-    const { arch } = built;
-    const halfCol = (Z_END - POOL_FAR) * TAN;
-    const yTop = 0.5 - (arch.apex - 0.1 * arch.halfH - EYE) / (2 * arch.halfH);
-    // down to the middle of the far arcade; the soft halo keeps the words clear over it
-    const yBottom = 0.5 - (-0.9 - EYE) / (2 * halfCol) - 0.015;
-    const half = (arch.hw * 0.88) / (2 * arch.halfW);
-    return { left: 0.5 - half, right: 0.5 + half, top: yTop, bottom: yBottom };
+  // The arch's opening at the end, as screen fractions: its sides, the apex and the
+  // spring line of its pointed head, measured at the arch's front face.
+  function openingBox() {
+    const { arch, aspect, frontZ } = built;
+    const halfH = (Z_END - frontZ) * TAN;
+    const sx = (x) => 0.5 + x / (2 * halfH * aspect);
+    const sy = (y) => 0.5 - (y - EYE) / (2 * halfH);
+    return { left: sx(-arch.hw), right: sx(arch.hw), apex: sy(arch.apex), spring: sy(arch.spring) };
   }
 
   const clock = new THREE.Clock();
@@ -437,6 +476,10 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
       jali.right.rotation.y = state.jali * jali.open;
     }
     glow.material.opacity = state.glow;
+    if (ivory) {
+      ivory.material.opacity = state.card; // solid paper at rest, so nothing ghosts through
+      ivory.material.depthWrite = state.card > 0.6; // once solid, it hides what's behind it
+    }
     petals.active = reducedMotion ? 0 : Math.round(8 + state.shower * Math.min(34, petals.items.length - 14));
     petals.update(dt, t, camZ, built.aspect);
     renderer.render(scene, camera);
@@ -464,7 +507,7 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
 
   return {
     state,
-    textBox,
+    openingBox,
     async layout(w, h) {
       if (Math.abs(w / h - built.aspect) / built.aspect > 0.08) await build(w, h);
       built.w = w;
