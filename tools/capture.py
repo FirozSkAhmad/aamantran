@@ -32,7 +32,12 @@ VIRTUAL_TIME = """
   Date.now = () => base + now;
   window.requestAnimationFrame = (cb) => (queue.push([++id, cb]), id);
   window.cancelAnimationFrame = (n) => { queue = queue.filter(([k]) => k !== n); };
-  window.__step = (ms) => { now += ms; const q = queue; queue = []; for (const [, cb] of q) cb(now); };
+  // CSS animations (sparkles, the sheen on the names) follow the same clock
+  window.__step = (ms) => {
+    now += ms;
+    for (const a of document.getAnimations()) { a.pause(); a.currentTime = (a.currentTime || 0) + ms; }
+    const q = queue; queue = []; for (const [, cb] of q) cb(now);
+  };
 })();
 """
 
@@ -78,8 +83,12 @@ class Recorder:
         for i, f in enumerate(frames):
             f.save(tmp / f"{i:04d}.jpg", quality=95)
         subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(tmp / "%04d.jpg"),
-                        "-vf", f"scale={WIDTH}:-2:flags=lanczos", "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p",
-                        "-crf", "25", "-preset", "slow", "-movflags", "+faststart", "-an", str(OUT / f"{name}.mp4")], check=True)
+                        # standard web video (BT.709, limited range, tagged), so every browser shows
+                        # the true colours; tools/visual-check/media.mjs checks this
+                        "-vf", f"scale={WIDTH}:-2:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p",
+                        "-c:v", "libx264", "-profile:v", "high", "-level", "3.1", "-pix_fmt", "yuv420p",
+                        "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+                        "-crf", "22", "-preset", "slower", "-movflags", "+faststart", "-an", str(OUT / f"{name}.mp4")], check=True)
         for f in tmp.iterdir():
             f.unlink()
         tmp.rmdir()

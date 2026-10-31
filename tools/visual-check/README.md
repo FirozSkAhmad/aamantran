@@ -37,6 +37,8 @@ without internet access.
 | `node behave.mjs` | The film starts only after the phone lands, and the page settles on the closing scene and then the footer. `--turn` also films one collection turn into `out/turn/`. |
 | `node qr.mjs` | The styled QR codes still decode, at small and large sizes. |
 | `node media.mjs` | Every film is standard BT.709 web video, and its first frame matches its poster. |
+| `node template.mjs --id engagement-palace` | A template's scroll story frame by frame (`--at 0.9,1` for its end card; `--data file.json` for other details, e.g. long or Hindi names). |
+| `node capture.mjs engagement` | Re-records a template's preview film and stills for the landing (same recording as `tools/capture.py`, for machines without Python Playwright). |
 
 ## Things learned the hard way
 

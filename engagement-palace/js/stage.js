@@ -374,6 +374,10 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
     jali.right = leaf(jaliR, arch.hw, arch.jamb + arch.rise, 1);
     jali.left.position.set(-arch.hw, FLOOR, frontZ + 0.005);
     jali.right.position.set(arch.hw, FLOOR, frontZ + 0.005);
+    // Fully open, each gate points straight at the final viewpoint, so it shows only as
+    // a hairline beside the arch and never covers the garland or the card. The angle
+    // depends on the screen's shape, because the arch does.
+    jali.open = Math.atan2(Z_END - (frontZ + 0.005), arch.hw);
 
     const colH = colTop - WATER;
     const colonnade = new THREE.Mesh(new THREE.PlaneGeometry(colW, colH), cutout(col));
@@ -428,8 +432,9 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
     if (doors.left) {
       doors.left.rotation.y = open;
       doors.right.rotation.y = -open;
-      jali.left.rotation.y = -state.jali * 1.2;
-      jali.right.rotation.y = state.jali * 1.2;
+      // the golden gates swing open towards us until they stand edge-on
+      jali.left.rotation.y = -state.jali * jali.open;
+      jali.right.rotation.y = state.jali * jali.open;
     }
     glow.material.opacity = state.glow;
     petals.active = reducedMotion ? 0 : Math.round(8 + state.shower * Math.min(34, petals.items.length - 14));

@@ -23,6 +23,13 @@ const LABELS = {
   saveDate: 'Save the date',
   madeBy: 'Crafted with love by',
 };
+// Lines the couple can change or clear in the studio; an empty line is hidden.
+const DEFAULTS = {
+  intro: 'Together with their families',
+  headline: 'are getting engaged',
+  closing: 'We would be honoured by your presence and blessings',
+};
+const or = (v, d) => (v === undefined || v === null ? d : v);
 
 function deviceTier() {
   if (params.get('tier')) return params.get('tier');
@@ -34,7 +41,7 @@ function deviceTier() {
 function when(d) {
   const date = new Date(d.date);
   const f = (o) => new Intl.DateTimeFormat(d.locale || 'en-IN', { timeZone: d.timezone || 'Asia/Kolkata', ...o }).format(date);
-  return { date, weekday: f({ weekday: 'long' }), dayMonth: f({ day: 'numeric', month: 'long' }), year: f({ year: 'numeric' }), time: f({ hour: 'numeric', minute: '2-digit' }) };
+  return { date, weekday: f({ weekday: 'long' }), day: f({ day: 'numeric' }), month: f({ month: 'long' }), year: f({ year: 'numeric' }), time: f({ hour: 'numeric', minute: '2-digit' }) };
 }
 
 function calendarFile(d, title) {
@@ -53,14 +60,21 @@ function fillCard(d, L) {
   const names = document.querySelectorAll('.t-names .nm');
   names[0].textContent = a;
   names[1].textContent = b;
-  document.title = `${a} & ${b} · ${d.headline || 'are getting engaged'}`;
-  $('.t-head').textContent = d.headline || 'are getting engaged';
+  const headline = or(d.headline, DEFAULTS.headline);
+  document.title = `${a} & ${b} · ${headline || 'Engagement'}`;
+  $('.t-intro').textContent = or(d.intro, DEFAULTS.intro);
+  $('.t-head').textContent = headline;
+  $('.t-closing').textContent = or(d.closing, DEFAULTS.closing);
   const w = when(d);
-  $('.t-date .d1').textContent = `${w.dayMonth} ${w.year}`;
-  $('.t-date .d2').replaceChildren(w.weekday, document.createElement('i'), w.time);
-  $('.t-venue').textContent = [d.venue?.name, d.venue?.city].filter(Boolean).join(', ');
+  $('.t-date .mo').textContent = w.month;
+  $('.t-date .wd').textContent = w.weekday;
+  $('.t-date .dn').textContent = w.day;
+  $('.t-date .tm').textContent = w.time;
+  $('.t-date .yr').textContent = w.year;
+  $('.t-venue .vn').textContent = d.venue?.name || '';
+  $('.t-venue .vc').textContent = d.venue?.city || '';
   $('#hint span').textContent = L.hint;
-  const query = d.venue?.mapQuery || $('.t-venue').textContent;
+  const query = d.venue?.mapQuery || [d.venue?.name, d.venue?.city].filter(Boolean).join(', ');
   const dir = $('#dir');
   dir.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`;
   dir.querySelector('span').textContent = L.directions;
@@ -69,13 +83,49 @@ function fillCard(d, L) {
   brand.textContent = d.brand?.name ? `${L.madeBy} ${d.brand.name}` : '';
   if (d.brand?.url) brand.href = d.brand.url;
 
-  // the countdown: whole days left, today, or gone once the day has passed
+  // the seal: whole days left, today, or gone once the day has passed
   const days = Math.floor((w.date - Date.now()) / 864e5);
   const label = $('#days-label');
-  $('.t-count').hidden = Date.now() > w.date.getTime() + 864e5;
+  $('.t-seal').hidden = Date.now() > w.date.getTime() + 864e5;
   $('#days').hidden = days <= 0;
   label.textContent = days > 0 ? (days === 1 ? L.dayToGo : L.daysToGo) : L.today;
   return Math.max(0, days);
+}
+
+// Names always sit inside the card's gold border. A name that fits stays on one line;
+// one that would have to shrink a lot is set over two balanced lines instead, the way
+// stationers set long names; and the card's contents never grow taller than the card.
+const measureCtx = document.createElement('canvas').getContext('2d');
+function wordWidth(el, word) {
+  const cs = getComputedStyle(el);
+  measureCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  return measureCtx.measureText(word).width + parseFloat(cs.paddingLeft) * 2;
+}
+function fitNames() {
+  const inner = $('.card-in');
+  const card = $('#card');
+  // (a little less than the full width: script capitals swash past their letters)
+  const room = (inner.clientWidth - parseFloat(getComputedStyle(inner).paddingLeft) * 2) * 0.9;
+  const names = [...document.querySelectorAll('.t-names .nm')];
+  for (const nm of names) {
+    nm.classList.remove('wrap');
+    nm.style.setProperty('--fit', 1);
+    const oneLine = room / nm.scrollWidth;
+    if (oneLine >= 1) continue;
+    let fit = oneLine;
+    const words = nm.textContent.trim().split(/\s+/);
+    if (words.length > 1 && oneLine < 0.62) {
+      nm.classList.add('wrap');
+      fit = Math.min(0.8, room / Math.max(...words.map((w) => wordWidth(nm, w))));
+    }
+    nm.style.setProperty('--fit', Math.max(0.3, fit).toFixed(3));
+  }
+  // the two names are set at one size, as a pair
+  const pair = Math.min(...names.map((nm) => parseFloat(nm.style.getPropertyValue('--fit'))));
+  for (const nm of names) nm.style.setProperty('--fit', pair.toFixed(3));
+  for (let i = 0; i < 8 && inner.offsetHeight > card.clientHeight; i++) {
+    for (const nm of names) nm.style.setProperty('--fit', (parseFloat(nm.style.getPropertyValue('--fit')) * 0.92).toFixed(3));
+  }
 }
 
 async function boot() {
@@ -84,6 +134,7 @@ async function boot() {
   let data = await loadInvite();
   let L = { ...LABELS, ...data.labels };
   let days = fillCard(data, L);
+  document.documentElement.classList.toggle('low', deviceTier() === 'low');
   $('#cal').addEventListener('click', () => {
     const [a, b] = data.couple;
     const link = document.createElement('a');
@@ -99,19 +150,24 @@ async function boot() {
   const stage = await createStage($('#gl'), { tier, reducedMotion, size: { w: innerWidth, h: viewH() } });
   const S = stage.state;
 
-  // The words live in the sky framed by the inner arch.
+  // The card stands in the arch's opening: from under its crown to just above the
+  // buttons, never wider than a comfortable card, centred, with its contents (and so
+  // the names) at the middle of the screen.
   function placeCard() {
     const box = stage.textBox();
     const w = innerWidth;
     const h = viewH();
     const s = document.documentElement.style;
-    const bw = (box.right - box.left) * w;
-    const bh = (box.bottom - box.top) * h;
-    s.setProperty('--bx', `${box.left * w}px`);
-    s.setProperty('--by', `${box.top * h}px`);
+    const top = box.top * h;
+    const bottom = h * 0.8;
+    const bw = Math.min((box.right - box.left) * w, (bottom - top) * 0.66, 560);
+    const bh = bottom - top;
+    s.setProperty('--bx', `${(w - bw) / 2}px`);
+    s.setProperty('--by', `${top}px`);
     s.setProperty('--bw', `${bw}px`);
     s.setProperty('--bh', `${bh}px`);
-    s.setProperty('--u', `${clamp(Math.min(bw / 68, bh / 72), 2.8, 7)}px`);
+    s.setProperty('--u', `${clamp(Math.min(bw / 62, bh / 118), 2.4, 7.2)}px`);
+    fitNames();
   }
   placeCard();
 
@@ -137,19 +193,31 @@ async function boot() {
     .to(S, { camZ: Z_END, duration: 32, ease: 'power2.inOut' }, 50) // walk into the courtyard
     .to(S, { jali: 1, duration: 22, ease: 'power2.inOut' }, 62)
     .to(S, { shower: 1, duration: 12 }, 80);
-  tl.fromTo('.t-halo', { opacity: 0 }, { opacity: 1, duration: 6 }, 81);
-  rise('.t-rings', 82);
-  // the names keep their soft glow, so they rise and settle without a blur
-  tl.fromTo('.t-names', { opacity: 0, y: 18, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 5, ease: 'power2.out' }, 84);
-  rise('.t-head', 86.5);
-  tl.fromTo('.t-orn', { opacity: 0, scaleX: 0.2 }, { opacity: 1, scaleX: 1, duration: 4, ease: 'power2.out' }, 87.5);
-  rise('.t-count', 89);
+  // the card arrives, then the names, then the details, then the seal
+  tl.fromTo('.vellum', { opacity: 0, y: 14, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 5, ease: 'power2.out' }, 80);
+  rise('.t-rings', 82.5);
+  rise('.t-intro', 83.5);
+  // the peak: each name is written in gold, left to right, then the ampersand joins them
+  const nms = document.querySelectorAll('.t-names .nm');
+  if (reducedMotion) tl.fromTo(nms, { opacity: 0 }, { opacity: 1, duration: 4, stagger: 1.5 }, 85);
+  else {
+    tl.fromTo(nms[0], { opacity: 0, '--write': 0 }, { opacity: 1, '--write': 1, duration: 3.6, ease: 'power1.inOut', immediateRender: true }, 85);
+    tl.fromTo(nms[1], { opacity: 0, '--write': 0 }, { opacity: 1, '--write': 1, duration: 3.6, ease: 'power1.inOut', immediateRender: true }, 87.6);
+  }
+  rise('.t-names .amp', 86.8, 2.6);
+  rise('.t-head', 89.5);
+  tl.fromTo('.t-orn', { opacity: 0, scaleX: 0.2 }, { opacity: 1, scaleX: 1, duration: 4, ease: 'power2.out' }, 90);
+  rise('.t-date', 91);
+  rise('.t-venue', 92);
+  rise('.t-closing', 92.8);
+  tl.fromTo('.t-seal', { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 3, ease: 'back.out(1.6)' }, 93.5);
   const showCount = () => (daysEl.textContent = Math.round(count.n * days));
-  tl.fromTo(count, { n: 0 }, { n: 1, duration: 7, ease: 'power1.out', onUpdate: showCount }, 89);
-  rise('.t-date', 92);
-  rise('.t-venue', 93.5);
-  rise('#actions', 95);
-  rise('#brand', 96);
+  tl.fromTo(count, { n: 0 }, { n: 1, duration: 4, ease: 'power1.out', onUpdate: showCount }, 93.5);
+  rise('#actions', 95.5);
+  rise('#brand', 96.5);
+  // at rest on the finished card, a slow band of light crosses the gold names
+  tl.call(() => document.body.classList.remove('shine'), null, 97.9);
+  tl.call(() => document.body.classList.add('shine'), null, 98);
   tl.to({}, { duration: 2 }, 98);
 
   let lastW = innerWidth;

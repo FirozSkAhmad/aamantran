@@ -38,9 +38,17 @@ const store = {
 const field = (key, label, opts = {}) => ({ key, label, ...opts });
 const FORMS = {
   'engagement-palace': [
-    { legend: 'Your names', items: [{ row: [field('couple.0', 'First name', { max: 24, required: true }), field('couple.1', 'Second name', { max: 24, required: true })], amp: true }, field('headline', 'Line under your names', { max: 40 })] },
+    {
+      legend: 'Your names',
+      items: [
+        field('intro', 'Line above your names', { max: 50, hint: 'Optional. For example: Together with their families' }),
+        { row: [field('couple.0', 'First name', { max: 24, required: true }), field('couple.1', 'Second name', { max: 24, required: true })], amp: true },
+        field('headline', 'Line under your names', { max: 40 }),
+      ],
+    },
     { legend: 'When', items: [{ kind: 'when', key: 'date', required: true }] },
     { legend: 'Where', items: [field('venue.name', 'Venue', { max: 60 }), field('venue.city', 'City', { max: 40 })] },
+    { legend: 'Closing', items: [field('closing', 'A line for your guests', { kind: 'textarea', max: 90, hint: 'Optional. Leave it empty to hide it.' })] },
   ],
   'wedding-gatefold': [
     { legend: 'Colour', page: 'names', items: [{ kind: 'theme', key: 'theme.preset' }] },

@@ -202,6 +202,27 @@ All three are editable in the studio. An empty value hides the line.
    landing phone shows the new ending, then run `media.mjs` and `film.mjs`.
 6. **Wrap up.** Update `docs/ROADMAP.md`, then commit and push.
 
+## Progress (31 Oct 2026)
+
+- [x] **Step 1, layout and hierarchy.** The vellum card has an arched top and a gold
+  double border. The names are stacked in gold Pinyon Script at the centre. Below
+  them: italic intro and headline, the stationery date trio, venue and city, and the
+  closing line. The countdown is a gold seal. The brand line is readable.
+  - Long names wrap onto two balanced lines, and both names share one size.
+  - Names in Indian scripts use the Tiro faces (downloaded only when used).
+  - Empty lines hide.
+- [x] **Step 2, the gates.** They open to exactly edge-on for each screen shape
+  (`jali.open` in `stage.js`), so they show only as hairlines.
+- [x] **Step 3, the reveal.** The vellum unveils, the names are written in gold left
+  to right with a soft ink edge (`--write` mask), the ampersand joins them, the
+  details settle, the seal presses in and counts up, and a sheen crosses the names
+  every 7 s at rest.
+- [x] **Step 4, content fields.** `intro` and `closing` are in `invite.json` and the
+  studio form, with live preview, and empty values hide.
+- [x] **Step 5, landing preview.** Re-recorded with `tools/visual-check/capture.mjs`.
+  `tools/capture.py` now encodes BT.709 and steps CSS animations on its virtual clock.
+- [ ] **Owner review** on a real phone.
+
 ## Sources
 
 - [Peak-end rule (Laws of UX)](https://lawsofux.com/peak-end-rule/), with Kahneman, Fredrickson, Schreiber & Redelmeier (1993), *When More Pain Is Preferred to Less*
