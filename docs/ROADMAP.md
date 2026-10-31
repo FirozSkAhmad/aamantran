@@ -61,6 +61,13 @@ work**: tick what's done, add what was learned, and note any decision the owner 
 
 ## Next
 
+### Now
+
+- [ ] Re-record the Palace Courtyard preview film and card still so the landing shows
+      the new end card: `python tools/capture.py engagement` on the owner's Windows
+      machine (Edge, GPU), then `node tools/visual-check/media.mjs`.
+- [ ] Owner review of the new end card on a real phone.
+
 ### Step 1: template contract and frozen versions (on the current dev server)
 
 Goal: adding a template touches only its own folder, and a published invitation can

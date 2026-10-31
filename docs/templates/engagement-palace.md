@@ -219,8 +219,13 @@ All three are editable in the studio. An empty value hides the line.
   every 7 s at rest.
 - [x] **Step 4, content fields.** `intro` and `closing` are in `invite.json` and the
   studio form, with live preview, and empty values hide.
-- [x] **Step 5, landing preview.** Re-recorded with `tools/visual-check/capture.mjs`.
-  `tools/capture.py` now encodes BT.709 and steps CSS animations on its virtual clock.
+- [ ] **Step 5, landing preview: still to do.** The landing's film and card still show
+  the old ending. A software renderer (cloud sandbox) is too slow and freezes on
+  full-size frames, so record on a machine with a GPU:
+  `python tools/capture.py engagement` (Windows with Edge; `pip install playwright
+  imageio-ffmpeg pillow`). Then run `node tools/visual-check/media.mjs`.
+  `tools/capture.py` already encodes BT.709 and steps CSS animations on its virtual
+  clock. `tools/visual-check/capture.mjs` is the same recording for Node.
 - [ ] **Owner review** on a real phone.
 
 ## Sources
