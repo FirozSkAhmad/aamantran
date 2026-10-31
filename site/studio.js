@@ -47,7 +47,14 @@ const FORMS = {
       ],
     },
     { legend: 'When', items: [{ kind: 'when', key: 'date', required: true }] },
-    { legend: 'Where', items: [field('venue.name', 'Venue', { max: 60 }), field('venue.city', 'City', { max: 40 })] },
+    {
+      legend: 'Where',
+      items: [
+        field('venue.name', 'Venue', { max: 60 }),
+        field('venue.city', 'City', { max: 40 }),
+        field('venue.map', 'Google Maps link or address', { max: 600, hint: 'For the Directions button. In Google Maps, open the venue and tap Share, then Copy link. Or type the full address.' }),
+      ],
+    },
     { legend: 'Closing', items: [field('closing', 'A line for your guests', { kind: 'textarea', max: 90, hint: 'Optional. Leave it empty to hide it.' })] },
   ],
   'wedding-gatefold': [

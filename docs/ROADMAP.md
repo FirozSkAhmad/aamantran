@@ -56,6 +56,13 @@ work**: tick what's done, add what was learned, and note any decision the owner 
   stationery date trio, a countdown seal, blessing lines, and the gates opening
   edge-on. Plan, research and progress are in `docs/templates/engagement-palace.md`.
 - [x] Design skill: Anthropic's `frontend-design` in `.claude/skills/`.
+- [x] Palace Courtyard, second review:
+  - names in Great Vibes;
+  - gently translucent ivory;
+  - a petal shower;
+  - Directions via Google Maps, with a studio field for a Maps link or address;
+  - Save the date via Google Calendar (Apple or Google on iPhone);
+  - tests: 53/53 fit checks and 20/20 button checks.
 
 ---
 
@@ -147,6 +154,9 @@ These came up in review. Keep them unless the owner says otherwise.
 - **The lead template must be fabulous and beautiful, with feeling.** The end card is
   the most important frame (peak-end rule), and the names sit at the centre, not the
   top. Research comes first, then a written plan, then building step by step.
+- **Guest actions must just work:** Directions opens Google Maps (app on phones), and
+  Save the date adds the event to Google Calendar. Test every change on every screen
+  size with the longest names before calling it done.
 - **No frame inside a frame.** On the engagement end card, the ivory fills the arch's
   whole opening, and the arch is the border.
 - **Work happens in the GitHub repo** (`FirozSkAhmad/aamantran`). The owner runs it

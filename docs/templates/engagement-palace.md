@@ -107,7 +107,7 @@ the foot of the card holds the countdown.
 
 ### Type
 
-- **Names:** Pinyon Script, the one bold element, in a gold-foil gradient with a
+- **Names:** Great Vibes (originally Pinyon Script, changed after owner review), the one bold element, in a gold-foil gradient with a
   fine emerald engraved edge, so it stays legible on ivory. Stacked on three lines:
   name, ampersand, name.
 - **Everything else:** Cormorant Garamond (already loaded).
@@ -215,6 +215,35 @@ border.
   `placeCard()` in `main.js`).
 - The seal now sits in the flow of the text, above the buttons.
 - The paper is solid at rest, because any translucency showed ghosts of the arcade.
+
+## Second review (31 Oct 2026)
+
+Owner feedback on the filled arch: better. Requests and what was done:
+- **"Make the background a little transparent."** The ivory now carries its own
+  translucency: about 96% solid behind the words, easing to about 70% at the carved
+  edges, so the courtyard glows through at the sides without ghosting the text.
+- **"More rose petals, like a shower."** The pool went from 70 to 160 (80 on older
+  phones). Nearly all fall in the finale, refilling faster, mostly small with a few
+  large.
+- **"The names are mixing."** Pinyon Script's hairline joins ran the letters together.
+  Seven faces were compared side by side, and **Great Vibes** was chosen: heavier
+  strokes, distinct letters, elegant swash capitals. The research also names it the
+  most legible formal script.
+- **Directions.** The studio has a "Google Maps link or address" field. The button
+  opens that link if it's a real Google Maps link (maps.app.goo.gl, goo.gl/maps,
+  maps.google.*, google.*/maps). Otherwise it opens Google Maps directions to the
+  typed address, coordinates or venue. Phones open the Maps app; computers a new tab.
+  Anything else (other sites, look-alike hosts, `javascript:`) is never followed.
+- **Save the date.** Android phones and computers open Google Calendar with the
+  event filled in: title, exact start and end (UTC), venue, and a link back to the
+  invitation. iPhones get a small choice of Apple Calendar (a valid .ics, which
+  opens the iPhone's own "Add event" screen) or Google Calendar.
+- **Tests.**
+  - `template-fit.mjs`: 53 of 53 cards fit across 11 screen sizes and 8 kinds of
+    names.
+  - `template-actions.mjs`: 20 of 20 button checks pass.
+  - The studio's map field reaches the preview's Directions link.
+  - The smallest phones (≤ 370 px) get slimmer buttons, so both fit side by side.
 
 ## Progress (31 Oct 2026)
 

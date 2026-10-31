@@ -22,6 +22,9 @@ const LABELS = {
   directions: 'Directions',
   saveDate: 'Save the date',
   madeBy: 'Crafted with love by',
+  appleCalendar: 'Apple Calendar',
+  googleCalendar: 'Google Calendar',
+  notNow: 'Not now',
 };
 // Lines the couple can change or clear in the studio; an empty line is hidden.
 const DEFAULTS = {
@@ -44,14 +47,58 @@ function when(d) {
   return { date, weekday: f({ weekday: 'long' }), day: f({ day: 'numeric' }), month: f({ month: 'long' }), year: f({ year: 'numeric' }), time: f({ hour: 'numeric', minute: '2-digit' }) };
 }
 
-function calendarFile(d, title) {
+// The event as calendars want it: title, start and end, place, and a line with the
+// invitation's own link.
+function calendarEvent(d) {
+  const [a, b] = d.couple;
   const start = new Date(d.date);
-  const end = new Date(start.getTime() + (d.hours || 4) * 3600e3);
-  const stamp = (t) => t.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const esc = (s) => String(s || '').replace(/[\\,;]/g, (m) => `\\${m}`);
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Engagement Invitation//EN', 'BEGIN:VEVENT', `UID:${stamp(start)}-${Math.random().toString(36).slice(2)}@invitation`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`, `SUMMARY:${esc(title)}`, `LOCATION:${esc([d.venue?.name, d.venue?.city].filter(Boolean).join(', '))}`, `DESCRIPTION:${esc(location.href)}`, 'END:VEVENT', 'END:VCALENDAR'];
+  return {
+    title: `${a} & ${b} · Engagement`,
+    start,
+    end: new Date(start.getTime() + (d.hours || 4) * 3600e3),
+    location: [d.venue?.name, d.venue?.city].filter(Boolean).join(', '),
+    details: `${a} & ${b} invite you to their engagement.\n${location.href.split('#')[0]}`,
+  };
+}
+const utc = (t) => t.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+
+// Apple Calendar and others: an .ics file, which an iPhone opens as "Add event".
+function calendarFile(d) {
+  const ev = calendarEvent(d);
+  const esc = (s) => String(s || '').replace(/[\\,;]/g, (m) => `\\${m}`).replace(/\n/g, '\\n');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Engagement Invitation//EN', 'BEGIN:VEVENT', `UID:${utc(ev.start)}-${Math.random().toString(36).slice(2)}@invitation`, `DTSTAMP:${utc(new Date())}`, `DTSTART:${utc(ev.start)}`, `DTEND:${utc(ev.end)}`, `SUMMARY:${esc(ev.title)}`, `LOCATION:${esc(ev.location)}`, `DESCRIPTION:${esc(ev.details)}`, 'END:VEVENT', 'END:VCALENDAR'];
   return new Blob([lines.join('\r\n')], { type: 'text/calendar' });
 }
+
+// Google Calendar: opens with the event filled in, ready to save (the app on Android,
+// a tab on a computer).
+function googleCalendarUrl(d) {
+  const ev = calendarEvent(d);
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: ev.title, dates: `${utc(ev.start)}/${utc(ev.end)}`, details: ev.details, location: ev.location, ctz: d.timezone || 'Asia/Kolkata' });
+  return `https://calendar.google.com/calendar/render?${q}`;
+}
+
+// Directions open Google Maps: the couple's own Maps link when they gave one (only a
+// real Google Maps address is trusted), otherwise directions to whatever they typed, or
+// to the venue by name. Phones open the Maps app; computers open a tab.
+function mapsLink(venue = {}) {
+  const given = String(venue.map || '').trim();
+  try {
+    const u = new URL(given);
+    const host = u.hostname.toLowerCase();
+    const isMaps =
+      u.protocol === 'https:' &&
+      (host === 'maps.app.goo.gl' ||
+        (host === 'goo.gl' && u.pathname.startsWith('/maps')) ||
+        /^maps\.google\.[a-z.]+$/.test(host) ||
+        (/^(www\.)?google\.[a-z.]+$/.test(host) && u.pathname.startsWith('/maps')));
+    if (isMaps) return u.href;
+  } catch {}
+  const place = (given && !/^[a-z]+:/i.test(given) ? given : '') || venue.mapQuery || [venue.name, venue.city].filter(Boolean).join(', ');
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`;
+}
+
+const onIPhone = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 // Fills the card. Customer text only ever goes in through textContent. Runs again
 // whenever the studio sends new details, so it replaces rather than appends.
@@ -74,11 +121,13 @@ function fillCard(d, L) {
   $('.t-venue .vn').textContent = d.venue?.name || '';
   $('.t-venue .vc').textContent = d.venue?.city || '';
   $('#hint span').textContent = L.hint;
-  const query = d.venue?.mapQuery || [d.venue?.name, d.venue?.city].filter(Boolean).join(', ');
   const dir = $('#dir');
-  dir.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`;
+  dir.href = mapsLink(d.venue);
   dir.querySelector('span').textContent = L.directions;
   $('#cal span').textContent = L.saveDate;
+  $('#cal-sheet [data-cal="apple"]').textContent = L.appleCalendar;
+  $('#cal-sheet [data-cal="google"]').textContent = L.googleCalendar;
+  $('#cal-sheet [data-cal="close"]').textContent = L.notNow;
   const brand = $('#brand');
   brand.textContent = d.brand?.name ? `${L.madeBy} ${d.brand.name}` : '';
   if (d.brand?.url) brand.href = d.brand.url;
@@ -135,14 +184,30 @@ async function boot() {
   let L = { ...LABELS, ...data.labels };
   let days = fillCard(data, L);
   document.documentElement.classList.toggle('low', deviceTier() === 'low');
-  $('#cal').addEventListener('click', () => {
-    const [a, b] = data.couple;
+  // Save the date: straight to Google Calendar, or on an iPhone a choice of its own
+  // calendar or Google's.
+  const sheet = $('#cal-sheet');
+  const toGoogle = () => window.open(googleCalendarUrl(data), '_blank', 'noopener');
+  const toApple = () => {
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(calendarFile(data, `${a} & ${b} · Engagement`));
+    link.href = URL.createObjectURL(calendarFile(data));
     link.download = 'engagement.ics';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+  };
+  $('#cal').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (onIPhone()) sheet.hidden = !sheet.hidden;
+    else toGoogle();
   });
+  sheet.addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-cal]')?.dataset.cal;
+    e.stopPropagation();
+    if (pick === 'apple') toApple();
+    if (pick === 'google') toGoogle();
+    if (pick) sheet.hidden = true;
+  });
+  addEventListener('click', () => (sheet.hidden = true));
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]);
 
   const tier = deviceTier();

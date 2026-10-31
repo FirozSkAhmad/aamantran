@@ -51,7 +51,7 @@ body.ready { overflow: auto; }
 .t-names .nm {
   --fit: 1;
   display: block; max-width: 100%; padding: 0 .12em .06em; white-space: nowrap;
-  font: 400 calc(var(--u) * 13.5 * var(--fit))/1.12 "Pinyon Script", var(--indic), "Cormorant Garamond", Georgia, serif;
+  font: 400 calc(var(--u) * 12.6 * var(--fit))/1.14 "Great Vibes", var(--indic), "Cormorant Garamond", Georgia, serif;
   /* deep antique gold with one narrow band of light, like foil catching a lamp; the
      first layer is the sheen that crosses the names once they're written */
   background-image: linear-gradient(105deg, transparent 42%, rgba(255, 244, 210, .95) 50%, transparent 58%), linear-gradient(176deg, #9c7022 0%, #d9b257 20%, #a87a24 38%, #7a5614 66%, #94691f 100%);
@@ -88,7 +88,7 @@ body.ready { overflow: auto; }
 
 /* a gold seal holds the countdown, the last thing on the card */
 .t-seal {
-  width: max(62px, calc(var(--u) * 14.5)); aspect-ratio: 1; margin-top: calc(var(--u) * .6);
+  width: max(52px, calc(var(--u) * 14.5)); aspect-ratio: 1; margin-top: calc(var(--u) * .6);
   border-radius: 50%; display: grid; place-items: center;
   background: radial-gradient(circle at 35% 30%, #f6dd98, #c99a3d 45%, #8e6619 80%, #b0812a);
   box-shadow: 0 calc(var(--u) * 1.2) calc(var(--u) * 3) rgba(70, 45, 10, .35), inset 0 0 0 calc(var(--u) * .5) rgba(255, 240, 200, .55);
@@ -97,8 +97,8 @@ body.ready { overflow: auto; }
   width: 80%; aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
   border: 1px solid rgba(255, 244, 214, .75); color: #fffaf0; text-shadow: 0 1px 1px rgba(80, 55, 10, .45);
 }
-.seal-in b { font-size: max(19px, calc(var(--u) * 5.4)); font-weight: 700; line-height: .95; font-variant-numeric: lining-nums tabular-nums; }
-#days-label { font-size: max(9.5px, calc(var(--u) * 2.2)); font-style: italic; font-weight: 600; line-height: 1.1; max-width: 90%; }
+.seal-in b { font-size: max(16px, calc(var(--u) * 5.4)); font-weight: 700; line-height: .95; font-variant-numeric: lining-nums tabular-nums; }
+#days-label { font-size: max(8.5px, calc(var(--u) * 2.2)); font-style: italic; font-weight: 600; line-height: 1.1; max-width: 90%; }
 
 #actions { position: absolute; left: 0; right: 0; bottom: 6.2%; display: flex; justify-content: center; gap: 10px; padding: 0 16px; }
 .pill {
@@ -108,6 +108,28 @@ body.ready { overflow: auto; }
   box-shadow: inset 0 0 0 3px rgba(255, 252, 245, .95), inset 0 0 0 4px rgba(200, 146, 46, .4), 0 8px 24px -10px rgba(60, 40, 10, .5);
 }
 .pill svg { width: 18px; height: 18px; fill: none; stroke: #b5832b; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* the smallest phones: the two buttons stay side by side and on screen */
+@media (max-width: 370px) {
+  #actions { gap: 6px; padding: 0 8px; }
+  .pill { gap: 5px; padding: 10px 12px; font-size: 12.5px; letter-spacing: .05em; }
+  .pill svg { width: 15px; height: 15px; }
+}
+
+/* the calendar choice on iPhones, rising above the buttons */
+.sheet {
+  position: absolute; left: 50%; bottom: calc(100% + 12px); translate: -50% 0; z-index: 2; pointer-events: auto;
+  display: grid; gap: 6px; min-width: 230px; padding: 10px; border-radius: 18px;
+  background: rgba(255, 252, 245, .97); border: 1px solid rgba(176, 129, 42, .6);
+  box-shadow: 0 18px 40px -16px rgba(60, 40, 10, .55);
+}
+.sheet button {
+  padding: 13px 16px; border: 1px solid rgba(176, 129, 42, .45); border-radius: 999px; background: #fffaf0; cursor: pointer;
+  font: 600 15px/1 var(--serif); letter-spacing: .06em; color: var(--ink);
+}
+.sheet button.quiet { border-color: transparent; background: none; font-weight: 500; color: var(--ink-soft); }
+#actions { pointer-events: none; }
+#actions .pill { pointer-events: auto; }
+
 #brand {
   position: absolute; left: 0; right: 0; bottom: 2.2%; text-align: center; font-size: 12.5px; font-weight: 600; letter-spacing: .12em;
   color: rgba(18, 63, 58, .78); text-decoration: none; text-shadow: 0 0 6px rgba(255, 250, 240, .95), 0 0 2px rgba(255, 250, 240, .9);

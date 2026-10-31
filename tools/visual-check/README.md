@@ -38,6 +38,8 @@ without internet access.
 | `node qr.mjs` | The styled QR codes still decode, at small and large sizes. |
 | `node media.mjs` | Every film is standard BT.709 web video, and its first frame matches its poster. |
 | `node template.mjs --id engagement-palace` | A template's scroll story frame by frame (`--at 0.9,1` for its end card; `--data file.json` for other details, e.g. long or Hindi names). |
+| `node template-fit.mjs` | The engagement end card for any couple on any screen: 11 sizes (320×568 to 1920×1080) × names (long, the studio's 24-character maximum, Hindi, Telugu, Tamil, a long venue, empty lines). It measures that names stay inside the arch, words stay above the buttons, and buttons stay on screen. Frames go to `out/fit/<size>/`. Use `--quick` for phones only, `--sizes 390x844 --cases tamil` to narrow. |
+| `node template-actions.mjs` | The card's buttons as guests use them: Directions (Maps links trusted only from Google, addresses and coordinates become directions) and Save the date (Google Calendar on Android and computers, Apple or Google on iPhone, a valid .ics). |
 | `node capture.mjs engagement` | Re-records a template's preview film and stills for the landing (same recording as `tools/capture.py`, for machines without Python Playwright). |
 
 ## Things learned the hard way

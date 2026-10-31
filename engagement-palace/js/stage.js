@@ -116,6 +116,15 @@ function ivoryTexture() {
     img.data[i + 2] += n;
   }
   g.putImageData(img, 0, 0);
+  // gently translucent: nearly solid behind the words, the courtyard glowing through
+  // softly towards the carved edges
+  const alpha = g.createRadialGradient(128, 250, 30, 128, 280, 300);
+  alpha.addColorStop(0, 'rgba(0,0,0,.96)');
+  alpha.addColorStop(0.55, 'rgba(0,0,0,.9)');
+  alpha.addColorStop(1, 'rgba(0,0,0,.7)');
+  g.globalCompositeOperation = 'destination-in';
+  g.fillStyle = alpha;
+  g.fillRect(0, 0, 256, 512);
   return texture(c);
 }
 
@@ -237,11 +246,11 @@ class Petals {
     const hh = (camZ - p.pos.z) * TAN;
     p.pos.x = (Math.random() * 2 - 1) * hh * aspect * 1.1;
     p.pos.y = EYE + hh * (top ? 1.05 + Math.random() * 0.3 : Math.random() * 2 - 1);
-    p.vy = 0.25 + Math.random() * 0.25;
+    p.vy = 0.22 + Math.random() * 0.34;
     p.phase = Math.random() * 6.28;
     p.rot.set(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3);
     p.spin.set((Math.random() - 0.5) * 2.6, (Math.random() - 0.5) * 2.6, (Math.random() - 0.5) * 1.4);
-    p.size = 0.034 + Math.random() * 0.03;
+    p.size = 0.026 + Math.random() ** 2 * 0.05; // mostly small, a few large
     p.live = true;
   }
 
@@ -249,7 +258,7 @@ class Petals {
     const o = this.o;
     this.items.forEach((p, i) => {
       if (!p.live) {
-        if (i < this.active && Math.random() < dt * 1.5) this.spawn(p, camZ, aspect, true);
+        if (i < this.active && Math.random() < dt * (this.active > 40 ? 3.4 : 1.5)) this.spawn(p, camZ, aspect, true);
         else {
           if (p.shown) {
             o.scale.setScalar(0);
@@ -324,7 +333,7 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
   const flowerMat = flowerMaterial(atlas, uniforms);
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 5.5), new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
   glow.position.set(0, 0.2, -0.3);
-  const petals = new Petals(low ? 40 : 70);
+  const petals = new Petals(low ? 80 : 160);
   scene.add(skyMesh, floorMesh, water, rim, glow, petals.mesh);
   petals.mesh.renderOrder = 4; // petals drift in front of the ivory, not behind it
 
@@ -477,10 +486,10 @@ export async function createStage(canvas, { tier, reducedMotion, size }) {
     }
     glow.material.opacity = state.glow;
     if (ivory) {
-      ivory.material.opacity = state.card; // solid paper at rest, so nothing ghosts through
-      ivory.material.depthWrite = state.card > 0.6; // once solid, it hides what's behind it
+      ivory.material.opacity = state.card; // the paper's own translucency is in its texture
     }
-    petals.active = reducedMotion ? 0 : Math.round(8 + state.shower * Math.min(34, petals.items.length - 14));
+    // a few petals drift all along; at the end they fall in a shower
+    petals.active = reducedMotion ? 0 : Math.round(8 + state.shower * (petals.items.length - 16));
     petals.update(dt, t, camZ, built.aspect);
     renderer.render(scene, camera);
 

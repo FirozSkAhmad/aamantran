@@ -1,0 +1,106 @@
+// Tests the engagement card's two buttons the way guests use them, without leaving
+// the page (outside requests are intercepted, never sent):
+//   Directions  → Google Maps directions to the venue; a pasted Google Maps link is
+//                 used as is; anything that isn't a Google Maps link (a phishing link,
+//                 javascript:) is never followed and becomes a search for the venue.
+//   Save the date → Android and computers: Google Calendar opens with the event filled
+//                 in (title, exact UTC start/end, venue, a link back); iPhone: a choice
+//                 of Apple Calendar (a valid .ics file) or Google Calendar.
+//
+//   node template-actions.mjs
+import path from 'node:path';
+import { readFileSync } from 'node:fs';
+import { launch, newPage, BASE, HERE } from './lib.mjs';
+
+const base = JSON.parse(readFileSync(path.resolve(HERE, '..', '..', 'engagement-palace', 'invite.json'), 'utf8'));
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36';
+let failures = 0;
+const check = (ok, what) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
+  if (!ok) failures++;
+};
+
+const browser = await launch();
+async function open(venue, { ua, mobile = true } = {}) {
+  const ctx = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: mobile, hasTouch: mobile, userAgent: ua, acceptDownloads: true });
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(e.message));
+  const { routeAssets } = await import('./lib.mjs');
+  await routeAssets(page);
+  const data = { ...base, venue: { ...base.venue, ...venue } };
+  await page.route(`${BASE}/engagement-palace/__act.json`, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(data) }));
+  // never actually leave for Google: answer outside pages with a blank page
+  await ctx.route(/^https:\/\/(www\.google\.com|calendar\.google\.com|maps\.app\.goo\.gl|maps\.google\.com)\//, (r) => r.fulfill({ contentType: 'text/html', body: '<title>outside</title>' }));
+  await page.goto(`${BASE}/engagement-palace/?data=__act.json`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 120000 });
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForFunction(() => document.body.classList.contains('shine'), null, { timeout: 60000 }).catch(() => {});
+  await page.waitForTimeout(800);
+  return { ctx, page };
+}
+
+// --- Directions
+const dirCases = [
+  ['no link: directions to the venue by name', {}, (u) => u.startsWith('https://www.google.com/maps/dir/?api=1&destination=') && decodeURIComponent(u.split('destination=')[1]).replace(/\+/g, ' ') === 'Rambagh Palace, Jaipur'],
+  ['a shared Google Maps link is used as is', { map: 'https://maps.app.goo.gl/AbCdEf123' }, (u) => u === 'https://maps.app.goo.gl/AbCdEf123'],
+  ['a full google.com/maps link is used as is', { map: 'https://www.google.com/maps/place/Rambagh+Palace/@26.8973,75.8090,17z' }, (u) => u.startsWith('https://www.google.com/maps/place/Rambagh+Palace')],
+  ['a typed address becomes directions to it', { map: 'Bhawani Singh Rd, Rambagh, Jaipur 302005' }, (u) => u.includes('destination=') && decodeURIComponent(u.split('destination=')[1]).includes('Bhawani Singh Rd')],
+  ['coordinates become directions to them', { map: '26.8973, 75.8090' }, (u) => decodeURIComponent(u.split('destination=')[1]) === '26.8973, 75.8090'],
+  ['a non-Google link is never followed', { map: 'https://evil.example.com/maps/phish' }, (u) => u.startsWith('https://www.google.com/maps/dir/') && !u.includes('evil')],
+  ['a look-alike host is never followed', { map: 'https://maps.app.goo.gl.evil.com/x' }, (u) => u.startsWith('https://www.google.com/maps/dir/') && !u.includes('evil')],
+  ['javascript: is never followed', { map: 'javascript:alert(1)' }, (u) => u.startsWith('https://www.google.com/maps/dir/') && !u.includes('javascript')],
+];
+for (const [what, venue, ok] of dirCases) {
+  const { ctx, page } = await open(venue, { ua: ANDROID });
+  const href = await page.getAttribute('#dir', 'href');
+  const target = await page.getAttribute('#dir', 'target');
+  const [popup] = await Promise.all([ctx.waitForEvent('page', { timeout: 15000 }).catch(() => null), page.click('#dir')]);
+  check(ok(href) && target === '_blank' && popup && popup.url() === href, `Directions: ${what}  → ${href.slice(0, 90)}`);
+  await ctx.close();
+}
+
+// --- Save the date: Android and desktop go straight to Google Calendar
+for (const [label, opts] of [['Android phone', { ua: ANDROID }], ['computer', { mobile: false }]]) {
+  const { ctx, page } = await open({}, opts);
+  const [popup] = await Promise.all([ctx.waitForEvent('page', { timeout: 15000 }).catch(() => null), page.click('#cal')]);
+  const u = popup ? new URL(popup.url()) : null;
+  const q = u?.searchParams;
+  const start = new Date(base.date);
+  const end = new Date(start.getTime() + base.hours * 3600e3);
+  const utc = (t) => t.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  check(
+    u && u.host === 'calendar.google.com' && q.get('action') === 'TEMPLATE' && q.get('text') === 'Ishita & Kabir · Engagement' && q.get('dates') === `${utc(start)}/${utc(end)}` && q.get('location') === 'Rambagh Palace, Jaipur' && q.get('details').includes('/engagement-palace/'),
+    `Save the date on a ${label}: Google Calendar with ${q?.get('dates')} at ${q?.get('location')}`,
+  );
+  check(await page.isHidden('#cal-sheet'), `Save the date on a ${label}: no extra menu`);
+  await ctx.close();
+}
+
+// --- Save the date on an iPhone: a choice of Apple Calendar or Google Calendar
+{
+  const { ctx, page } = await open({}, { ua: IPHONE });
+  await page.click('#cal');
+  check(await page.isVisible('#cal-sheet'), 'iPhone: tapping Save the date shows the calendar choice');
+  const labels = await page.$$eval('#cal-sheet button', (b) => b.map((x) => x.textContent));
+  check(labels.join('|') === 'Apple Calendar|Google Calendar|Not now', `iPhone: choices are ${labels.join(', ')}`);
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#cal-sheet [data-cal="apple"]')]);
+  const ics = readFileSync(await download.path(), 'utf8');
+  check(download.suggestedFilename() === 'engagement.ics' && /BEGIN:VCALENDAR[\s\S]*BEGIN:VEVENT[\s\S]*DTSTART:20261213T133000Z[\s\S]*SUMMARY:Ishita & Kabir · Engagement[\s\S]*LOCATION:Rambagh Palace\\, Jaipur[\s\S]*END:VCALENDAR/.test(ics), 'iPhone: Apple Calendar gets a valid event file (7 pm India time = 13:30 UTC)');
+  check(await page.isHidden('#cal-sheet'), 'iPhone: the choice closes after picking');
+  await page.click('#cal');
+  const [popup] = await Promise.all([ctx.waitForEvent('page', { timeout: 15000 }).catch(() => null), page.click('#cal-sheet [data-cal="google"]')]);
+  check(popup && popup.url().startsWith('https://calendar.google.com/calendar/render?action=TEMPLATE'), 'iPhone: Google Calendar opens with the event');
+  await page.click('#cal');
+  await page.click('#cal-sheet [data-cal="close"]');
+  check(await page.isHidden('#cal-sheet'), 'iPhone: "Not now" closes the choice');
+  await page.click('#cal');
+  await page.mouse.click(195, 300);
+  check(await page.isHidden('#cal-sheet'), 'iPhone: tapping elsewhere closes the choice');
+  check(!page.errors.length, `no page errors ${page.errors.join(' | ')}`);
+  await ctx.close();
+}
+await browser.close();
+console.log(failures ? `\n${failures} checks failed` : '\nevery check passed');
+process.exit(failures ? 1 : 0);
