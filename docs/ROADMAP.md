@@ -91,6 +91,11 @@ work**: tick what's done, add what was learned, and note any decision the owner 
 
   The plan, what was built and its cost are in `docs/templates/engagement-palace.md`.
   `template-cost.mjs` measures load time, texture memory and draw calls.
+- [x] Lighter after owner review ("too heavy, keep it minimal and aesthetic for
+  Gen Z"):
+  - the rangolis, the lamps at the gate and the urlis at the door are gone;
+  - the pool is quieter, with one line of diyas and a few mirrored lotus clusters;
+  - the colours are soft and tonal.
 
 ---
 
@@ -185,6 +190,11 @@ These came up in review. Keep them unless the owner says otherwise.
 - **Guest actions must just work:** Directions opens Google Maps (app on phones), and
   Save the date adds the event to Google Calendar. Test every change on every screen
   size with the longest names before calling it done.
+- **Minimal, aesthetic, gorgeous: the brand speaks to Gen Z.** One hero per frame,
+  clean floors, generous negative space, and a soft tonal palette (ivory, sand,
+  blush, sage, champagne gold). No heavy props: rangolis, lamp stands and bowls in
+  front of the doors were rejected as "heavy". Add detail to the backdrop, never
+  around the focal point.
 - **No frame inside a frame.** On the engagement end card, the ivory fills the arch's
   whole opening, and the arch is the border.
 - **Work happens in the GitHub repo** (`FirozSkAhmad/aamantran`). The owner runs it

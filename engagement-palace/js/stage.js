@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {
   rasterize, archRise, facadeSVG, bayTileSVG, doorSVG, frameGeometry, frameSVG, jaliSVG,
   skySVG, palaceSVG, PALACE_TOP, floorTileSVG, waterTileSVG, flowerAtlasSVG, FLOWER_CELLS,
-  pondAtlasSVG, POND_CELLS, WATERLINE, FOOT, FLAMES, rangoliSVG,
+  pondAtlasSVG, POND_CELLS, WATERLINE, FLAMES,
 } from './art.js';
 
 const FOV = 45;
@@ -218,46 +218,26 @@ function flowerLayout(aspect, seed = 7) {
   return items;
 }
 
-// The pool: a channel of fountains down the middle, lined both sides with floating
-// diyas, and lotuses and lily pads drifting towards the edges. Floating things sit with
-// their waterline on the water (the sheet's WATERLINE), standing things on the floor.
+// The pool, kept quiet: a channel of fountains down the middle with a single line of
+// floating diyas either side, and a few small clusters of lotuses and lily pads placed
+// symmetrically towards the edges, with open water between them. Floating things sit
+// with their waterline on the water (the sheet's WATERLINE).
 const FOUNTAINS = [-8, -9.7, -11.4, -13.1, -14.8, -16.4];
 const floats = (y, size) => y + (size * WATERLINE) / 512;
-const stands = (y, size) => y + (size * FOOT) / 512;
+// [x, z, has a pink lotus (else white), has a bud] for the right side; the left mirrors it
+const CLUSTERS = [[1.2, -8.3, 1, 0], [2.4, -11.6, 0, 1], [1.8, -14.6, 1, 0], [4.4, -9.4, 0, 0], [6.2, -13, 1, 1], [8.6, -10.2, 0, 0], [10.5, -14.8, 1, 0]];
 function pondLayout() {
   const r = seeded(43);
   const out = [];
-  const add = (cell, x, z, size, rot = 0) => out.push({ cell, x, y: floats(WATER, size), z, size, rot, flip: cell !== 'diya' && r() < 0.5, phase: r() * 6.28 });
-  for (let z = -6.9; z > POOL_FAR + 0.4; z -= 0.8) for (const s of [-1, 1]) add('diya', s * (0.55 + (r() - 0.5) * 0.08), z + (r() - 0.5) * 0.2, 0.2, (r() - 0.5) * 0.1);
-  for (let i = 0; i < 26; i++) {
-    const s = r() < 0.5 ? -1 : 1;
-    add('diya', s * (1.4 + r() * 8), -6.8 - r() * 9.6, 0.19 + r() * 0.04, (r() - 0.5) * 0.1);
-  }
-  const kinds = [['pads', 0.4], ['lotus', 0.28], ['lotusW', 0.17], ['bud', 0.15]];
-  for (let i = 0; i < 70; i++) {
-    let x = r();
-    let cell = 'pads';
-    for (const [c, w] of kinds) if ((x -= w) <= 0) { cell = c; break; }
-    const s = r() < 0.5 ? -1 : 1;
-    const near = i < 14; // a few close to the channel, so phones see them through the arch
-    add(cell, s * (near ? 0.95 + r() * 0.5 : 1.3 + r() * 11), -6.7 - r() * 9.8, cell === 'pads' ? 0.6 + r() * 0.3 : 0.42 + r() * 0.16, (r() - 0.5) * 0.12);
-  }
-  return out;
-}
-
-// A rangoli laid on the floor, and a ring of little diyas around it.
-function rangoli(map, x, z, radius) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2;
-  m.position.set(x, FLOOR + 0.004, z);
-  m.renderOrder = 2.2;
-  return m;
-}
-function diyaRing(x, z, radius, n) {
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + 0.2;
-    out.push({ cell: 'diya', x: x + Math.cos(a) * radius, y: floats(FLOOR, 0.22), z: z + Math.sin(a) * radius, size: 0.22, rot: 0, flip: false, phase: 0 });
+  const add = (cell, x, z, size, flip = false) => out.push({ cell, x, y: floats(WATER, size), z, size, rot: (r() - 0.5) * 0.08, flip, phase: r() * 6.28 });
+  for (let z = -7.2; z > POOL_FAR + 0.4; z -= 1.6) for (const s of [-1, 1]) add('diya', s * 0.6, z, 0.18);
+  for (const s of [-1, 1]) {
+    for (const [x, z, pink, bud] of CLUSTERS) {
+      const zz = z + (s < 0 ? 0.35 : 0); // the sides answer each other without being identical
+      add('pads', s * x, zz - 0.1, 0.62, s < 0);
+      add(pink ? 'lotus' : 'lotusW', s * (x + 0.18), zz, 0.44, s > 0);
+      if (bud) add('bud', s * (x - 0.3), zz + 0.15, 0.4, s < 0);
+    }
   }
   return out;
 }
@@ -344,10 +324,10 @@ void main() {
   return pts;
 }
 
-// A few white doves crossing the sky: a body, a tail and two wings that beat and glide.
+// Three white doves crossing the sky: a body, a tail and two wings that beat and glide.
 // Drawn as three instanced meshes (bodies, left wings, right wings): three draw calls for
 // the whole flock.
-const DOVES = 5;
+const DOVES = 3;
 // one geometry from several (positions only, which is all the doves need)
 function merged(list) {
   const arrays = list.map((g) => (g.index ? g.toNonIndexed() : g).attributes.position.array);
@@ -513,14 +493,13 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   const uniforms = { uTime: { value: 0 }, uIntro: { value: 0 }, uSway: { value: reducedMotion ? 0 : 1 } };
 
   // size-independent pieces
-  const [sky, floorTex, waterTex, atlas, pondSheet, rangoliTex] = await Promise.all([
+  const [sky, floorTex, waterTex, atlas, pondSheet] = await Promise.all([
     paint(skySVG()),
     paint(floorTileSVG(), { repeat: true, aniso }),
     paint(waterTileSVG(), { repeat: true, aniso }),
     // the opening flowers fill the screen, so capable devices get a sharper sheet
     paint(flowerAtlasSVG(low ? 2048 : (navigator.deviceMemory ?? 8) >= 6 ? Math.min(4096, maxTex) : 2048), { aniso: 4 }),
     paint(pondAtlasSVG(low ? 1024 : 2048), { aniso: 4 }),
-    paint(rangoliSVG(low ? 512 : 1024), { aniso }),
   ]);
   // wide enough that the open courtyard never shows its edge, horizon three quarters down
   const skyMesh = new THREE.Mesh(new THREE.PlaneGeometry(130, 52), new THREE.MeshBasicMaterial({ map: sky, fog: false }));
@@ -549,14 +528,13 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   const rim = new THREE.Mesh(new THREE.BoxGeometry(44, 0.1, 0.24), new THREE.MeshBasicMaterial({ color: '#d7ad83' }));
   rim.position.set(0, FLOOR - 0.03, POOL_NEAR);
   const flowerMat = flowerMaterial(atlas, uniforms);
-  // the pond's lotuses and diyas rock very gently on the water; lamps on the floor stand still
+  // the pond's lotuses and diyas rock very gently on the water
   const pondMat = flowerMaterial(pondSheet, { ...uniforms, uIntro: { value: 1 }, uSway: { value: reducedMotion ? 0 : 0.45 } });
-  const floorMat = flowerMaterial(pondSheet, { ...uniforms, uIntro: { value: 1 }, uSway: { value: 0 } });
   const glowMap = glowTexture();
   const pondItems = pondLayout();
   const pond = flowerMesh(pondItems, pondSheet, pondMat, POND_CELLS);
   pond.renderOrder = 2.5;
-  const pondGlow = flameGlows(flamesOf(pondItems), glowMap, 0.2);
+  const pondGlow = flameGlows(flamesOf(pondItems), glowMap, 0.13, 0.6); // a soft warm halo, not a blaze
   const jets = reducedMotion ? null : fountains(uniforms, low ? 40 : 90);
   const flock = reducedMotion ? null : doves();
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 5.5), new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
@@ -621,8 +599,8 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     world.traverse((o) => {
       o.geometry?.dispose();
       for (const m of [o.material].flat()) {
-        if (!m || m === flowerMat || m === floorMat) continue; // the sheets are shared and kept
-        if (m.map !== glowMap && m.map !== rangoliTex) m.map?.dispose();
+        if (!m || m === flowerMat) continue; // the flower atlas is shared and kept
+        m.map?.dispose();
         m.dispose();
       }
     });
@@ -693,29 +671,10 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     reflection.scale.y = -1;
     reflection.renderOrder = 1;
 
-    // Tall brass lamps either side of the arch, and little diyas lining the walk to it.
-    // On wide screens the lamps stand just outside the final view, so they frame the walk
-    // up to the arch but never poke into the corners of the end card.
-    const lamps = [];
-    const lampX = Math.max(geo.ow + geo.plinth + 0.24, (Z_END - frontZ) * TAN * aspect + 0.36);
-    for (const s of [-1, 1]) lamps.push({ cell: 'samai', x: s * lampX, y: stands(FLOOR, 1.12), z: frontZ + 0.28, size: 1.12, rot: 0, flip: false, phase: 0 });
-    // a rangoli before the gates and another at the palace door, each ringed with diyas;
-    // brass urlis of floating flowers either side of the door
-    const rR = Math.min(0.75, Math.max(0.4, arch.hw * 1.2));
-    const rZ = frontZ + 0.34 + rR;
-    lamps.push(...diyaRing(0, rZ, rR + 0.12, 12), ...diyaRing(0, 1.0, 0.88, 12));
-    for (const s of [-1, 1]) lamps.push({ cell: 'urli', x: s * 1.22, y: stands(FLOOR, 0.6), z: 1.05, size: 0.6, rot: 0, flip: s > 0, phase: 0 });
-    const floorLamps = flowerMesh(lamps, pondSheet, floorMat, POND_CELLS);
-    floorLamps.renderOrder = 3;
-    // (only the tall lamps glow: on the pale floor the little diyas' glow would read as a blur)
-    const lampGlow = flameGlows(flamesOf(lamps.filter((l) => l.cell === 'samai')), glowMap, 0.1, 0.75);
-    lampGlow.renderOrder = 3.1;
-
     const flowers = flowerMesh([...flowerLayout(aspect), ...frameFlowers(arch, geo, frontZ), ...rimFlowers()], atlas, flowerMat);
     flowers.renderOrder = 3; // after the see-through water, so the pool never washes over a bloom
-    world.add(doors.left, doors.right, passage, frame, ivory, jali.left, jali.right, palace, reflection, flowers, floorLamps, lampGlow);
-    world.add(rangoli(rangoliTex, 0, rZ, rR), rangoli(rangoliTex, 0, 1.0, 0.76));
-    built = { aspect, arch, w, h, frontZ, lampGlow };
+    world.add(doors.left, doors.right, passage, frame, ivory, jali.left, jali.right, palace, reflection, flowers);
+    built = { aspect, arch, w, h, frontZ };
     // upload every picture now, so nothing hitches the first time it comes into view
     scene.traverse((o) => [o.material].flat().forEach((m) => m?.map && renderer.initTexture(m.map)));
   }
@@ -767,7 +726,6 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     glow.material.opacity = state.glow;
     if (!reducedMotion) {
       flicker(pondGlow, t);
-      flicker(built.lampGlow, t);
     }
     if (flock) flyDoves(flock, t);
     if (ivory) {

@@ -398,6 +398,49 @@ instanced sprites and one particle system). Nothing is downloaded.
 - **Checks:** every frame was filmed at phone and desktop sizes (and as an older phone
   with reduced motion). The card-fit, button and petal checks pass.
 
+## Owner review of the detailing (1 Nov 2026): lighter, minimal, aesthetic
+
+> "The design in front of the doors became heavy, and at the second door the lamps on
+> both sides and the design in front are heavy too. Don't keep heavy things: minimal,
+> aesthetic, beautiful and gorgeous. That's how we're targeting Gen Z."
+
+**Research.**
+- 2026 stationery and wedding-design writing is led by "quiet luxury" and editorial
+  minimalism: restraint, a soft neutral palette (ivory, stone, sand, sage, muted
+  blush), and negative space used as an active element, so a single motif stands
+  out.
+- Writing on modern Indian weddings describes Mughal symmetry reinterpreted with
+  contemporary restraint: parchment, sand, muted blush and oxidised gold, held
+  within negative space.
+- Gen Z couples lean to soft pastels and clean, airy looks.
+- Studies of visual complexity find an inverted-U for preference in general. For
+  architectural façades, simpler ones were preferred.
+
+**Principles for this template from now on:**
+1. One hero per frame: the carved door, then the golden gate, then the palace across
+   the pool, then the card. Everything else is quiet backdrop.
+2. Floors stay clean. Negative space is part of the design.
+3. Colour stays soft and tonal: ivory, sand, blush, sage and champagne gold. The
+   saturated colour belongs only to the arch's garland and the petals.
+4. Symmetry with restraint: a few things, placed with care, rather than many.
+
+**Changes:**
+- Removed the rangoli at the palace door and its ring of diyas, the brass urlis, and
+  the rangoli, diyas and samai lamps at the gates.
+- The pool now has a single line of diyas either side of the fountains (6 a side,
+  1.6 apart), with soft halos. Seven small clusters of lotus and lily pad sit on each
+  side, mirrored (the sides answer each other without being identical), with open
+  water between them. This replaces 52 diyas and 70 scattered lotuses and pads.
+- Lotuses are blush, lily pads sage, and the diyas float on a few blush petals.
+- The garlands on the far palace are soft apricot, champagne and dusty rose, with
+  sage leaves.
+- Three doves instead of five.
+- Kept: the palace across the pool, the golden-hour sky, the fountains, and the
+  recessed palace door. These give depth and atmosphere without crowding the hero
+  of each frame.
+- Cost is now 27–28 draw calls per frame and 77 MB of textures (it was 31 and
+  82 MB). The petal check still finds no petal behind the arch.
+
 ## Progress (31 Oct 2026)
 
 - [x] **Step 1, layout and hierarchy** (later revised, see above). The vellum card has an arched top and a gold

@@ -673,10 +673,10 @@ export function palaceSVG({ CW, floor, k }) {
       const t = i / n;
       const x = x0 + (x1 - x0) * t;
       const yy = y - sag * 4 * t * (1 - t);
-      const c = i % 5 === 2 ? '#c8102e' : i % 2 ? '#f7b52c' : '#ee7c13';
+      const c = i % 5 === 2 ? '#e3a9a3' : i % 2 ? '#f3dcb4' : '#ecbf98';
       d += `<circle cx="${n1(X(x))}" cy="${n1(Y(yy))}" r="${u(0.017)}" fill="${c}"/>`;
     }
-    return d + `<path d="M${n1(X((x0 + x1) / 2))} ${n1(Y(y - sag))}v${u(0.1)}" stroke="#ee7c13" stroke-width="${u(0.022)}" stroke-dasharray="${u(0.02)} ${u(0.008)}"/>`;
+    return d + `<path d="M${n1(X((x0 + x1) / 2))} ${n1(Y(y - sag))}v${u(0.1)}" stroke="#ecbf98" stroke-width="${u(0.022)}" stroke-dasharray="${u(0.02)} ${u(0.008)}"/>`;
   };
   const jharokha = (x) => {
     const cx = X(x);
@@ -769,7 +769,7 @@ export function palaceSVG({ CW, floor, k }) {
   }
   // the long marigold toran across the pavilion's front
   body += swag(-PAV + 0.04, PAV - 0.04, 1.42, 0.1);
-  for (let x = -PAV + 0.12; x < PAV; x += 0.16) body += `<path d="M${n1(X(x))} ${n1(Y(1.46))}l${u(-0.02)} ${u(0.08)}l${u(0.02)} ${u(0.03)}l${u(0.02)} ${u(-0.03)}z" fill="#4f7d3a"/>`;
+  for (let x = -PAV + 0.12; x < PAV; x += 0.16) body += `<path d="M${n1(X(x))} ${n1(Y(1.46))}l${u(-0.02)} ${u(0.08)}l${u(0.02)} ${u(0.03)}l${u(0.02)} ${u(-0.03)}z" fill="#9db092"/>`;
   // its eave and a pierced parapet, with small chhatris on the corners
   body += `<path d="M${n1(pc - (PAV + 0.12) * k)} ${n1(pt)}H${n1(pc + (PAV + 0.12) * k)}L${n1(pc + PAV * k)} ${n1(pt - 0.07 * k)}H${n1(pc - PAV * k)}Z" fill="#f6dfc6"/>`;
   body += `<rect x="${n1(pc - PAV * k)}" y="${n1(pt - 0.25 * k)}" width="${u(PAV * 2)}" height="${u(0.18)}" fill="url(#pJali)"/><rect x="${n1(pc - PAV * k)}" y="${n1(pt - 0.27 * k)}" width="${u(PAV * 2)}" height="${u(0.03)}" fill="#f7e1c8"/>`;
@@ -876,19 +876,15 @@ export function flowerAtlasSVG(width = 2048) {
   return { svg: doc(width, width / 2, `<g transform="scale(${width / 2048})">${body}</g>`, defs), w: width, h: width / 2 };
 }
 
-// ---------- lamps, lotuses and lily pads ----------
+// ---------- floating diyas, lotuses and lily pads ----------
 // A second sheet, laid out like the flower atlas (4 × 2 cells of 512 in a 2048 × 1024
-// drawing; one cell spare). Things that float have their waterline at y = +84 in the cell (the cell's
-// centre is 0); things that stand have their foot at y = +240. FLAMES lists where each
-// cell's flames are, so the stage can set a flickering glow on every one.
-export const POND_CELLS = ['diya', 'lotus', 'lotusW', 'pads', 'bud', 'samai', 'urli'];
+// drawing; three cells spare). Each thing floats with its waterline at y = +84 in the
+// cell (the cell's centre is 0). FLAMES lists where each cell's flames are, so the stage
+// can set a flickering glow on every one. The colours are soft and tonal (blush, ivory,
+// sage) so the pool stays calm behind the gates.
+export const POND_CELLS = ['diya', 'lotus', 'lotusW', 'pads', 'bud'];
 export const WATERLINE = 84;
-export const FOOT = 240;
-export const FLAMES = {
-  diya: [[38, -30]],
-  samai: [[-104, -128], [-52, -136], [0, -140], [52, -136], [104, -128]],
-  urli: [[-92, 52], [0, 44], [96, 54]],
-};
+export const FLAMES = { diya: [[38, -30]] };
 
 function flame(x, y, s = 1) {
   return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 26C-15 18 -16 0 -6 -14C-2 -20 0 -32 0 -40C4 -30 16 -16 15 2C14 16 9 24 0 26Z" fill="url(#gFlame)"/><path d="M0 22C-7 17 -7 6 -2 -4C0 -8 1 -14 1 -18C4 -10 8 -2 7 8C6 15 4 20 0 22Z" fill="#fff8de"/></g>`;
@@ -905,74 +901,25 @@ function lotusFlower(grad, x = 0, y = 60, s = 1) {
   return `<g transform="translate(${x} ${y}) scale(${s})">${back}<ellipse cy="-58" rx="30" ry="12" fill="#f3c33d"/>${front}${lotusPetal(0, 120, 44, grad)}</g>`;
 }
 function lilyPad(x, y, rx, ry, notch = 0.3) {
-  return `<g transform="translate(${x} ${y})"><ellipse rx="${rx}" ry="${ry}" fill="url(#gPad)" stroke="#2f5d2c" stroke-width="2"/><path d="M0 0L${n1(rx * Math.cos(notch))} ${n1(ry * Math.sin(notch))}L${n1(rx * Math.cos(notch + 0.35))} ${n1(ry * Math.sin(notch + 0.35))}Z" fill="#7cc0c2"/><ellipse cx="${n1(-rx * 0.2)}" cy="${n1(-ry * 0.3)}" rx="${n1(rx * 0.45)}" ry="${n1(ry * 0.25)}" fill="#a9d184" opacity=".45"/></g>`;
+  return `<g transform="translate(${x} ${y})"><ellipse rx="${rx}" ry="${ry}" fill="url(#gPad)" stroke="#6c8564" stroke-width="2"/><path d="M0 0L${n1(rx * Math.cos(notch))} ${n1(ry * Math.sin(notch))}L${n1(rx * Math.cos(notch + 0.35))} ${n1(ry * Math.sin(notch + 0.35))}Z" fill="#7cc0c2"/><ellipse cx="${n1(-rx * 0.2)}" cy="${n1(-ry * 0.3)}" rx="${n1(rx * 0.45)}" ry="${n1(ry * 0.25)}" fill="#dde8cf" opacity=".4"/></g>`;
 }
 
 export function pondAtlasSVG(width = 2048) {
   const cells = {
-    // a clay diya floating on a ring of rose petals
-    diya: () => `${[-100, -66, -30, 30, 66, 100].map((x, i) => `<ellipse cx="${x}" cy="${76 + (i % 2) * 6}" rx="40" ry="16" fill="${i % 2 ? '#e24a68' : '#c41d3e'}" transform="rotate(${x / 6} ${x} 78)"/>`).join('')}${clayDiya(0, 0)}${flame(38, -30, 1.15)}`,
+    // a clay diya floating on a few blush petals
+    diya: () => `${[-84, -40, 40, 84].map((x, i) => `<ellipse cx="${x}" cy="${78 + (i % 2) * 5}" rx="38" ry="14" fill="${i % 2 ? '#f3c4cd' : '#e9a9b6'}" transform="rotate(${x / 6} ${x} 78)"/>`).join('')}${clayDiya(0, 0)}${flame(38, -30, 1.15)}`,
     lotus: () => lilyPad(-30, 92, 190, 34, 0.5) + lotusFlower('gLotus'),
     lotusW: () => lilyPad(40, 92, 180, 30, 2.4) + lotusFlower('gLotusW'),
     pads: () => lilyPad(-90, 88, 150, 28, 0.4) + lilyPad(120, 100, 120, 22, 2.7) + lilyPad(30, 70, 96, 16, 1.4),
-    bud: () => `${lilyPad(-60, 90, 160, 28, 0.6)}<path d="M40 86C46 30 30 -40 34 -96" stroke="#4f7d3a" stroke-width="9" fill="none"/><g transform="translate(34 -90)"><path d="M0 0C-34 -26 -30 -96 0 -150C30 -96 34 -26 0 0Z" fill="url(#gLotus)"/><path d="M0 0C-14 -30 -10 -90 0 -140" stroke="#fff" stroke-width="4" opacity=".35" fill="none"/></g>`,
-    // a tall brass samai: stepped foot, ringed column, a dish of five flames, a lotus finial
-    samai: () => {
-      let c = `<ellipse cy="236" rx="118" ry="14" fill="#000" opacity=".18"/>`;
-      c += `<path d="M-112 236H112L96 206H-96Z" fill="url(#gGoldV)" stroke="#7d5414" stroke-width="2"/><path d="M-80 206H80L62 178H-62Z" fill="url(#gGold)" stroke="#7d5414" stroke-width="2"/>`;
-      c += `<rect x="-16" y="-84" width="32" height="264" fill="url(#gBrassCol)"/>`;
-      for (const y of [150, 96, 40, -16, -66]) c += `<ellipse cy="${y}" rx="${y > 100 ? 34 : 26}" ry="12" fill="url(#gGold)" stroke="#7d5414" stroke-width="1.5"/>`;
-      // marigolds wound round the column
-      for (let i = 0; i < 9; i++) c += `<circle cx="${i % 2 ? 14 : -14}" cy="${120 - i * 22}" r="11" fill="${i % 3 === 1 ? '#f7b52c' : '#ee7c13'}" stroke="#b9560a" stroke-width="1"/>`;
-      c += `<path d="M-130 -100Q0 -60 130 -100Q120 -78 0 -70Q-120 -78 -130 -100Z" fill="url(#gGoldV)" stroke="#7d5414" stroke-width="2"/><ellipse cy="-100" rx="130" ry="20" fill="#e9c46a" stroke="#7d5414" stroke-width="2"/>`;
-      for (const [x, y] of FLAMES.samai) c += `<path d="M${x - 14} ${y + 22}Q${x} ${y + 8} ${x + 14} ${y + 22}L${x} ${y + 30}Z" fill="#c9952f"/>`;
-      c += `<path d="M0 -104V-176" stroke="url(#gGoldV)" stroke-width="10"/><path d="M0 -170C-22 -186 -20 -222 0 -246C20 -222 22 -186 0 -170Z" fill="url(#gGold)" stroke="#7d5414" stroke-width="2"/>`;
-      for (const [x, y] of FLAMES.samai) c += flame(x, y, 0.8);
-      return c;
-    },
-    // a wide brass urli of water with floating flowers and three little diyas
-    urli: () => {
-      let c = `<ellipse cy="236" rx="200" ry="16" fill="#000" opacity=".16"/><path d="M-236 90Q-210 214 0 226Q210 214 236 90Z" fill="url(#gGoldV)" stroke="#7d5414" stroke-width="2"/><ellipse cy="90" rx="236" ry="40" fill="#e9c46a" stroke="#7d5414" stroke-width="2"/><ellipse cy="94" rx="214" ry="30" fill="#8cc9c6"/>`;
-      c += use('f-mari', -150, 92, 0.9) + use('f-rose', 150, 96, 0.36, 40) + use('f-mari', 46, 100, 0.7) + use('f-rose', -40, 104, 0.3, 120);
-      for (const [x, y] of [[-170, 108], [-110, 84], [190, 104], [110, 112]]) c += `<ellipse cx="${x}" cy="${y}" rx="16" ry="6" fill="#d8213f"/>`;
-      for (const [x, y] of FLAMES.urli) c += clayDiya(x - 14, y + 18, 0.42) + flame(x, y, 0.55);
-      return c;
-    },
+    bud: () => `${lilyPad(-60, 90, 160, 28, 0.6)}<path d="M40 86C46 30 30 -40 34 -96" stroke="#87a07c" stroke-width="9" fill="none"/><g transform="translate(34 -90)"><path d="M0 0C-34 -26 -30 -96 0 -150C30 -96 34 -26 0 0Z" fill="url(#gLotus)"/><path d="M0 0C-14 -30 -10 -90 0 -140" stroke="#fff" stroke-width="4" opacity=".35" fill="none"/></g>`,
   };
   const body = POND_CELLS.map((name, i) => `<g transform="translate(${(i % 4) * 512 + 256} ${Math.floor(i / 4) * 512 + 256})"><g clip-path="url(#cell)">${cells[name]()}</g></g>`).join('');
   const defs = `${flora()}<clipPath id="cell"><rect x="-250" y="-250" width="500" height="500"/></clipPath>
 <radialGradient id="gFlame" cx=".5" cy=".7" r=".7"><stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#ffa21f"/><stop offset="1" stop-color="#e8541a"/></radialGradient>
 <linearGradient id="gClay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8693a"/><stop offset="1" stop-color="#7a3415"/></linearGradient>
-<linearGradient id="gLotus" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-150"><stop offset="0" stop-color="#fbe3ea"/><stop offset=".55" stop-color="#f29bbb"/><stop offset="1" stop-color="#d23f7c"/></linearGradient>
+<linearGradient id="gLotus" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-150"><stop offset="0" stop-color="#fdf2f3"/><stop offset=".55" stop-color="#f4c6d0"/><stop offset="1" stop-color="#e297aa"/></linearGradient>
 <linearGradient id="gLotusW" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-150"><stop offset="0" stop-color="#f4ecdf"/><stop offset=".6" stop-color="#fffdf9"/><stop offset="1" stop-color="#f7dbe5"/></linearGradient>
-<linearGradient id="gPad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb25e"/><stop offset="1" stop-color="#3f7a3e"/></linearGradient>
-<linearGradient id="gBrassCol" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d6119"/><stop offset=".35" stop-color="#f8e19a"/><stop offset=".6" stop-color="#cf9d3c"/><stop offset="1" stop-color="#7d5414"/></linearGradient>`;
+<linearGradient id="gPad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6c9a4"/><stop offset="1" stop-color="#7f9a76"/></linearGradient>
+`;
   return { svg: doc(width, width / 2, `<g transform="scale(${width / 2048})">${body}</g>`, defs), w: width, h: width / 2 };
-}
-
-// ---------- the rangoli ----------
-// A flower rangoli for the floor, seen from above: marigold and rose-petal rings, a band
-// of jasmine, twelve lotus petals, and a marigold flower at the heart. Laid flat in 3D,
-// so a guest sees it foreshortened, as on a real floor.
-export function rangoliSVG(size = 1024) {
-  const C = 512;
-  const r = rng(77);
-  const around = (n, rad, fn) => ring(n, (a, i) => `<g transform="rotate(${n1(a)} ${C} ${C}) translate(${C} ${n1(C - rad)})">${fn(i)}</g>`);
-  let b = `<circle cx="${C}" cy="${C}" r="500" fill="#f3cf6b" opacity=".35"/>`;
-  // marigold rim, then a band of rose petals
-  b += around(80, 486, (i) => `<ellipse rx="13" ry="20" fill="${i % 2 ? '#f6a91f' : '#ec7a10'}"/>`);
-  b += around(66, 452, (i) => `<ellipse rx="17" ry="13" fill="${i % 3 === 0 ? '#f07a92' : '#c8102e'}" transform="rotate(${n1((r() - 0.5) * 40)})"/>`);
-  b += around(90, 420, () => `<circle r="7" fill="#fffdf6"/>`);
-  b += `<circle cx="${C}" cy="${C}" r="404" fill="#2f6d3a"/>`;
-  // twelve lotus petals with leaf points between them
-  b += around(12, 255, () => `<path d="M0 -145C-62 -100 -66 30 0 135C66 30 62 -100 0 -145Z" fill="url(#rLotus)" stroke="#fff6f0" stroke-width="6"/>`);
-  b += ring(12, (a) => `<g transform="rotate(${n1(a + 15)} ${C} ${C}) translate(${C} ${C - 330})"><path d="M0 -62C-26 -20 -20 30 0 52C20 30 26 -20 0 -62Z" fill="#7fb25e"/></g>`);
-  b += `<circle cx="${C}" cy="${C}" r="172" fill="#f9e7b5"/>`;
-  b += around(48, 158, (i) => `<circle r="9" fill="${i % 2 ? '#d7a945' : '#fff8e2'}"/>`);
-  // the heart: a marigold flower with a rose-red centre
-  b += around(16, 92, (i) => `<ellipse rx="26" ry="50" fill="${i % 2 ? '#f6a91f' : '#ee7c13'}"/>`);
-  b += around(10, 46, () => `<ellipse rx="18" ry="30" fill="#c8102e"/>`);
-  b += `<circle cx="${C}" cy="${C}" r="26" fill="#f6d15a"/><circle cx="${C}" cy="${C}" r="10" fill="#fff4d0"/>`;
-  const defs = `<radialGradient id="rLotus" gradientUnits="userSpaceOnUse" cx="0" cy="-10" r="150"><stop offset="0" stop-color="#fbe0e8"/><stop offset=".6" stop-color="#f08fb2"/><stop offset="1" stop-color="#cf3b78"/></radialGradient>`;
-  return { svg: doc(size, size, `<g transform="scale(${size / 1024})">${b}</g>`, defs), w: size, h: size };
 }
