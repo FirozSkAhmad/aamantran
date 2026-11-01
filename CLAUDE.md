@@ -40,6 +40,7 @@ Drafts and sites are written to `data/` (git-ignored).
 | `serve.py` | Dev server: static files, `/api/drafts`, `/api/invitations`, `/api/names`, customer links |
 | `tools/capture.py` | Records each template as the landing's preview film and stills (`tools/visual-check/capture.mjs` does the same, and works in the cloud) |
 | `tools/visual-check/` | Headless checks of the landing page (see its README) |
+| `tools/check-domains.py` | Asks the .in registry which domain names are free (run locally) |
 
 ## How the landing page moves (read before touching `landing.js` or `scene.js`)
 

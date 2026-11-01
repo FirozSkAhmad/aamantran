@@ -165,6 +165,14 @@ never change under a customer.
 
 - [ ] Choose the brand domain, then replace `yourdomain.in` / `hello@yourdomain.in`
       in the catalogue (owner).
+      - Shortlist and prices researched on 1 Nov 2026. `python tools/check-domains.py`
+        asks the .in registry which names are free (the cloud session can't reach
+        the registry, so run it locally).
+      - Prices: ₹99 first-year offers are real (GoDaddy and others), but .in renews
+        at about ₹500–1,100 a year everywhere. Spaceship lists about $6 a year for
+        both the first year and renewal, with free privacy.
+      - Whichever registrar, point the nameservers at Cloudflare (free). Customer
+        links need the wildcard `*.domain`.
 - [ ] Cloudflare Pages for `apps/web`, and R2 for media and template releases.
 - [ ] Neon Postgres: tables in ARCHITECTURE.md §2.6. Move drafts and sites out of
       `data/`.
