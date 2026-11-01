@@ -270,6 +270,21 @@ Owner feedback on the filled arch: better. Requests and what was done:
   ampersand in all cases. The button checks pass with the petal layer above the
   buttons.
 
+## Fourth review (1 Nov 2026)
+
+- **"Rose petals must never go behind the frame. Remove those."** Every petal in the
+  scene is now born between the guest and the arch's front face, however close the
+  arch has come, and is let go if it ends up past it. None ever falls into the
+  courtyard behind the pillars. In the finale, the scene's petals shrink away as the
+  card appears, and the whole shower (44 petals) falls on the front layer, in front
+  of the frame and the words alike. Older phones (no front layer) get the same
+  44-petal shower in the scene, kept in front of the arch and drawn at the front
+  layer's size. `template-petals.mjs` counts the petals behind the arch at nine
+  points of the story, six times each, on a phone, a computer and an older phone.
+  The count is always 0.
+- The studio side of this review (the phone cut off in a short window, the plain
+  dropdown) is in `docs/ROADMAP.md`.
+
 ## Progress (31 Oct 2026)
 
 - [x] **Step 1, layout and hierarchy** (later revised, see above). The vellum card has an arched top and a gold

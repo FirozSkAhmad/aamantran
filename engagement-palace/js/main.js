@@ -214,6 +214,7 @@ async function boot() {
   const viewH = () => $('#probe').offsetHeight || innerHeight;
   const stage = await createStage($('#gl'), { tier, reducedMotion, size: { w: innerWidth, h: viewH() }, front: $('#fx') });
   const S = stage.state;
+  if (window.__checks) window.__stage = stage; // the visual checks read the petals
 
   // The words sit on the ivory that fills the arch: between its pillars, from inside
   // the pointed head down to just above the buttons, centred, so the names fall near the

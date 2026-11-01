@@ -15,10 +15,17 @@
 <body>
   <header class="bar">
     <a class="wordmark" href="/" aria-label="Aamantran home">Aamantran</a>
-    <label class="pick">
-      <span class="sr">Design</span>
-      <select id="design"></select>
-    </label>
+    <!-- the design: a button that opens a short gallery of the designs -->
+    <div class="pick" id="pick">
+      <button type="button" class="pick-btn" id="pick-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="pick-list">
+        <img class="pick-thumb" id="pick-thumb" alt="">
+        <span class="pick-txt"><span class="pick-name" id="pick-name"></span><span class="pick-occ" id="pick-occ"></span></span>
+        <i class="pick-chev" aria-hidden="true"></i>
+      </button>
+      <div class="pick-pop" id="pick-pop" hidden>
+        <ul class="pick-list" id="pick-list" role="listbox" aria-label="Choose a design" tabindex="-1"></ul>
+      </div>
+    </div>
     <button class="btn btn-go btn-sm bar-claim" type="button" data-claim>Get your link</button>
   </header>
 

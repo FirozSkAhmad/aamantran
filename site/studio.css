@@ -7,30 +7,62 @@ body { display: flex; flex-direction: column; }
 /* --- Top bar -------------------------------------------------------------- */
 .bar { flex: none; position: relative; z-index: 5; display: flex; align-items: center; gap: 28px; height: 78px; padding: 0 var(--gutter); border-bottom: 1px solid var(--line); background: var(--ivory); }
 .bar .wordmark { font-size: 16px; }
+/* the design picker: the current design with its picture, opening a short gallery */
 .pick { margin-left: auto; position: relative; }
-.pick select {
-  appearance: none; min-height: 42px; padding: 0 30px 0 0; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; cursor: pointer;
-  background: transparent; color: var(--ink); font: 400 19px/1 var(--serif);
+.pick-btn {
+  display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 5px 16px 5px 5px; cursor: pointer; text-align: left;
+  border: 1px solid var(--line); background: rgba(255, 253, 249, .55); color: var(--ink); transition: border-color .4s var(--ease), background-color .4s var(--ease);
 }
-.pick::after { content: ""; position: absolute; right: 4px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); transform: rotate(45deg); pointer-events: none; }
-.pick option { font-family: var(--sans); }
+.pick-btn:hover, .pick-btn[aria-expanded="true"] { border-color: var(--gold); background: #fffdf9; }
+.pick-thumb { width: 26px; height: 44px; object-fit: cover; object-position: center 35%; border-radius: 4px; box-shadow: 0 0 0 1px rgba(168, 139, 90, .5); background: var(--ivory-2); }
+.pick-txt { display: grid; gap: 3px; }
+.pick-name { font: 400 18px/1 var(--serif); letter-spacing: -.005em; white-space: nowrap; }
+.pick-occ { font: italic 400 13px/1 var(--serif); color: var(--gold); }
+.pick-chev { width: 7px; height: 7px; margin: -4px 0 0 8px; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); transform: rotate(45deg); transition: transform .4s var(--ease), margin .4s var(--ease); }
+.pick-btn[aria-expanded="true"] .pick-chev { transform: rotate(225deg); margin-top: 4px; }
+
+.pick-pop {
+  position: absolute; right: 0; top: calc(100% + 10px); z-index: 10; width: 400px; max-height: min(72vh, 540px); overflow-y: auto; padding: 8px;
+  background: var(--ivory); border: 1px solid var(--line); box-shadow: 0 40px 80px -40px rgba(30, 20, 12, .45), 0 10px 24px -16px rgba(30, 20, 12, .25);
+  animation: pick-in .35s var(--ease); scrollbar-width: thin;
+}
+@keyframes pick-in { from { opacity: 0; transform: translateY(-6px); } }
+.pick-list { list-style: none; margin: 0; padding: 0; outline: none; }
+.pick-group { padding: 14px 12px 6px; font: italic 400 15px/1 var(--serif); color: var(--gold); }
+.pick-group:first-child { padding-top: 8px; }
+.pick-opt { display: grid; grid-template-columns: 46px minmax(0, 1fr) 18px; align-items: center; gap: 14px; padding: 10px 12px; cursor: pointer; transition: background-color .25s var(--ease); }
+.pick-opt img, .pick-art { width: 46px; height: 76px; object-fit: cover; object-position: center 35%; border-radius: 6px; box-shadow: 0 0 0 1px rgba(168, 139, 90, .45); }
+.pick-art { background: linear-gradient(160deg, #fbf6ee, #e9dcc8); }
+.pick-o { display: grid; gap: 5px; }
+.pick-o b { font: 400 20px/1.1 var(--serif); color: var(--ink); letter-spacing: -.01em; }
+.pick-o span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.45; color: var(--ink-3); }
+.pick-opt.active { background: rgba(168, 139, 90, .1); }
+.pick-tick { width: 8px; height: 14px; margin-left: 4px; border-right: 1.5px solid var(--gold); border-bottom: 1.5px solid var(--gold); transform: rotate(45deg); visibility: hidden; }
+.pick-opt[aria-selected="true"] .pick-tick { visibility: visible; }
+.pick-opt[aria-disabled="true"] { cursor: default; }
+.pick-opt[aria-disabled="true"] img, .pick-opt[aria-disabled="true"] .pick-art, .pick-opt[aria-disabled="true"] b { opacity: .55; }
+.pick-opt[aria-disabled="true"] .pick-o span { font-style: italic; }
 
 /* --- The desk ------------------------------------------------------------- */
-.desk { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr) 260px; }
+/* one row exactly the height left under the bar: if the row could grow with the phone,
+   the phone would be sized to the grown row and run off the bottom of the window */
+.desk { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr) 260px; grid-template-rows: minmax(0, 1fr); }
 .panel { min-height: 0; overflow-y: auto; padding: 44px var(--gutter) 56px; border-right: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: var(--stone) transparent; }
 .panel-head h1 { font-size: 48px; line-height: 1; letter-spacing: -.02em; }
 .panel-head p { margin-top: 14px; font-size: 15px; color: var(--ink-3); }
 .restart { margin-top: 40px; }
 .restart .link { font-size: 14px; color: var(--ink-3); }
 
-.stage { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 28px; background: radial-gradient(60% 55% at 50% 48%, #fbf8f3 0, var(--ivory) 70%); }
+.stage { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 26px; padding: 28px; background: radial-gradient(60% 55% at 50% 48%, #fbf8f3 0, var(--ivory) 70%); }
 .stage-close { display: none; }
 /* the device: the real template at phone size, scaled into a gold-rimmed phone */
-.device { --w: 300px; position: relative; padding: 9px; border-radius: 50px; background: linear-gradient(150deg, #ecd3a2, #b58a52 35%, #e6c890 62%, #9f773f); box-shadow: 0 60px 80px -50px rgba(40, 28, 16, .55), 0 18px 40px -24px rgba(40, 28, 16, .35); }
-.device::before { content: ""; position: absolute; inset: 3px; border-radius: 47px; background: #0c0b0b; }
-.device-screen { position: relative; width: var(--w); aspect-ratio: 390 / 844; border-radius: 40px; overflow: hidden; background: var(--ivory-2); }
+.device { --w: 300px; position: relative; padding: 9px; border-radius: calc(var(--w) * .1333 + 10px); background: linear-gradient(150deg, #ecd3a2, #b58a52 35%, #e6c890 62%, #9f773f); box-shadow: 0 60px 80px -50px rgba(40, 28, 16, .55), 0 18px 40px -24px rgba(40, 28, 16, .35); }
+.device::before { content: ""; position: absolute; inset: 3px; border-radius: calc(var(--w) * .1333 + 7px); background: #0c0b0b; }
+.device-screen { position: relative; width: var(--w); aspect-ratio: 390 / 844; border-radius: calc(var(--w) * .1333); overflow: hidden; background: var(--ivory-2); }
 .device-screen iframe { position: absolute; left: 0; top: 0; width: 390px; height: 844px; border: 0; transform-origin: 0 0; transform: scale(var(--k, 1)); background: var(--ivory-2); }
 .stage-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 4px; max-width: 560px; }
+/* short windows: a little less air around the phone, so it can be larger */
+@media (max-height: 720px) and (min-width: 861px) { .stage { padding-top: 16px; padding-bottom: 16px; gap: 12px; } }
 .stage-acts .chip { min-height: 36px; padding: 0 14px; border: 0; border-bottom: 1px solid transparent; cursor: pointer; background: none; color: var(--ink-3); font: 400 14px/1 var(--sans); letter-spacing: .04em; transition: color .4s var(--ease), border-color .4s var(--ease); }
 .stage-acts .chip:hover { color: var(--ink); }
 .stage-acts .chip[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
@@ -92,7 +124,10 @@ textarea.input { min-height: 70px; resize: vertical; }
 .dock { display: none; }
 @media (max-width: 1180px) {
   .desk { grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); }
-  .check { grid-column: 2; grid-row: 1; align-self: end; justify-self: end; border: 0; padding: 0 28px 28px; width: 220px; overflow: visible; }
+  /* the phone and the code share the right-hand column: the phone keeps to the left of
+     the code, so the two never overlap */
+  .stage { grid-column: 2; grid-row: 1; padding-right: 220px; }
+  .check { position: relative; z-index: 1; grid-column: 2; grid-row: 1; align-self: end; justify-self: end; border: 0; padding: 0 28px 28px; width: 220px; overflow: visible; }
   .check p:not(.check-note) { display: none; }
   .check .qr { max-width: 150px; }
   .check h2 { font-size: 20px; }
@@ -101,9 +136,37 @@ textarea.input { min-height: 70px; resize: vertical; }
   body { height: auto; min-height: 100%; }
   .desk { display: block; }
   .bar { position: sticky; top: 0; height: 64px; gap: 14px; }
-  .bar .wordmark { font-size: 13px; letter-spacing: .26em; }
+  .bar .wordmark { flex: none; font-size: 13px; letter-spacing: .26em; }
   .bar-claim { display: none; }
-  .pick select { max-width: 52vw; font-size: 17px; }
+  /* the button takes the room the wordmark leaves, and the name gives way last */
+  .pick { min-width: 0; }
+  .pick-btn { max-width: 100%; min-height: 46px; padding: 4px 12px 4px 4px; gap: 10px; }
+  .pick-thumb { flex: none; width: 22px; height: 36px; }
+  .pick-txt { min-width: 0; }
+  .pick-name { font-size: 16px; overflow: hidden; text-overflow: ellipsis; }
+  .pick-occ { display: none; }
+  .pick-chev { flex: none; }
+  /* on a phone the gallery opens under the bar, the full width of the screen, over a
+     veil that a tap closes (so the tap never lands on the form beneath) */
+  .picking .bar { z-index: 40; }
+  .picking .pick::before { content: ""; position: fixed; inset: 64px 0 0; background: rgba(28, 23, 20, .32); animation: veil .35s var(--ease); }
+  @keyframes veil { from { opacity: 0; } }
+  .pick-pop { position: fixed; left: 10px; right: 10px; top: 72px; width: auto; max-height: calc(100svh - 92px); }
+  .pick-o span { -webkit-line-clamp: 4; }
+}
+/* small phones: a narrower wordmark, so the design's whole name fits beside it */
+@media (max-width: 400px) {
+  .bar { gap: 10px; }
+  .bar .wordmark { font-size: 12px; letter-spacing: .2em; }
+  .pick-btn { padding-right: 10px; }
+  .pick-chev { margin-left: 4px; }
+}
+/* the smallest phones: the design's name matters more than its little picture */
+@media (max-width: 340px) {
+  .pick-thumb { display: none; }
+  .pick-btn { padding: 4px 8px 4px 10px; }
+  .pick-name { font-size: 15px; }
+  .bar .wordmark { letter-spacing: .16em; }
   .panel { border: 0; overflow: visible; padding: 34px var(--gutter) 130px; }
   .panel-head h1 { font-size: 40px; }
   /* on a computer with a narrow window the phone code leads the page */

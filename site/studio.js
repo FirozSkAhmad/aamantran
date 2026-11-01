@@ -109,14 +109,89 @@ async function boot() {
   document.title = `${tpl.name} · Studio · ${cat.brand.name}`;
   $('#suffix').textContent = `.${cat.brand.domain}`;
 
-  // design picker, grouped by occasion
-  const picker = $('#design');
+  // --- the design picker: a button that opens a short gallery, grouped by occasion,
+  // with each design's picture; designs still being made are shown but can't be picked
+  const occasion = Object.fromEntries(cat.occasions.map((o) => [o.id, o.label]));
+  const pickBtn = $('#pick-btn');
+  const pop = $('#pick-pop');
+  const list = $('#pick-list');
+  $('#pick-thumb').src = tpl.poster || tpl.still || '';
+  $('#pick-name').textContent = tpl.name;
+  $('#pick-occ').textContent = occasion[tpl.occasion];
+  const choices = [];
   for (const o of cat.occasions) {
-    const group = el('optgroup', { label: o.label });
-    for (const t of ready.filter((x) => x.occasion === o.id)) group.append(el('option', { value: t.id, text: t.name, selected: t === tpl }));
-    if (group.children.length) picker.append(group);
+    const items = cat.templates.filter((t) => t.occasion === o.id);
+    if (!items.length) continue;
+    list.append(el('li', { class: 'pick-group', role: 'presentation', text: o.label }));
+    for (const t of items) {
+      const usable = ready.includes(t);
+      const li = el('li', { class: 'pick-opt', role: 'option', id: `design-${t.id}`, 'aria-selected': String(t === tpl), 'aria-disabled': usable ? null : 'true', 'data-id': t.id },
+        t.poster ? el('img', { src: t.poster, alt: '', loading: 'lazy' }) : el('span', { class: 'pick-art', 'aria-hidden': 'true' }),
+        el('span', { class: 'pick-o' }, el('b', { text: t.name }), el('span', { text: usable ? t.line : 'Arriving soon' })),
+        el('i', { class: 'pick-tick', 'aria-hidden': 'true' }));
+      list.append(li);
+      if (usable) choices.push(li);
+    }
   }
-  picker.addEventListener('change', () => (location.href = `/studio/?t=${picker.value}`));
+  let at = 0;
+  const mark = () => {
+    choices.forEach((li, i) => li.classList.toggle('active', i === at));
+    list.setAttribute('aria-activedescendant', choices[at]?.id || '');
+    choices[at]?.scrollIntoView({ block: 'nearest' });
+  };
+  const openPick = (open) => {
+    pop.hidden = !open;
+    pickBtn.setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('picking', open);
+    if (!open) return;
+    at = Math.max(0, choices.findIndex((li) => li.dataset.id === tpl.id));
+    mark();
+    list.focus();
+  };
+  const choose = (li) => {
+    if (!li || li.getAttribute('aria-disabled')) return;
+    if (li.dataset.id === tpl.id) {
+      openPick(false);
+      pickBtn.focus();
+    } else location.href = `/studio/?t=${li.dataset.id}`;
+  };
+  pickBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openPick(pop.hidden);
+  });
+  pickBtn.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      openPick(true);
+    }
+  });
+  list.addEventListener('click', (e) => choose(e.target.closest('.pick-opt')));
+  list.addEventListener('mousemove', (e) => {
+    const i = choices.indexOf(e.target.closest('.pick-opt'));
+    if (i >= 0 && i !== at) {
+      at = i;
+      mark();
+    }
+  });
+  list.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') at = Math.min(choices.length - 1, at + 1);
+    else if (e.key === 'ArrowUp') at = Math.max(0, at - 1);
+    else if (e.key === 'Home') at = 0;
+    else if (e.key === 'End') at = choices.length - 1;
+    else if (e.key === 'Enter' || e.key === ' ') choose(choices[at]);
+    else if (e.key === 'Escape' || e.key === 'Tab') {
+      openPick(false);
+      if (e.key === 'Escape') pickBtn.focus();
+      return;
+    } else return;
+    e.preventDefault();
+    mark();
+  });
+  // a click anywhere else closes it (on a phone that includes the veil, which is
+  // drawn by the picker itself)
+  document.addEventListener('click', (e) => {
+    if (!pop.hidden && (!e.target.closest('#pick') || e.target.id === 'pick')) openPick(false);
+  });
 
   // --- the details: what this browser remembers, or the design's sample
   const dataKey = `studio:data:${tpl.id}`;
@@ -327,10 +402,15 @@ async function boot() {
 
   // fit the phone-sized page into the device frame
   const stage = $('#stage');
+  // The whole phone and its controls always fit the stage, however short the window:
+  // the room is what's left after the stage's padding, the gap, the controls and the
+  // phone's own rim.
   const fit = () => {
     if (narrow.matches) return;
-    const room = stage.clientHeight - acts.offsetHeight - 90;
-    const w = Math.max(220, Math.min(360, stage.clientWidth - 60, (room * 390) / 844));
+    const cs = getComputedStyle(stage);
+    const room = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (parseFloat(cs.rowGap) || 0) - acts.offsetHeight - 18 - 6;
+    const across = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 18;
+    const w = Math.max(140, Math.min(360, across, (room * 390) / 844));
     const device = $('#device');
     device.style.setProperty('--w', `${w}px`);
     device.style.setProperty('--k', w / 390);

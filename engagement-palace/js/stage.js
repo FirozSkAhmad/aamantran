@@ -223,6 +223,8 @@ class Petals {
     this.near = near;
     this.far = far;
     this.scale = scale;
+    this.minZ = -Infinity; // petals further away than this are let go
+    this.fade = 1;
     const s = new THREE.Shape();
     s.moveTo(0, -0.5);
     s.bezierCurveTo(0.45, -0.32, 0.52, 0.28, 0.1, 0.5);
@@ -259,11 +261,15 @@ class Petals {
     p.live = true;
   }
 
-  update(dt, t, camZ, aspect) {
+  // fade: 1 normally; towards 0 the petals in the air shrink away and no new ones fall
+  update(dt, t, camZ, aspect, fade = 1) {
     const o = this.o;
+    this.fade = fade;
+    if (fade < 0.02) this.active = 0;
     this.items.forEach((p, i) => {
       if (!p.live) {
-        if (i < this.active && Math.random() < dt * (this.active > 40 ? 3.4 : 1.5)) this.spawn(p, camZ, aspect, true);
+        // a shower (most of the petals in play) refills quickly; a few drifting ones slowly
+        if (i < this.active && Math.random() < dt * (this.active > this.items.length * 0.5 ? 3.4 : 1.5)) this.spawn(p, camZ, aspect, true);
         else {
           if (p.shown) {
             o.scale.setScalar(0);
@@ -280,10 +286,10 @@ class Petals {
       p.rot.y += p.spin.y * dt;
       p.rot.z += p.spin.z * dt;
       const hh = (camZ - p.pos.z) * TAN;
-      if (p.pos.y < EYE - hh - 0.1 || p.pos.z > camZ - 0.2 || i >= this.active + 6) p.live = false;
+      if (p.pos.y < EYE - hh - 0.1 || p.pos.z > camZ - 0.2 || p.pos.z < this.minZ || i >= this.active + 6) p.live = false;
       o.position.copy(p.pos);
       o.rotation.copy(p.rot);
-      o.scale.setScalar(p.live ? p.size : 0);
+      o.scale.setScalar(p.live ? p.size * fade : 0);
       o.updateMatrix();
       this.mesh.setMatrixAt(i, o.matrix);
       p.shown = p.live;
@@ -338,7 +344,7 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   const flowerMat = flowerMaterial(atlas, uniforms);
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 5.5), new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
   glow.position.set(0, 0.2, -0.3);
-  const petals = new Petals(low ? 80 : 160);
+  const petals = new Petals(50); // a few on the way in; on older phones, the whole shower
   scene.add(skyMesh, floorMesh, water, rim, glow, petals.mesh);
   petals.mesh.renderOrder = 4; // petals drift in front of the ivory, not behind it
 
@@ -353,7 +359,8 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     r.setClearColor(0x000000, 0);
     const s = new THREE.Scene();
     s.add(new THREE.HemisphereLight(0xffffff, 0xd9b38c, 1.7), sun.clone());
-    const near = new Petals(20, { near: 0.6, far: 1.0, scale: 0.8 });
+    // every petal of the finale's shower falls here, between the guest and the card
+    const near = new Petals(44, { near: 0.55, far: 1.25, scale: 0.75 });
     s.add(near.mesh);
     fx = { r, s, near, drawn: false };
   }
@@ -511,9 +518,21 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     if (ivory) {
       ivory.material.opacity = state.card; // the paper's own translucency is in its texture
     }
-    // a few petals drift all along; at the end they fall in a shower
-    petals.active = reducedMotion ? 0 : Math.round(8 + state.shower * (petals.items.length - 16));
-    petals.update(dt, t, camZ, built.aspect);
+    // Petals only ever fall between the guest and the arch, never behind its frame: a
+    // petal is born in that space (however close the arch has come) and let go if it
+    // ends up past it. A few drift on the way in. For the finale's shower, the front
+    // layer takes over and the scene's petals shrink away, so every petal of the
+    // shower falls in front of the words too; without that layer (older phones) the
+    // shower falls here, still in front of the arch.
+    const room = camZ - built.frontZ - 0.15;
+    petals.minZ = built.frontZ + 0.05;
+    petals.near = Math.min(state.card > 0.5 ? 0.55 : 1.3, room * 0.4);
+    petals.far = Math.max(0.15, Math.min(4.2, room - petals.near));
+    petals.scale = state.card > 0.5 ? 0.75 : 1; // close to the eye, as small as the front layer's
+    if (reducedMotion) petals.active = 0;
+    else if (fx) petals.active = 8;
+    else petals.active = Math.round(8 + state.shower * 36); // as many as the front layer's shower
+    petals.update(dt, t, camZ, built.aspect, fx ? 1 - state.card : 1);
     renderer.render(scene, camera);
     if (fx) {
       fx.near.active = Math.round(state.shower * fx.near.items.length);
@@ -549,6 +568,17 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   return {
     state,
     openingBox,
+    // for the visual checks: how many petals are in sight, and how many of the scene's
+    // are behind the arch's front face (always 0)
+    petalCount() {
+      const seen = (set) => set.items.filter((p) => p.live && set.fade > 0.01);
+      return {
+        scene: seen(petals).length,
+        behind: seen(petals).filter((p) => p.pos.z < built.frontZ).length,
+        front: fx ? seen(fx.near).length : 0,
+        card: state.card,
+      };
+    },
     async layout(w, h) {
       if (Math.abs(w / h - built.aspect) / built.aspect > 0.08) await build(w, h);
       built.w = w;

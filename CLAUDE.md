@@ -78,6 +78,9 @@ once):
   report 0 jumps;
 - `node behave.mjs`, `node qr.mjs` and `node media.mjs`.
 
+For the studio, run `node studio.mjs`. For the engagement template, run
+`node template-fit.mjs --quick`, `node template-actions.mjs` and `node template-petals.mjs`.
+
 ## Conventions
 
 - Comments explain *why*, in plain English, the way the existing files do. Keep that

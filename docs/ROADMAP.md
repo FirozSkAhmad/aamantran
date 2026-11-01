@@ -5,7 +5,7 @@ work**: tick what's done, add what was learned, and note any decision the owner 
 
 ---
 
-## Where things stand (31 October 2026)
+## Where things stand (1 November 2026)
 
 - **Branch `landing-redesign`** holds all the landing-page work below. It is not yet
   merged into `main`. Merge it (or open a PR) before starting step 1, so `main` is
@@ -68,6 +68,19 @@ work**: tick what's done, add what was learned, and note any decision the owner 
   - the "&" gets its own space between gold rules, with the gap to each name
     measured;
   - the countdown is a red wax seal.
+- [x] Fourth review (studio and petals):
+  - Rose petals never fall behind the arch. The whole finale shower falls in front
+    of the frame and the words. `template-petals.mjs` checks this.
+  - The studio shows the whole preview phone in any window, including a short
+    laptop (1351×590). Its grid row was growing with the phone, so the phone was
+    sized to the grown row and ran off the bottom.
+  - At mid widths (861–1180 px), the phone and the QR code had been placed in
+    different rows, and the code was hidden. They now share the right-hand column
+    side by side.
+  - The design picker is a designed button (picture, name, occasion) that opens a
+    small gallery grouped by occasion. Designs still being made show as "Arriving
+    soon". It works by keyboard and closes on Esc or a click elsewhere. On phones it
+    is a full-width sheet over a veil. `studio.mjs` checks all of this at 10 sizes.
 
 ---
 
