@@ -569,54 +569,233 @@ ${star(t / 2, t / 2)}</pattern>
 
 // ---------- the courtyard ----------
 
+// Golden hour: clear blue overhead warming to apricot at the horizon, a soft glow where
+// the sun sits low behind the palace, and banks of cloud lit warm from below.
 export function skySVG() {
   const W = 1024;
   const H = 1024;
-  let clouds = '';
   const r = rng(11);
-  for (let i = 0; i < 11; i++) {
+  let clouds = '';
+  // a few long banks low down (their undersides catch the sun), then thin high streaks
+  for (let i = 0; i < 9; i++) {
     const x = r() * W;
-    const y = 120 + r() * 380;
-    for (let j = 0; j < 3; j++) clouds += `<ellipse cx="${n1(x + (j - 1) * 70)}" cy="${n1(y + (j % 2) * 8)}" rx="${n1(90 + r() * 120)}" ry="${n1(16 + r() * 22)}" fill="url(#cloud)"/>`;
+    const y = 360 + r() * 300;
+    const w = 120 + r() * 160;
+    let bank = '';
+    for (let j = 0; j < 5; j++) bank += `<ellipse cx="${n1(x + (j - 2) * w * 0.32 + (r() - 0.5) * 30)}" cy="${n1(y - Math.sin((j / 4) * Math.PI) * (14 + r() * 16))}" rx="${n1(w * (0.32 + r() * 0.14))}" ry="${n1(16 + r() * 14)}"/>`;
+    clouds += `<g fill="url(#cloudLit)" opacity="${n1(0.55 + r() * 0.3)}">${bank}</g>`;
   }
-  const defs = `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#76b4df"/><stop offset=".45" stop-color="#b2daef"/><stop offset=".72" stop-color="#f4ead9"/><stop offset="1" stop-color="#f7d8b5"/></linearGradient>
-<radialGradient id="glow" cx=".5" cy=".74" r=".42"><stop offset="0" stop-color="#fff5de" stop-opacity=".9"/><stop offset="1" stop-color="#fff5de" stop-opacity="0"/></radialGradient>
-<radialGradient id="cloud"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`;
-  return { svg: doc(W, H, `<rect width="${W}" height="${H}" fill="url(#sky)"/>${clouds}<rect width="${W}" height="${H}" fill="url(#glow)"/>`, defs), w: W, h: H };
+  let streaks = '';
+  for (let i = 0; i < 7; i++) streaks += `<ellipse cx="${n1(r() * W)}" cy="${n1(120 + r() * 230)}" rx="${n1(140 + r() * 200)}" ry="${n1(4 + r() * 6)}" fill="#fff" opacity="${n1(0.22 + r() * 0.25)}"/>`;
+  const defs = `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fa8d6"/><stop offset=".3" stop-color="#9dcae6"/><stop offset=".52" stop-color="#d9e8ec"/><stop offset=".64" stop-color="#f7e6d2"/><stop offset=".74" stop-color="#f9d2a6"/><stop offset="1" stop-color="#f2bb87"/></linearGradient>
+<radialGradient id="sunGlow" cx=".5" cy=".73" r=".38"><stop offset="0" stop-color="#fff3d2" stop-opacity=".95"/><stop offset=".35" stop-color="#ffe1b0" stop-opacity=".5"/><stop offset="1" stop-color="#ffe1b0" stop-opacity="0"/></radialGradient>
+<linearGradient id="cloudLit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fdf1e6"/><stop offset="1" stop-color="#f6cfae"/></linearGradient>
+<filter id="soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+<filter id="softer" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="4"/></filter>`;
+  return { svg: doc(W, H, `<rect width="${W}" height="${H}" fill="url(#sky)"/><g filter="url(#softer)">${streaks}</g><g filter="url(#soft)">${clouds}</g><rect width="${W}" height="${H}" fill="url(#sunGlow)"/>`, defs), w: W, h: H };
 }
 
-// The arcade across the far side of the pool. Plane spans x in [-CW/2, CW/2], y in [floor, top].
-export function colonnadeSVG({ CW, floor, top, k }) {
+// ---------- the palace across the pool ----------
+// A two-storey Rajput palace wing seen across the water at golden hour: a lamplit
+// arcade on stepped ghats, jharokha balconies with curved roofs between jali screens,
+// marigold swags, chhajja eaves on brackets, a crenellated parapet, chhatris along the
+// roof and a great domed pavilion at the centre. It is far away, so the shading is soft
+// and a little hazy. Plane spans x in [-CW/2, CW/2], y in [floor, top] (world units).
+export const PALACE_TOP = 3.45;
+export function palaceSVG({ CW, floor, k }) {
+  const top = PALACE_TOP;
   const W = Math.round(CW * k);
   const H = Math.round((top - floor) * k);
   const X = (x) => (x + CW / 2) * k;
   const Y = (y) => (top - y) * k;
-  const roof = Y(-0.35);
-  let body = `<rect x="0" y="${n1(roof)}" width="${W}" height="${n1(Y(floor) - roof)}" fill="url(#cWall)"/>`;
-  for (let x = -CW / 2 + 0.31; x < CW / 2; x += 0.62) {
-    body += `<path d="${archD({ cx: X(x), base: Y(-1.5), hw: 0.235 * k, spring: Y(-0.95), lobes: 3 })}" fill="#e0b592"/>`;
-    body += `<path d="${archD({ cx: X(x), base: Y(-1.5), hw: 0.19 * k, spring: Y(-0.95), lobes: 3 })}" fill="url(#cArch)"/>`;
-    body += `<rect x="${n1(X(x + 0.31) - 0.035 * k)}" y="${n1(Y(-0.9))}" width="${n1(0.07 * k)}" height="${n1(0.04 * k)}" fill="#e8c39f"/>`;
-  }
-  body += `<rect x="0" y="${n1(Y(-1.5))}" width="${W}" height="${n1(0.1 * k)}" fill="#e7c5a3"/>`;
-  body += `<rect x="0" y="${n1(roof)}" width="${W}" height="${n1(0.05 * k)}" fill="#d9ad88"/><rect x="0" y="${n1(roof + 0.05 * k)}" width="${W}" height="${n1(0.012 * k)}" fill="#f6dcc0"/>`;
-  // parapet with little arched openings, domed kiosks, and a central pavilion
-  body += `<rect x="0" y="${n1(Y(-0.25))}" width="${W}" height="${n1(0.1 * k)}" fill="#f6dcc1"/>`;
-  for (let x = -CW / 2 + 0.12; x < CW / 2; x += 0.24) body += `<rect x="${n1(X(x) - 0.03 * k)}" y="${n1(Y(-0.27))}" width="${n1(0.06 * k)}" height="${n1(0.05 * k)}" rx="${n1(0.03 * k)}" fill="#dcb08d"/>`;
-  for (let x = -CW / 2 + 1.2; x < CW / 2; x += 2.48) if (Math.abs(x) > 0.6) body += kiosk(X(x), Y(-0.25), 0.16 * k, 0.32 * k);
-  body += kiosk(X(0), Y(-0.25), 0.3 * k, 0.42 * k);
-  const defs = `<linearGradient id="dome" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fdf6ee"/><stop offset=".6" stop-color="#ecdccc"/><stop offset="1" stop-color="#d6c2b0"/></linearGradient>
-<linearGradient id="cWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4d6b8"/><stop offset="1" stop-color="#e7c09d"/></linearGradient>
-<linearGradient id="cArch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b98468"/><stop offset="1" stop-color="#d4a786"/></linearGradient>`;
-  return { svg: doc(W, H, body, defs), w: W, h: H };
-}
+  const u = (v) => n1(v * k); // a world length in px
+  const half = CW / 2;
+  const each = (step, fn, skip = () => false) => {
+    let out = '';
+    for (let i = -Math.ceil(half / step); i <= Math.ceil(half / step); i++) if (!skip(i * step)) out += fn(i * step, i);
+    return out;
+  };
+  const PAV = 1.45; // half-width of the central pavilion's base
 
-function kiosk(cx, base, hw, h) {
-  const dome = `M${n1(cx - hw)} ${n1(base - h * 0.45)}C${n1(cx - hw)} ${n1(base - h)} ${n1(cx)} ${n1(base - h * 1.05)} ${n1(cx)} ${n1(base - h * 1.15)}C${n1(cx)} ${n1(base - h * 1.05)} ${n1(cx + hw)} ${n1(base - h)} ${n1(cx + hw)} ${n1(base - h * 0.45)}Z`;
-  return `<rect x="${n1(cx - hw * 0.85)}" y="${n1(base - h * 0.45)}" width="${n1(hw * 1.7)}" height="${n1(h * 0.45)}" fill="#efcfae"/>
-<path d="${archD({ cx, base, hw: hw * 0.32, spring: base - h * 0.2, lobes: 3 })}" fill="#c99a7c"/>
-<rect x="${n1(cx - hw * 0.95)}" y="${n1(base - h * 0.47)}" width="${n1(hw * 1.9)}" height="${n1(h * 0.05)}" fill="#e2bd99"/>
-<path d="${dome}" fill="url(#dome)"/><circle cx="${n1(cx)}" cy="${n1(base - h * 1.2)}" r="${n1(hw * 0.08)}" fill="#d8b35c"/>`;
+  // --- ghats: three wide steps down into the water
+  let body = '';
+  [[-1.68, -1.6, '#d9b291'], [-1.6, -1.52, '#e6c3a2'], [-1.52, -1.44, '#efd2b4']].forEach(([y0, y1, c]) => {
+    body += `<rect x="0" y="${n1(Y(y1))}" width="${W}" height="${u(y1 - y0)}" fill="${c}"/><rect x="0" y="${n1(Y(y1))}" width="${W}" height="${u(0.012)}" fill="#fbe8d2"/>`;
+  });
+
+  // --- ground floor: the arcade, each arch lit by a hanging lantern
+  const gBase = -1.44;
+  const gTop = -0.22;
+  body += `<rect x="0" y="${n1(Y(gTop))}" width="${W}" height="${u(gTop - gBase)}" fill="url(#pStone)"/>`;
+  body += each(0.62, (x) => {
+    const cx = X(x);
+    const outer = archD({ cx, base: Y(gBase), hw: 0.24 * k, spring: Y(-0.82), lobes: 3 });
+    const inner = archD({ cx, base: Y(gBase), hw: 0.2 * k, spring: Y(-0.8), lobes: 3 });
+    // the lantern hangs from the crown of the arch on a fine chain
+    const ly = Y(-0.86);
+    return `<path d="${outer}" fill="#e3bb98"/><path d="${inner}" fill="url(#pArch)"/>
+<path d="${inner}" fill="url(#pLamp)"/>
+<path d="M${n1(cx)} ${n1(Y(-0.62))}V${n1(ly - 0.05 * k)}" stroke="#8a6526" stroke-width="${n1(Math.max(1, 0.006 * k))}"/>
+<path d="M${n1(cx - 0.035 * k)} ${n1(ly - 0.04 * k)}H${n1(cx + 0.035 * k)}L${n1(cx + 0.045 * k)} ${n1(ly + 0.05 * k)}L${n1(cx)} ${n1(ly + 0.09 * k)}L${n1(cx - 0.045 * k)} ${n1(ly + 0.05 * k)}Z" fill="url(#gGold)"/>
+<circle cx="${n1(cx)}" cy="${n1(ly + 0.02 * k)}" r="${n1(0.022 * k)}" fill="#fff3c4"/>
+<rect x="${n1(X(x + 0.31) - 0.045 * k)}" y="${n1(Y(-0.84))}" width="${u(0.09)}" height="${u(-0.84 - gBase)}" fill="#f4d8bb"/>
+<rect x="${n1(X(x + 0.31) - 0.045 * k)}" y="${n1(Y(-0.84))}" width="${u(0.02)}" height="${u(-0.84 - gBase)}" fill="#fbead6"/>
+<rect x="${n1(X(x + 0.31) - 0.065 * k)}" y="${n1(Y(-0.8))}" width="${u(0.13)}" height="${u(0.04)}" fill="#e2b994"/>`;
+  });
+  // a band of carved rosettes above the arches
+  body += `<rect x="0" y="${n1(Y(-0.36))}" width="${W}" height="${u(0.1)}" fill="#ecc9a7"/>`;
+  body += each(0.155, (x) => `<circle cx="${n1(X(x))}" cy="${n1(Y(-0.31))}" r="${u(0.026)}" fill="#dcae86"/><circle cx="${n1(X(x))}" cy="${n1(Y(-0.31))}" r="${u(0.011)}" fill="#f7e2c9"/>`);
+
+  // --- the first eave (chhajja) on little brackets, with its shadow
+  const eave = (y, overhang = 0.07) => {
+    let e = `<rect x="0" y="${n1(Y(y - 0.035))}" width="${W}" height="${u(0.07)}" fill="#c99872" opacity=".55"/>`;
+    e += each(0.155, (x) => `<path d="M${n1(X(x) - 0.018 * k)} ${n1(Y(y))}h${u(0.036)}l${u(-0.01)} ${u(0.06)}h${u(-0.016)}z" fill="#d7a983"/>`);
+    e += `<path d="M0 ${n1(Y(y + overhang * 0.25))}H${W}V${n1(Y(y - 0.005))}H0Z" fill="#f6dfc6"/><path d="M0 ${n1(Y(y + overhang * 0.25))}H${W}" stroke="#fff1df" stroke-width="${n1(Math.max(1, 0.008 * k))}"/>`;
+    return e;
+  };
+  body += eave(gTop);
+
+  // --- first floor: jali screens, and a jharokha every third bay
+  const fBase = gTop + 0.02;
+  const fTop = 0.92;
+  body += `<rect x="0" y="${n1(Y(fTop))}" width="${W}" height="${u(fTop - fBase)}" fill="url(#pStone)"/>`;
+  body += each(0.62, (x) => {
+    const cx = X(x);
+    return `<rect x="${n1(cx - 0.21 * k)}" y="${n1(Y(0.66))}" width="${u(0.42)}" height="${u(0.66 - 0.06)}" fill="#e7c09d"/>
+<path d="${archD({ cx, base: Y(0.06), hw: 0.17 * k, spring: Y(0.42), lobes: 3 })}" fill="url(#pJali)"/>
+<path d="${archD({ cx, base: Y(0.06), hw: 0.17 * k, spring: Y(0.42), lobes: 3 })}" fill="none" stroke="#f9e3c8" stroke-width="${n1(Math.max(1, 0.01 * k))}"/>`;
+  });
+  // marigold swags along the first floor, hung between the jharokhas
+  const swag = (x0, x1, y, sag) => {
+    let d = '';
+    const n = Math.max(6, Math.round((x1 - x0) / 0.028));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const x = x0 + (x1 - x0) * t;
+      const yy = y - sag * 4 * t * (1 - t);
+      const c = i % 5 === 2 ? '#c8102e' : i % 2 ? '#f7b52c' : '#ee7c13';
+      d += `<circle cx="${n1(X(x))}" cy="${n1(Y(yy))}" r="${u(0.017)}" fill="${c}"/>`;
+    }
+    return d + `<path d="M${n1(X((x0 + x1) / 2))} ${n1(Y(y - sag))}v${u(0.1)}" stroke="#ee7c13" stroke-width="${u(0.022)}" stroke-dasharray="${u(0.02)} ${u(0.008)}"/>`;
+  };
+  const jharokha = (x) => {
+    const cx = X(x);
+    const hw = 0.36;
+    const b = 0.0; // the balcony floor
+    let j = '';
+    // a fan of corbels under the balcony
+    for (let i = 0; i < 4; i++) {
+      const w = hw * (0.9 - i * 0.2);
+      j += `<rect x="${n1(cx - w * k)}" y="${n1(Y(b - i * 0.045))}" width="${u(w * 2)}" height="${u(0.045)}" fill="${i % 2 ? '#dfb48e' : '#efcfaf'}"/>`;
+    }
+    j += `<path d="M${n1(cx - 0.05 * k)} ${n1(Y(b - 0.18))}h${u(0.1)}l${u(-0.05)} ${u(0.08)}z" fill="#d6a67f"/>`;
+    // balcony slab, the body with three openings, a low jali parapet
+    j += `<rect x="${n1(cx - (hw + 0.04) * k)}" y="${n1(Y(b + 0.035))}" width="${u((hw + 0.04) * 2)}" height="${u(0.04)}" fill="#f8e3cb"/>`;
+    j += `<rect x="${n1(cx - hw * k)}" y="${n1(Y(b + 0.62))}" width="${u(hw * 2)}" height="${u(0.6)}" fill="#f1d3b4"/>`;
+    for (const o of [-0.24, 0, 0.24]) {
+      const ox = X(x + o);
+      j += `<path d="${archD({ cx: ox, base: Y(b + 0.18), hw: 0.085 * k, spring: Y(b + 0.44), lobes: 3 })}" fill="url(#pWin)"/>`;
+    }
+    for (const o of [-0.36, -0.12, 0.12, 0.36]) j += `<rect x="${n1(X(x + o) - 0.012 * k)}" y="${n1(Y(b + 0.56))}" width="${u(0.024)}" height="${u(0.52)}" fill="#fbe9d4"/>`;
+    j += `<rect x="${n1(cx - hw * k)}" y="${n1(Y(b + 0.18))}" width="${u(hw * 2)}" height="${u(0.14)}" fill="url(#pJali)"/>`;
+    j += `<rect x="${n1(cx - hw * k)}" y="${n1(Y(b + 0.185))}" width="${u(hw * 2)}" height="${u(0.012)}" fill="#fbe9d4"/>`;
+    // the curved bangaldar roof with a little gilded finial
+    const rb = Y(b + 0.62);
+    const rw = (hw + 0.08) * k;
+    j += `<path d="M${n1(cx - rw)} ${n1(rb + 0.02 * k)}Q${n1(cx - rw * 0.9)} ${n1(rb - 0.2 * k)} ${n1(cx)} ${n1(rb - 0.22 * k)}Q${n1(cx + rw * 0.9)} ${n1(rb - 0.2 * k)} ${n1(cx + rw)} ${n1(rb + 0.02 * k)}Z" fill="url(#pRoof)"/>`;
+    j += `<path d="M${n1(cx - rw)} ${n1(rb + 0.02 * k)}Q${n1(cx - rw * 0.9)} ${n1(rb - 0.2 * k)} ${n1(cx)} ${n1(rb - 0.22 * k)}Q${n1(cx + rw * 0.9)} ${n1(rb - 0.2 * k)} ${n1(cx + rw)} ${n1(rb + 0.02 * k)}" fill="none" stroke="#fff4e6" stroke-width="${n1(Math.max(1, 0.01 * k))}"/>`;
+    j += `<circle cx="${n1(cx)}" cy="${n1(rb - 0.25 * k)}" r="${u(0.022)}" fill="url(#gGold)"/><path d="M${n1(cx)} ${n1(rb - 0.27 * k)}v${u(-0.06)}" stroke="#c9952f" stroke-width="${n1(Math.max(1, 0.01 * k))}"/>`;
+    return j;
+  };
+  const jx = [];
+  for (let i = -Math.ceil(half / 1.86); i <= Math.ceil(half / 1.86); i++) if (Math.abs(i * 1.86) > PAV + 0.2) jx.push(i * 1.86);
+  // swags between neighbouring jharokhas (and from the pavilion to the first ones)
+  const stops = [...jx, -PAV, PAV].sort((a, b) => a - b);
+  for (let i = 1; i < stops.length; i++) {
+    const a = stops[i - 1] + (stops[i - 1] === PAV ? 0.04 : 0.42);
+    const b = stops[i] - (stops[i] === -PAV ? 0.04 : 0.42);
+    if (b - a > 0.3) body += swag(a, b, 0.78, 0.16) + swag(a, b, 0.78, 0.08);
+  }
+  body += jx.map(jharokha).join('');
+
+  // --- the second eave and a crenellated parapet
+  body += eave(fTop);
+  body += `<rect x="0" y="${n1(Y(1.14))}" width="${W}" height="${u(0.2)}" fill="#efcfae"/>`;
+  body += each(0.124, (x) => `<path d="M${n1(X(x) - 0.04 * k)} ${n1(Y(1.14))}v${u(-0.06)}q${u(0.04)} ${u(-0.06)} ${u(0.08)} 0v${u(0.06)}z" fill="#f4d9bc"/><rect x="${n1(X(x) - 0.012 * k)}" y="${n1(Y(1.08))}" width="${u(0.024)}" height="${u(0.06)}" rx="${u(0.012)}" fill="#d3a47d"/>`);
+
+  // --- chhatris along the roof
+  const dome = (cx, b, hw, h, fill = 'url(#pDome)') => {
+    const d = `M${n1(cx - hw)} ${n1(b)}C${n1(cx - hw * 1.28)} ${n1(b - h * 0.4)} ${n1(cx - hw * 0.5)} ${n1(b - h * 0.78)} ${n1(cx)} ${n1(b - h)}C${n1(cx + hw * 0.5)} ${n1(b - h * 0.78)} ${n1(cx + hw * 1.28)} ${n1(b - h * 0.4)} ${n1(cx + hw)} ${n1(b)}Z`;
+    // lotus petals round its foot, a gilded finial on top
+    let petals = '';
+    for (let i = -3; i <= 3; i++) petals += `<ellipse cx="${n1(cx + (i / 3.4) * hw)}" cy="${n1(b - h * 0.04)}" rx="${n1(hw * 0.16)}" ry="${n1(h * 0.08)}" fill="#f7ebdd" opacity=".9"/>`;
+    const f = b - h;
+    return `<path d="${d}" fill="${fill}"/><path d="${d}" fill="url(#pDomeLight)"/>${petals}
+<path d="M${n1(cx)} ${n1(f + h * 0.02)}v${n1(-h * 0.3)}" stroke="#b9862a" stroke-width="${n1(Math.max(1.2, hw * 0.06))}"/>
+<circle cx="${n1(cx)}" cy="${n1(f - h * 0.08)}" r="${n1(hw * 0.1)}" fill="url(#gGold)"/><circle cx="${n1(cx)}" cy="${n1(f - h * 0.18)}" r="${n1(hw * 0.07)}" fill="url(#gGold)"/>`;
+  };
+  const chhatri = (x, b, hw) => {
+    const cx = X(x);
+    const B = Y(b);
+    const w = hw * k;
+    let c = `<rect x="${n1(cx - w * 1.05)}" y="${n1(B - 0.04 * k)}" width="${n1(w * 2.1)}" height="${u(0.04)}" fill="#e9c4a0"/>`;
+    for (const o of [-0.85, -0.3, 0.3, 0.85]) c += `<rect x="${n1(cx + o * w - 0.016 * k)}" y="${n1(B - 0.04 * k - w * 1.1)}" width="${u(0.032)}" height="${n1(w * 1.1)}" fill="#fbe7d2"/>`;
+    c += `<rect x="${n1(cx - w * 0.85)}" y="${n1(B - 0.04 * k - w * 1.1)}" width="${n1(w * 1.7)}" height="${n1(w * 1.1)}" fill="#cf9f7a" opacity=".35"/>`;
+    const eb = B - 0.04 * k - w * 1.1;
+    c += `<path d="M${n1(cx - w * 1.3)} ${n1(eb)}L${n1(cx + w * 1.3)} ${n1(eb)}L${n1(cx + w * 1.05)} ${n1(eb - w * 0.18)}L${n1(cx - w * 1.05)} ${n1(eb - w * 0.18)}Z" fill="#f5dcc0"/>`;
+    return c + dome(cx, eb - w * 0.18, w * 0.95, w * 1.55);
+  };
+  for (const x of jx) body += chhatri(x, 1.14, 0.2);
+  for (let i = -Math.ceil(half / 1.86); i <= Math.ceil(half / 1.86); i++) {
+    const x = (i + 0.5) * 1.86;
+    if (Math.abs(x) > PAV + 0.5) body += chhatri(x, 1.14, 0.12);
+  }
+
+  // --- the central pavilion: a raised hall of three arches, its own eave, a great dome
+  const pc = X(0);
+  const pb = Y(-0.22);
+  const pt = Y(1.62);
+  body += `<rect x="${n1(pc - PAV * k)}" y="${n1(pt)}" width="${u(PAV * 2)}" height="${n1(pb - pt)}" fill="url(#pStone)"/>`;
+  body += `<rect x="${n1(pc - PAV * k)}" y="${n1(pt)}" width="${u(0.05)}" height="${n1(pb - pt)}" fill="#fbe8d3"/><rect x="${n1(pc + PAV * k - 0.05 * k)}" y="${n1(pt)}" width="${u(0.05)}" height="${n1(pb - pt)}" fill="#d9ab85"/>`;
+  for (const o of [-0.86, 0, 0.86]) {
+    const ox = X(o);
+    const hw = o ? 0.27 : 0.36;
+    body += `<path d="${archD({ cx: ox, base: Y(0.02), hw: (hw + 0.05) * k, spring: Y(o ? 0.9 : 1.02), lobes: 4 })}" fill="#e6bf9b"/>`;
+    body += `<path d="${archD({ cx: ox, base: Y(0.02), hw: hw * k, spring: Y(o ? 0.88 : 1.0), lobes: 4 })}" fill="url(#pArch)"/>`;
+    body += `<path d="${archD({ cx: ox, base: Y(0.02), hw: hw * k, spring: Y(o ? 0.88 : 1.0), lobes: 4 })}" fill="url(#pLamp)"/>`;
+    // a chandelier of light in each, and a jali balustrade
+    body += `<circle cx="${n1(ox)}" cy="${n1(Y(o ? 0.62 : 0.72))}" r="${u(o ? 0.05 : 0.07)}" fill="url(#pGlow)"/><circle cx="${n1(ox)}" cy="${n1(Y(o ? 0.62 : 0.72))}" r="${u(0.018)}" fill="#fff6d6"/>`;
+    body += `<rect x="${n1(ox - hw * k)}" y="${n1(Y(0.2))}" width="${u(hw * 2)}" height="${u(0.18)}" fill="url(#pJali)"/>`;
+  }
+  // the long marigold toran across the pavilion's front
+  body += swag(-PAV + 0.04, PAV - 0.04, 1.42, 0.1);
+  for (let x = -PAV + 0.12; x < PAV; x += 0.16) body += `<path d="M${n1(X(x))} ${n1(Y(1.46))}l${u(-0.02)} ${u(0.08)}l${u(0.02)} ${u(0.03)}l${u(0.02)} ${u(-0.03)}z" fill="#4f7d3a"/>`;
+  // its eave and a pierced parapet, with small chhatris on the corners
+  body += `<path d="M${n1(pc - (PAV + 0.12) * k)} ${n1(pt)}H${n1(pc + (PAV + 0.12) * k)}L${n1(pc + PAV * k)} ${n1(pt - 0.07 * k)}H${n1(pc - PAV * k)}Z" fill="#f6dfc6"/>`;
+  body += `<rect x="${n1(pc - PAV * k)}" y="${n1(pt - 0.25 * k)}" width="${u(PAV * 2)}" height="${u(0.18)}" fill="url(#pJali)"/><rect x="${n1(pc - PAV * k)}" y="${n1(pt - 0.27 * k)}" width="${u(PAV * 2)}" height="${u(0.03)}" fill="#f7e1c8"/>`;
+  for (const s of [-1, 1]) body += chhatri(s * (PAV - 0.18), 1.89, 0.16);
+  // the drum and the great dome, the sun catching its left side
+  const db = Y(1.89);
+  body += `<rect x="${n1(pc - 0.62 * k)}" y="${n1(db - 0.22 * k)}" width="${u(1.24)}" height="${u(0.22)}" fill="#f1d6b9"/>`;
+  for (let x = -0.5; x <= 0.5; x += 0.2) body += `<path d="${archD({ cx: X(x), base: db - 0.03 * k, hw: 0.045 * k, spring: db - 0.12 * k, lobes: 3 })}" fill="#c7946f"/>`;
+  body += `<rect x="${n1(pc - 0.7 * k)}" y="${n1(db - 0.25 * k)}" width="${u(1.4)}" height="${u(0.04)}" fill="#fbe9d6"/>`;
+  body += dome(pc, db - 0.25 * k, 0.62 * k, 1.2 * k);
+
+  // a soft haze: the palace is far away across the water
+  body += `<rect width="${W}" height="${H}" fill="url(#pHaze)"/>`;
+
+  const defs = `${GRADIENTS}
+<linearGradient id="pStone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dcc0"/><stop offset="1" stop-color="#e9c29f"/></linearGradient>
+<linearGradient id="pArch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8e5a3c"/><stop offset=".7" stop-color="#b47d58"/><stop offset="1" stop-color="#cf9e78"/></linearGradient>
+<radialGradient id="pLamp" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset=".6" stop-color="#ffb653" stop-opacity=".22"/><stop offset="1" stop-color="#ffb653" stop-opacity="0"/></radialGradient>
+<radialGradient id="pGlow"><stop offset="0" stop-color="#fff2c6"/><stop offset=".5" stop-color="#ffd27a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+<linearGradient id="pWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6444"/><stop offset="1" stop-color="#c79068"/></linearGradient>
+<linearGradient id="pRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbeedf"/><stop offset="1" stop-color="#e2c3a5"/></linearGradient>
+<linearGradient id="pDome" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fffaf3"/><stop offset=".55" stop-color="#f1e3d4"/><stop offset="1" stop-color="#d5bca5"/></linearGradient>
+<radialGradient id="pDomeLight" cx=".3" cy=".45" r=".5"><stop offset="0" stop-color="#fff2d9" stop-opacity=".7"/><stop offset="1" stop-color="#fff2d9" stop-opacity="0"/></radialGradient>
+<linearGradient id="pHaze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3e7dc" stop-opacity=".18"/><stop offset=".6" stop-color="#f3e7dc" stop-opacity=".08"/><stop offset="1" stop-color="#f3e7dc" stop-opacity="0"/></linearGradient>
+<pattern id="pJali" width="${n1(Math.max(4, 0.04 * k))}" height="${n1(Math.max(4, 0.04 * k))}" patternUnits="userSpaceOnUse"><rect width="100%" height="100%" fill="#b9845f"/><circle cx="50%" cy="50%" r="${n1(Math.max(1.4, 0.016 * k))}" fill="none" stroke="#f3d8ba" stroke-width="${n1(Math.max(0.8, 0.006 * k))}"/></pattern>`;
+  return { svg: doc(W, H, body, defs), w: W, h: H };
 }
 
 // Polished stone floor: warm marble tiles with soft veins and a little inlaid star at each corner.
@@ -695,4 +874,105 @@ export function flowerAtlasSVG(width = 2048) {
   const body = FLOWER_CELLS.map((name, i) => `<g transform="translate(${(i % 4) * 512 + 256} ${Math.floor(i / 4) * 512 + 256})"><g clip-path="url(#cell)">${cells[name]()}</g></g>`).join('');
   const defs = `${flora()}<clipPath id="cell"><rect x="-250" y="-250" width="500" height="500"/></clipPath>`;
   return { svg: doc(width, width / 2, `<g transform="scale(${width / 2048})">${body}</g>`, defs), w: width, h: width / 2 };
+}
+
+// ---------- lamps, lotuses and lily pads ----------
+// A second sheet, laid out like the flower atlas (4 × 2 cells of 512 in a 2048 × 1024
+// drawing; one cell spare). Things that float have their waterline at y = +84 in the cell (the cell's
+// centre is 0); things that stand have their foot at y = +240. FLAMES lists where each
+// cell's flames are, so the stage can set a flickering glow on every one.
+export const POND_CELLS = ['diya', 'lotus', 'lotusW', 'pads', 'bud', 'samai', 'urli'];
+export const WATERLINE = 84;
+export const FOOT = 240;
+export const FLAMES = {
+  diya: [[38, -30]],
+  samai: [[-104, -128], [-52, -136], [0, -140], [52, -136], [104, -128]],
+  urli: [[-92, 52], [0, 44], [96, 54]],
+};
+
+function flame(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 26C-15 18 -16 0 -6 -14C-2 -20 0 -32 0 -40C4 -30 16 -16 15 2C14 16 9 24 0 26Z" fill="url(#gFlame)"/><path d="M0 22C-7 17 -7 6 -2 -4C0 -8 1 -14 1 -18C4 -10 8 -2 7 8C6 15 4 20 0 22Z" fill="#fff8de"/></g>`;
+}
+function clayDiya(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-92 36Q-60 92 0 94Q62 92 92 36Q104 30 112 18Q86 30 60 28Q0 24 -62 30Q-80 32 -92 36Z" fill="url(#gClay)" stroke="#5e2a10" stroke-width="2"/><path d="M-80 38Q0 26 96 30" stroke="#e39a63" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-60 60Q0 74 60 60" stroke="#f0c08c" stroke-width="3" fill="none" opacity=".6"/><path d="M38 28V12" stroke="#2c1508" stroke-width="5"/></g>`;
+}
+function lotusPetal(rot, len, wide, grad) {
+  return `<path d="M0 0C${-wide} ${-len * 0.3} ${-wide * 0.55} ${-len * 0.8} 0 ${-len}C${wide * 0.55} ${-len * 0.8} ${wide} ${-len * 0.3} 0 0Z" fill="url(#${grad})" stroke="#b23a6c" stroke-width="1" stroke-opacity=".35" transform="rotate(${rot})"/>`;
+}
+function lotusFlower(grad, x = 0, y = 60, s = 1) {
+  const back = [-62, -34, 0, 34, 62].map((a) => lotusPetal(a, 150, 48, grad)).join('');
+  const front = [-46, -16, 16, 46].map((a) => lotusPetal(a, 132, 50, grad)).join('');
+  return `<g transform="translate(${x} ${y}) scale(${s})">${back}<ellipse cy="-58" rx="30" ry="12" fill="#f3c33d"/>${front}${lotusPetal(0, 120, 44, grad)}</g>`;
+}
+function lilyPad(x, y, rx, ry, notch = 0.3) {
+  return `<g transform="translate(${x} ${y})"><ellipse rx="${rx}" ry="${ry}" fill="url(#gPad)" stroke="#2f5d2c" stroke-width="2"/><path d="M0 0L${n1(rx * Math.cos(notch))} ${n1(ry * Math.sin(notch))}L${n1(rx * Math.cos(notch + 0.35))} ${n1(ry * Math.sin(notch + 0.35))}Z" fill="#7cc0c2"/><ellipse cx="${n1(-rx * 0.2)}" cy="${n1(-ry * 0.3)}" rx="${n1(rx * 0.45)}" ry="${n1(ry * 0.25)}" fill="#a9d184" opacity=".45"/></g>`;
+}
+
+export function pondAtlasSVG(width = 2048) {
+  const cells = {
+    // a clay diya floating on a ring of rose petals
+    diya: () => `${[-100, -66, -30, 30, 66, 100].map((x, i) => `<ellipse cx="${x}" cy="${76 + (i % 2) * 6}" rx="40" ry="16" fill="${i % 2 ? '#e24a68' : '#c41d3e'}" transform="rotate(${x / 6} ${x} 78)"/>`).join('')}${clayDiya(0, 0)}${flame(38, -30, 1.15)}`,
+    lotus: () => lilyPad(-30, 92, 190, 34, 0.5) + lotusFlower('gLotus'),
+    lotusW: () => lilyPad(40, 92, 180, 30, 2.4) + lotusFlower('gLotusW'),
+    pads: () => lilyPad(-90, 88, 150, 28, 0.4) + lilyPad(120, 100, 120, 22, 2.7) + lilyPad(30, 70, 96, 16, 1.4),
+    bud: () => `${lilyPad(-60, 90, 160, 28, 0.6)}<path d="M40 86C46 30 30 -40 34 -96" stroke="#4f7d3a" stroke-width="9" fill="none"/><g transform="translate(34 -90)"><path d="M0 0C-34 -26 -30 -96 0 -150C30 -96 34 -26 0 0Z" fill="url(#gLotus)"/><path d="M0 0C-14 -30 -10 -90 0 -140" stroke="#fff" stroke-width="4" opacity=".35" fill="none"/></g>`,
+    // a tall brass samai: stepped foot, ringed column, a dish of five flames, a lotus finial
+    samai: () => {
+      let c = `<ellipse cy="236" rx="118" ry="14" fill="#000" opacity=".18"/>`;
+      c += `<path d="M-112 236H112L96 206H-96Z" fill="url(#gGoldV)" stroke="#7d5414" stroke-width="2"/><path d="M-80 206H80L62 178H-62Z" fill="url(#gGold)" stroke="#7d5414" stroke-width="2"/>`;
+      c += `<rect x="-16" y="-84" width="32" height="264" fill="url(#gBrassCol)"/>`;
+      for (const y of [150, 96, 40, -16, -66]) c += `<ellipse cy="${y}" rx="${y > 100 ? 34 : 26}" ry="12" fill="url(#gGold)" stroke="#7d5414" stroke-width="1.5"/>`;
+      // marigolds wound round the column
+      for (let i = 0; i < 9; i++) c += `<circle cx="${i % 2 ? 14 : -14}" cy="${120 - i * 22}" r="11" fill="${i % 3 === 1 ? '#f7b52c' : '#ee7c13'}" stroke="#b9560a" stroke-width="1"/>`;
+      c += `<path d="M-130 -100Q0 -60 130 -100Q120 -78 0 -70Q-120 -78 -130 -100Z" fill="url(#gGoldV)" stroke="#7d5414" stroke-width="2"/><ellipse cy="-100" rx="130" ry="20" fill="#e9c46a" stroke="#7d5414" stroke-width="2"/>`;
+      for (const [x, y] of FLAMES.samai) c += `<path d="M${x - 14} ${y + 22}Q${x} ${y + 8} ${x + 14} ${y + 22}L${x} ${y + 30}Z" fill="#c9952f"/>`;
+      c += `<path d="M0 -104V-176" stroke="url(#gGoldV)" stroke-width="10"/><path d="M0 -170C-22 -186 -20 -222 0 -246C20 -222 22 -186 0 -170Z" fill="url(#gGold)" stroke="#7d5414" stroke-width="2"/>`;
+      for (const [x, y] of FLAMES.samai) c += flame(x, y, 0.8);
+      return c;
+    },
+    // a wide brass urli of water with floating flowers and three little diyas
+    urli: () => {
+      let c = `<ellipse cy="236" rx="200" ry="16" fill="#000" opacity=".16"/><path d="M-236 90Q-210 214 0 226Q210 214 236 90Z" fill="url(#gGoldV)" stroke="#7d5414" stroke-width="2"/><ellipse cy="90" rx="236" ry="40" fill="#e9c46a" stroke="#7d5414" stroke-width="2"/><ellipse cy="94" rx="214" ry="30" fill="#8cc9c6"/>`;
+      c += use('f-mari', -150, 92, 0.9) + use('f-rose', 150, 96, 0.36, 40) + use('f-mari', 46, 100, 0.7) + use('f-rose', -40, 104, 0.3, 120);
+      for (const [x, y] of [[-170, 108], [-110, 84], [190, 104], [110, 112]]) c += `<ellipse cx="${x}" cy="${y}" rx="16" ry="6" fill="#d8213f"/>`;
+      for (const [x, y] of FLAMES.urli) c += clayDiya(x - 14, y + 18, 0.42) + flame(x, y, 0.55);
+      return c;
+    },
+  };
+  const body = POND_CELLS.map((name, i) => `<g transform="translate(${(i % 4) * 512 + 256} ${Math.floor(i / 4) * 512 + 256})"><g clip-path="url(#cell)">${cells[name]()}</g></g>`).join('');
+  const defs = `${flora()}<clipPath id="cell"><rect x="-250" y="-250" width="500" height="500"/></clipPath>
+<radialGradient id="gFlame" cx=".5" cy=".7" r=".7"><stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#ffa21f"/><stop offset="1" stop-color="#e8541a"/></radialGradient>
+<linearGradient id="gClay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8693a"/><stop offset="1" stop-color="#7a3415"/></linearGradient>
+<linearGradient id="gLotus" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-150"><stop offset="0" stop-color="#fbe3ea"/><stop offset=".55" stop-color="#f29bbb"/><stop offset="1" stop-color="#d23f7c"/></linearGradient>
+<linearGradient id="gLotusW" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-150"><stop offset="0" stop-color="#f4ecdf"/><stop offset=".6" stop-color="#fffdf9"/><stop offset="1" stop-color="#f7dbe5"/></linearGradient>
+<linearGradient id="gPad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb25e"/><stop offset="1" stop-color="#3f7a3e"/></linearGradient>
+<linearGradient id="gBrassCol" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d6119"/><stop offset=".35" stop-color="#f8e19a"/><stop offset=".6" stop-color="#cf9d3c"/><stop offset="1" stop-color="#7d5414"/></linearGradient>`;
+  return { svg: doc(width, width / 2, `<g transform="scale(${width / 2048})">${body}</g>`, defs), w: width, h: width / 2 };
+}
+
+// ---------- the rangoli ----------
+// A flower rangoli for the floor, seen from above: marigold and rose-petal rings, a band
+// of jasmine, twelve lotus petals, and a marigold flower at the heart. Laid flat in 3D,
+// so a guest sees it foreshortened, as on a real floor.
+export function rangoliSVG(size = 1024) {
+  const C = 512;
+  const r = rng(77);
+  const around = (n, rad, fn) => ring(n, (a, i) => `<g transform="rotate(${n1(a)} ${C} ${C}) translate(${C} ${n1(C - rad)})">${fn(i)}</g>`);
+  let b = `<circle cx="${C}" cy="${C}" r="500" fill="#f3cf6b" opacity=".35"/>`;
+  // marigold rim, then a band of rose petals
+  b += around(80, 486, (i) => `<ellipse rx="13" ry="20" fill="${i % 2 ? '#f6a91f' : '#ec7a10'}"/>`);
+  b += around(66, 452, (i) => `<ellipse rx="17" ry="13" fill="${i % 3 === 0 ? '#f07a92' : '#c8102e'}" transform="rotate(${n1((r() - 0.5) * 40)})"/>`);
+  b += around(90, 420, () => `<circle r="7" fill="#fffdf6"/>`);
+  b += `<circle cx="${C}" cy="${C}" r="404" fill="#2f6d3a"/>`;
+  // twelve lotus petals with leaf points between them
+  b += around(12, 255, () => `<path d="M0 -145C-62 -100 -66 30 0 135C66 30 62 -100 0 -145Z" fill="url(#rLotus)" stroke="#fff6f0" stroke-width="6"/>`);
+  b += ring(12, (a) => `<g transform="rotate(${n1(a + 15)} ${C} ${C}) translate(${C} ${C - 330})"><path d="M0 -62C-26 -20 -20 30 0 52C20 30 26 -20 0 -62Z" fill="#7fb25e"/></g>`);
+  b += `<circle cx="${C}" cy="${C}" r="172" fill="#f9e7b5"/>`;
+  b += around(48, 158, (i) => `<circle r="9" fill="${i % 2 ? '#d7a945' : '#fff8e2'}"/>`);
+  // the heart: a marigold flower with a rose-red centre
+  b += around(16, 92, (i) => `<ellipse rx="26" ry="50" fill="${i % 2 ? '#f6a91f' : '#ee7c13'}"/>`);
+  b += around(10, 46, () => `<ellipse rx="18" ry="30" fill="#c8102e"/>`);
+  b += `<circle cx="${C}" cy="${C}" r="26" fill="#f6d15a"/><circle cx="${C}" cy="${C}" r="10" fill="#fff4d0"/>`;
+  const defs = `<radialGradient id="rLotus" gradientUnits="userSpaceOnUse" cx="0" cy="-10" r="150"><stop offset="0" stop-color="#fbe0e8"/><stop offset=".6" stop-color="#f08fb2"/><stop offset="1" stop-color="#cf3b78"/></radialGradient>`;
+  return { svg: doc(size, size, `<g transform="scale(${size / 1024})">${b}</g>`, defs), w: size, h: size };
 }

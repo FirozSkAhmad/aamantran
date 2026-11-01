@@ -81,6 +81,16 @@ work**: tick what's done, add what was learned, and note any decision the owner 
     small gallery grouped by occasion. Designs still being made show as "Arriving
     soon". It works by keyboard and closes on Esc or a click elsewhere. On phones it
     is a full-width sheet over a veil. `studio.mjs` checks all of this at 10 sizes.
+- [x] Palace Courtyard detailing pass, for every frame that lacked detail:
+  - a two-storey palace with domes and chhatris across the pool;
+  - a golden-hour sky with doves;
+  - a pool of lotuses and floating diyas around a line of fountains;
+  - brass samai lamps by the arch;
+  - flower rangolis at the gates and the door;
+  - a recessed palace door.
+
+  The plan, what was built and its cost are in `docs/templates/engagement-palace.md`.
+  `template-cost.mjs` measures load time, texture memory and draw calls.
 
 ---
 
@@ -89,8 +99,8 @@ work**: tick what's done, add what was learned, and note any decision the owner 
 ### Now
 
 - [ ] Re-record the Palace Courtyard preview film and card still so the landing shows
-      the new end card: `python tools/capture.py engagement` on the owner's Windows
-      machine (Edge, GPU), then `node tools/visual-check/media.mjs`.
+      the new end card and the detailed courtyard: `python tools/capture.py engagement`
+      on the owner's Windows machine (Edge, GPU), then `node tools/visual-check/media.mjs`.
 - [ ] Owner review of the new end card on a real phone.
 
 ### Step 1: template contract and frozen versions (on the current dev server)

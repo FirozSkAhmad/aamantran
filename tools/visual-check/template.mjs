@@ -7,6 +7,7 @@
 //   node template.mjs --id engagement-palace --w 1440 --h 900
 //   node template.mjs --id engagement-palace --at 0.85,0.95,1 --name end
 //   node template.mjs --id engagement-palace --data sample-2.json   other details (file next to the template)
+//   node template.mjs --id engagement-palace --tier low --reduced    an older phone, with reduced motion
 import path from 'node:path';
 import { args, launch, newPage, outDir, contactSheet, BASE } from './lib.mjs';
 
@@ -17,7 +18,8 @@ const dir = outDir(name);
 
 const browser = await launch();
 const page = await newPage(browser, { w: o.w, h: o.h, mobile });
-const query = o.data ? `?data=${o.data}` : '';
+const query = `?${new URLSearchParams({ ...(o.data ? { data: o.data } : {}), ...(o.tier ? { tier: o.tier } : {}) })}`;
+if (o.reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
 await page.goto(`${BASE}/${o.id}/${query}`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 120000 });
 await page.waitForTimeout(3000);

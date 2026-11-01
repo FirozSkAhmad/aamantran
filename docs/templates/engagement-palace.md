@@ -285,6 +285,119 @@ Owner feedback on the filled arch: better. Requests and what was done:
 - The studio side of this review (the phone cut off in a short window, the plain
   dropdown) is in `docs/ROADMAP.md`.
 
+## Detailing pass (1 Nov 2026): plan
+
+The owner: "our business depends entirely on quality and detailing. Polish every frame
+that is missing detail." Filming the story frame by frame (phone 390×844, desktop
+1440×900) showed where detail is missing:
+
+| Frames | What guests see | What's missing |
+|---|---|---|
+| 46–77% (through the doors, the gates, the gates opening) | the courtyard: sky, the far side of the pool, the floor | The far side is a thin strip of plain arches at the horizon. Above it is empty sky, and on desktop that's half the screen. The pool is a flat teal band with nothing on it. The floor is bare in front of the gate. |
+| 82–100% on desktop (the end card) | the courtyard around the arch | The same thin strip and empty sky, all around the card. |
+| 45–55% (passing through the doorway) | the doorway's edges | The wall is paper-thin: no depth where the doorway cuts through it. |
+| 9–36% (the doors) | the floor in front of the doors | Plain tiles, with nothing to welcome the guest at the threshold. |
+
+Research (Rajput palace courtyards such as City Palace Udaipur, Sahelion ki Bari and
+Padmini's palace; Rajput and Mughal miniature gardens; Indian wedding stationery
+motifs) points to a few things that read as "palace celebration" straight away:
+
+- a skyline of domed chhatris and a central pavilion;
+- jharokha balconies and chhajja eaves;
+- a lotus pool with a line of fountains;
+- brass diyas and lamp stands;
+- marigold and mango-leaf garlands;
+- a rangoli at the entrance (a custom on auspicious days);
+- white doves or pigeons in the sky.
+
+Engagements are mostly held in the evening (the sample is at 7 pm), so warm,
+golden-hour light and lamplight suit the mood.
+
+**Plan (each step checked on phone and desktop before the next):**
+
+1. **A palace across the pool.** Replace the strip with a two-storey palace wing:
+   - a lamplit arcade at water level;
+   - jharokhas with curved roofs and jali screens above;
+   - chhajja eaves on brackets and a crenellated parapet;
+   - chhatris along the roof, and a grand domed pavilion at the centre, with gold
+     finials;
+   - marigold swags along the balconies.
+
+   It's tall enough that its domes rise into the sky around the arch, and it's
+   reflected in the pool.
+2. **The sky and the pool come alive.**
+   - The sky moves to golden hour: the blue stays overhead, with warm light low down
+     and a soft sun behind the central dome.
+   - A few white doves fly slowly across.
+   - Floating diyas, with flames that flicker, sit among pink and white lotuses and
+     lily pads.
+   - A line of fountain jets runs down the centre of the pool, seen through the
+     lattice gates and as they open.
+3. **The courtyard floor and the walls.**
+   - A flower rangoli lies in front of the gates, and another at the outer door's
+     threshold.
+   - Tall brass lamp stands, with flickering flames, flank the arch.
+   - The doorway gets real wall thickness.
+4. **Checks.**
+   - Film every frame at phone and desktop sizes.
+   - Measure frame time: the extra detail must not slow phones, so older phones get
+     fewer particles.
+   - Run the fit, button and petal checks again.
+
+Everything is drawn in code, as before (SVG rasterised once into textures, plus a few
+instanced sprites and one particle system). Nothing is downloaded.
+
+## Detailing pass (1 Nov 2026): what was built
+
+- **The palace across the pool** (`palaceSVG` in `art.js`, which replaces the old
+  strip of arches). It has:
+  - stepped ghats and a lamplit arcade, with a brass lantern in every arch;
+  - a band of rosettes;
+  - chhajja eaves on brackets;
+  - jali screens and a jharokha every third bay, each with a curved bangaldar roof;
+  - marigold swags between the jharokhas;
+  - a crenellated parapet with chhatris;
+  - a central pavilion: three lit arches, a marigold toran, a pierced parapet, and
+    a drum and great dome with lotus petals and a gold finial;
+  - a light haze for distance.
+
+  It's reflected in the pool. The ivory behind the words is now nearly opaque
+  (0.995 at the heart, 0.74 at the edges), so the palace never shows through the
+  names.
+- **Golden-hour sky:** the blue stays overhead and warms to apricot at the horizon.
+  A soft sun glows behind the dome, cloud banks are lit warm from below, and high
+  streaks of cloud sit near the top.
+- **The pool:**
+  - floating clay diyas on rings of rose petals, lining a channel of six fountains;
+  - pink and white lotuses, buds and lily pads towards the edges;
+  - every flame has its own flickering glow;
+  - the fountains are particles worked out on the GPU, with no per-frame CPU work;
+  - the water is deeper near the rim and lighter towards the palace.
+
+  The water no longer writes depth, so whatever floats on it shows whole. The ivory
+  draws after the pool, so nothing on the water ever shows on the card.
+- **Five white doves** cross the sky, beating their wings and gliding (three draw
+  calls for the whole flock).
+- **Brass samai lamps** stand either side of the arch, with five flickering flames
+  each and marigolds wound round the stem. On wide screens they stand just outside
+  the final view, so they frame the walk up to the arch but never poke into the end
+  card.
+- **Two flower rangolis**, one before the gates and one at the palace door, each
+  ringed with twelve diyas. Brass urlis of floating flowers and diyas flank the door.
+- **The palace door is recessed:** the doorway is a short stone passage (0.3 deep),
+  with the doors at its far end and the sunlight behind them.
+- **Cost** (`template-cost.mjs`, phone size, compared with the version before):
+  - draw calls per frame went from 19–20 to 30–32;
+  - texture memory went from 65 to 82 MB at 1× pixel ratio;
+  - the new art rasterises in about 90 ms (palace), 29 ms (pond sheet) and 18 ms
+    (rangoli) on the test machine.
+
+  Older phones get a smaller pond sheet and rangoli, a palace texture without
+  oversampling, and fewer fountain drops. With reduced motion there are no
+  fountains, doves or flicker.
+- **Checks:** every frame was filmed at phone and desktop sizes (and as an older phone
+  with reduced motion). The card-fit, button and petal checks pass.
+
 ## Progress (31 Oct 2026)
 
 - [x] **Step 1, layout and hierarchy** (later revised, see above). The vellum card has an arched top and a gold
