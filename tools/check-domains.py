@@ -70,7 +70,14 @@ def look_up(base, name, tries=5):
     except Exception as e:  # no answer at all
         return 'UNKNOWN', str(e)[:60]
     dates = {ev.get('eventAction'): ev.get('eventDate', '')[:10] for ev in data.get('events', [])}
-    return 'TAKEN', 'since %s, expires %s' % (dates.get('registration', '?'), dates.get('expiration', '?'))
+    note = 'since %s, expires %s' % (dates.get('registration', '?'), dates.get('expiration', '?'))
+    # A name past its expiry date isn't free yet: it waits through a grace period
+    # ("auto renew period"), then "redemption period", then "pending delete", and only
+    # then can anyone register it. The registry's status says which stage it is in.
+    status = [x for x in data.get('status', []) if x not in ('active', 'client transfer prohibited', 'server transfer prohibited')]
+    if status:
+        note += '  [%s]' % ', '.join(status)
+    return 'TAKEN', note
 
 
 def main():
