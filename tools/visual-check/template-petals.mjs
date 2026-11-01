@@ -1,9 +1,12 @@
-// Proves the engagement template's rose petals never fall behind the arch: scrolls the
-// whole story at phone and computer sizes (and as an older phone, which has no front
-// layer) and counts the petals in sight at every stop, several times over:
+// Proves the engagement template's rose petals belong to the card: scrolls the whole
+// story at phone and computer sizes (and as an older phone, which has no front layer)
+// and counts the petals in sight at every stop, several times over:
+//   - no petal falls before the card appears, and none is left in the air when the
+//     guest scrolls back out
 //   - no petal of the scene is ever behind the arch's front face
-//   - at the end card the shower is falling, and with the front layer every petal in
-//     sight is on it (so in front of the words as well as the frame)
+//   - at the end card the shower is falling over the arch, not across the open sky
+//     beside it, and with the front layer every petal in sight is on it (so in front of
+//     the words as well as the frame)
 // It saves the end frame of each run to out/petals/.
 //
 //   node template-petals.mjs
@@ -16,7 +19,7 @@ const RUNS = [
   ['computer', { w: 1440, h: 900 }, '?tier=high'],
   ['older phone', { w: 390, h: 844, mobile: true }, '?tier=low'],
 ];
-const STOPS = [0, 0.15, 0.3, 0.45, 0.6, 0.7, 0.8, 0.9, 1];
+const STOPS = [0, 0.15, 0.3, 0.45, 0.6, 0.7, 0.76, 0.85, 0.9, 1];
 const dir = outDir('petals');
 let failures = 0;
 const browser = await launch();
@@ -37,8 +40,18 @@ for (const [label, size, query] of RUNS) {
       const c = await page.evaluate(() => window.__stage.petalCount());
       worst = Math.max(worst, c.behind);
       if (c.behind) problems.push(`${c.behind} petal(s) behind the arch at ${Math.round(at * 100)}%`);
+      if (c.card < 0.01 && c.scene + c.front) problems.push(`${c.scene + c.front} petal(s) in sight before the card, at ${Math.round(at * 100)}%`);
+      if (c.outside) problems.push(`${c.outside} petal(s) out over the sky beside the arch at ${Math.round(at * 100)}%`);
       if (at === 1) end = c;
     }
+  }
+  // scroll back out from the card: the petals go with it
+  if (end) {
+    await page.evaluate(() => scrollTo(0, 0.6 * (document.documentElement.scrollHeight - innerHeight)));
+    await page.waitForFunction(() => window.__stage.petalCount().card < 0.01, null, { timeout: 120000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    const back = await page.evaluate(() => window.__stage.petalCount());
+    if (back.scene + back.front) problems.push(`${back.scene + back.front} petal(s) still in the air after scrolling back out`);
   }
   const low = query.includes('low');
   if (!end || end.card < 0.99) problems.push(`the card never finished (${end?.card})`);
@@ -51,5 +64,5 @@ for (const [label, size, query] of RUNS) {
   await page.context().close();
 }
 await browser.close();
-console.log(failures ? `\n${failures} runs failed` : '\nno petal ever fell behind the arch');
+console.log(failures ? `\n${failures} runs failed` : '\npetals fall only with the card, over the arch, never behind it');
 process.exit(failures ? 1 : 0);

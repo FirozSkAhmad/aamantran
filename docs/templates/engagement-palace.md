@@ -441,6 +441,27 @@ instanced sprites and one particle system). Nothing is downloaded.
 - Cost is now 27–28 draw calls per frame and 77 MB of textures (it was 31 and
   82 MB). The petal check still finds no petal behind the arch.
 
+## Owner review (1 Nov 2026): no fountains, a steady doorway, petals only on the card
+
+- **"Remove the fountain in the lake."** Done. The pool keeps its single line of
+  diyas and the lotus clusters.
+- **"The bottom line of the first door flickers when I scroll."** The doorway's stone
+  passage had a sill exactly at floor level, so the sill and the floor shared one
+  plane and fought over which to draw (z-fighting). The doorway's opening now
+  reaches 3 cm below the floor, so the floor alone is drawn there.
+- **"Rose petals should be shown on the card itself, not when I scroll out."**
+  Petals now belong to the card:
+  - none fall on the way in (the few drifting petals are gone);
+  - the shower starts as the card appears;
+  - if the guest scrolls back out, the petals in the air shrink away with the card.
+
+  They fall over the card and its garland, not across the open sky beside the arch:
+  the spread is the card's edge plus half the carved band, as a share of the
+  screen. Each petal's sideways sway is now the same on screen at every depth, so
+  petals near the eye don't wander off the arch.
+- `template-petals.mjs` now also checks that no petal is in sight before the card,
+  that none is left after scrolling back out, and that none falls out over the sky.
+
 ## Progress (31 Oct 2026)
 
 - [x] **Step 1, layout and hierarchy** (later revised, see above). The vellum card has an arched top and a gold

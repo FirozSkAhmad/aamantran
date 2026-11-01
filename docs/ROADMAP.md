@@ -96,6 +96,9 @@ work**: tick what's done, add what was learned, and note any decision the owner 
   - the rangolis, the lamps at the gate and the urlis at the door are gone;
   - the pool is quieter, with one line of diyas and a few mirrored lotus clusters;
   - the colours are soft and tonal.
+- [x] No fountains in the pool. The first doorway's floor line no longer flickers
+  (the sill no longer shares the floor's plane). Rose petals fall only with the
+  card, over the card, and leave with it when the guest scrolls back.
 
 ---
 
@@ -190,6 +193,8 @@ These came up in review. Keep them unless the owner says otherwise.
 - **Guest actions must just work:** Directions opens Google Maps (app on phones), and
   Save the date adds the event to Google Calendar. Test every change on every screen
   size with the longest names before calling it done.
+- **Rose petals belong to the card.** None before it, none over the open sky, and none
+  left in the air when the guest scrolls back.
 - **Minimal, aesthetic, gorgeous: the brand speaks to Gen Z.** One hero per frame,
   clean floors, generous negative space, and a soft tonal palette (ivory, sand,
   blush, sage, champagne gold). No heavy props: rangolis, lamp stands and bowls in
