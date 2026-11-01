@@ -54,7 +54,7 @@ def rdap_base():
     return FALLBACK
 
 
-def look_up(base, name):
+def look_up(base, name, tries=5):
     req = urllib.request.Request(base + 'domain/' + name, headers={'Accept': 'application/rdap+json'})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
@@ -62,6 +62,10 @@ def look_up(base, name):
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return 'FREE', ''
+        # 429: asked too often. The registry wants a pause, so wait longer each time.
+        if e.code == 429 and tries > 1:
+            time.sleep(int(e.headers.get('Retry-After') or 0) or 2 ** (6 - tries) * 2)
+            return look_up(base, name, tries - 1)
         return 'UNKNOWN', 'the registry answered %s' % e.code
     except Exception as e:  # no answer at all
         return 'UNKNOWN', str(e)[:60]
@@ -82,7 +86,7 @@ def main():
             free.append(name)
         unknown += state == 'UNKNOWN'
         print('%-24s %-8s %s' % (name, state, note))
-        time.sleep(0.4)  # gentle on the registry
+        time.sleep(0.8)  # gentle on the registry, which limits how often it is asked
     # the shortest free names first: short names are easier to say, type and remember
     free.sort(key=lambda n: (len(n), n))
     print('\nFree (%d): %s' % (len(free), ', '.join(free) if free else 'none of these'))
