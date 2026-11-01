@@ -7,6 +7,7 @@ holds them.
 
     python tools/check-domains.py                  the shortlist below
     python tools/check-domains.py nyota.in foo.in  any names you like
+    python tools/check-domains.py --ideas          about 70 brand ideas, and which are free
 
 Only the Python standard library is used, so it runs anywhere Python does.
 """
@@ -25,6 +26,18 @@ SHORTLIST = [
     'nimantran.in', 'aamantrit.in', 'bulawa.in', 'aamantra.in', 'amantra.in',
     'shubhpatrika.in', 'lagnapatrika.in', 'inviteroom.in',
 ]
+
+# Brand ideas: an Indian word for a blessed occasion, joined to a plain English word for
+# what we sell. Each one works as a name ("Your Shubhcard is ready"), is easy to spell
+# after hearing it once, is understood across India, and reads well after a couple's
+# names in a guest's link (ishita-weds-kabir.shubhcard.in).
+ROOTS = ['shubh', 'mangal', 'utsav', 'shagun', 'nyota', 'swagat', 'aamantran']
+WORDS = ['card', 'cards', 'invite', 'invites', 'page', 'patra', 'lekha', 'letter', 'story', 'film']
+
+
+def ideas():
+    return ['%s%s.in' % (r, w) for r in ROOTS for w in WORDS]
+
 
 FALLBACK = 'https://rdap.registry.in/'
 
@@ -57,7 +70,8 @@ def look_up(base, name):
 
 
 def main():
-    names = [a.lower() for a in sys.argv[1:]] or SHORTLIST
+    args = [a.lower() for a in sys.argv[1:]]
+    names = ideas() if args == ['--ideas'] else args or SHORTLIST
     base = rdap_base()
     print('Asking the .in registry at %s\n' % base)
     free = []
@@ -69,7 +83,9 @@ def main():
         unknown += state == 'UNKNOWN'
         print('%-24s %-8s %s' % (name, state, note))
         time.sleep(0.4)  # gentle on the registry
-    print('\nFree: %s' % (', '.join(free) if free else 'none of these'))
+    # the shortest free names first: short names are easier to say, type and remember
+    free.sort(key=lambda n: (len(n), n))
+    print('\nFree (%d): %s' % (len(free), ', '.join(free) if free else 'none of these'))
     if unknown:
         print('%d name(s) got no answer: check your internet connection and run it again.' % unknown)
     print('Confirm the price (first year and renewal) in a registrar search before buying.')
