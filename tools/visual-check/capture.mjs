@@ -108,7 +108,11 @@ async function engagement(browser) {
   await rec.tick(0.8);
   await rec.tick(7.6, { each: scroll });
   await rec.tick(2.6); // the scrub catches up and the names finish writing themselves
-  await rec.still('engagement-palace-card', true);
+  // the card still is the card alone: a falling petal caught mid-air can sit right over
+  // the names or the venue, so the petal layer is hidden for this one picture
+  await page.evaluate(() => (document.querySelector('#fx').style.visibility = 'hidden'));
+  await rec.still('engagement-palace-card');
+  await page.evaluate(() => (document.querySelector('#fx').style.visibility = ''));
   await rec.tick(1.8);
   rec.save('engagement-palace');
   await page.context().close();

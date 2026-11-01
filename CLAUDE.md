@@ -38,7 +38,7 @@ Drafts and sites are written to `data/` (git-ignored).
 | `studio/`, `site/studio.js`, `site/studio.css` | The studio. Per-template forms are in `FORMS` (moving to `template.json`) |
 | `engagement-palace/`, `wedding-gatefold/` | The two templates. Each reads its data via `shared/invite-source.js` |
 | `serve.py` | Dev server: static files, `/api/drafts`, `/api/invitations`, `/api/names`, customer links |
-| `tools/capture.py` | Records each template as the landing's preview film and stills |
+| `tools/capture.py` | Records each template as the landing's preview film and stills (`tools/visual-check/capture.mjs` does the same, and works in the cloud) |
 | `tools/visual-check/` | Headless checks of the landing page (see its README) |
 
 ## How the landing page moves (read before touching `landing.js` or `scene.js`)
@@ -52,6 +52,11 @@ Drafts and sites are written to `data/` (git-ignored).
     scene follows exactly, with no smoothing. `'jump'` switches while the phone is out
     of sight. The scene never sweeps the phone across the window to an off-screen
     target; that caused the "rocket" jumps.
+- **The opening flight** follows its own clock (`fly()` in `landing.js`), glued (no
+  scene smoothing), and never advances more than a frame at once, so a stall pauses it
+  rather than making it leap. The page reserves the scrollbar's room
+  (`scrollbar-gutter: stable`), so unlocking the page after the curtain doesn't narrow
+  it under the phone. Check with `node intro.mjs`.
 - **Collection turns** are time-based (`turnTo()`, `TURN_TIME`), not scrubbed. Crossing
   a hand-over point plays one full turn. Screens change only while the back faces
   the viewer (`setScreen(name, quiet)`).
@@ -76,7 +81,7 @@ once):
   `out/*/sheet.png`;
 - `node fling.mjs --from 1 --to 0 --step 70` (and `--from 0 --to 1`), which must
   report 0 jumps;
-- `node behave.mjs`, `node qr.mjs` and `node media.mjs`.
+- `node behave.mjs`, `node intro.mjs`, `node qr.mjs` and `node media.mjs`.
 
 For the studio, run `node studio.mjs`. For the engagement template, run
 `node template-fit.mjs --quick`, `node template-actions.mjs` and `node template-petals.mjs`.

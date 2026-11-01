@@ -56,6 +56,28 @@ work**: tick what's done, add what was learned, and note any decision the owner 
   stationery date trio, a countdown seal, blessing lines, and the gates opening
   edge-on. Plan, research and progress are in `docs/templates/engagement-palace.md`.
 - [x] Design skill: Anthropic's `frontend-design` in `.claude/skills/`.
+- [x] Owner review of the landing (1 Nov 2026):
+  - **The phone lands smoothly.** It used to hitch as it came into view, because
+    it followed the opening tween exactly while out of sight, then switched to the
+    scene's smoothing, which starts from zero speed. Now it follows the tween all the
+    way.
+  - The opening flight has its own clock that never advances more than one frame,
+    so a stall pauses it rather than making it leap.
+  - The scrollbar's room is reserved from the start (`scrollbar-gutter: stable`), so
+    the page no longer narrows under the phone when the curtain lifts (on Windows).
+  - The film's first frame is sent to the GPU under the curtain, not at the moment
+    of landing.
+  - A resize never snaps the phone mid-flight.
+  - `intro.mjs` checks all of this.
+  - **The collection keeps the hero's right margin**, so the phone stands in the
+    same place as in the hero and doesn't leave a wide empty strip on the right.
+  - **No camera island** on the phone's screen: the invitation fills the glass.
+  - **The camera plateau's four corners match.** The bevelled outline repeated a
+    point where its ends meet and where each edge meets a corner's arc (a rounding
+    error apart), which kinked the rim into a small lip. The same fix cleans the
+    phone body's rim.
+  - The Palace Courtyard film and stills were re-recorded from the current template
+    (in the cloud, with `capture.mjs`).
 - [x] Palace Courtyard, second review:
   - names in Great Vibes;
   - gently translucent ivory;
@@ -106,9 +128,11 @@ work**: tick what's done, add what was learned, and note any decision the owner 
 
 ### Now
 
-- [ ] Re-record the Palace Courtyard preview film and card still so the landing shows
-      the new end card and the detailed courtyard: `python tools/capture.py engagement`
-      on the owner's Windows machine (Edge, GPU), then `node tools/visual-check/media.mjs`.
+- [ ] Whenever the Palace Courtyard template changes again, re-record its film and
+      stills: `node tools/visual-check/capture.mjs engagement` (works in the cloud, about
+      ten minutes) or `python tools/capture.py engagement` locally, then
+      `node tools/visual-check/media.mjs`. The film bakes in the countdown seal's
+      number on the day it is recorded.
 - [ ] Owner review of the new end card on a real phone.
 
 ### Step 1: template contract and frozen versions (on the current dev server)
@@ -176,7 +200,9 @@ These came up in review. Keep them unless the owner says otherwise.
   was built to be seen, so keep showing it.
 - **No coin-like spinning.** Turns are slow and complete, and always end on a
   screen, never resting on the back.
-- **The film starts only after the phone has landed** in the hero.
+- **The film starts only after the phone has landed** in the hero, and the landing is
+  smooth, with no hitch as the phone comes into view.
+- **No camera island on the phone's screen.** The invitation fills the glass.
 - **The phone must never cover words**, at any size or scroll direction. Check
   scrolling up as carefully as down.
 - **Screens face the reader.** No poses that tilt the screen away.

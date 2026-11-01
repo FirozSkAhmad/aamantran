@@ -47,9 +47,19 @@ function roundedRect(w, h, r) {
 }
 
 // A slab with softened edges, centred on z = 0. Group 0 is the faces, group 1 the rim.
+// The outline goes in as clean points: no point repeated, not even a hair apart. Where
+// a straight edge meets a corner's arc, the arc's first point lands a rounding error
+// away from the edge's last, and the outline's last point repeats its first. The bevel
+// at such a point works from an edge of almost no length and kinks the rim into a
+// little lip (it showed on the camera plateau's corners).
 function slab(w, h, d, r, bevel) {
-  const g = new THREE.ExtrudeGeometry(roundedRect(w - 2 * bevel, h - 2 * bevel, r - bevel), {
-    depth: d - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 6, curveSegments: 18,
+  const pts = [];
+  for (const p of roundedRect(w - 2 * bevel, h - 2 * bevel, r - bevel).getPoints(18)) {
+    if (!pts.length || p.distanceTo(pts.at(-1)) > 1e-6) pts.push(p);
+  }
+  if (pts.length > 2 && pts[0].distanceTo(pts.at(-1)) < 1e-6) pts.pop();
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts), {
+    depth: d - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 6,
   });
   g.translate(0, 0, -(d - 2 * bevel) / 2);
   return g;
@@ -473,12 +483,9 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
   sheenTex.wrapS = THREE.RepeatWrapping;
   const glare = new THREE.Mesh(screen.geometry, new THREE.MeshBasicMaterial({ map: sheenTex, transparent: true, opacity: 0.07, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
   glare.position.z = PHONE.d / 2 + 0.003;
-  const pill = new THREE.Shape();
-  pill.absarc(-0.07, 0, 0.027, Math.PI / 2, Math.PI * 1.5, false);
-  pill.absarc(0.07, 0, 0.027, -Math.PI / 2, Math.PI / 2, false);
-  const island = new THREE.Mesh(new THREE.ShapeGeometry(pill, 12), new THREE.MeshBasicMaterial({ color: '#050505' }));
-  island.position.set(0, SCREEN.h / 2 - 0.075, PHONE.d / 2 + 0.002);
-  turn.add(screen, glare, island);
+  // (no camera island on the screen: the invitation fills the glass, edge to edge, and
+  // the phone still reads as a phone from its frame, bezel and the camera on its back)
+  turn.add(screen, glare);
 
   // side buttons
   const button = (len, x, y) => {
@@ -664,6 +671,27 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
       if (!screens[name]) return;
       wanted = name;
       quiet = isQuiet;
+    },
+    // Wake a film while the opening curtain is still down: play it for a moment, then
+    // hold it on its first frame. Its first frame goes to the GPU now, and the screen
+    // switches to the film's shader now, so neither costs a frame later, when the film
+    // really starts just as the phone lands.
+    async warmFilm(name) {
+      const s = screens[name];
+      const v = s?.video;
+      if (!v) return;
+      try {
+        await v.play();
+        // wait until a frame has really been shown, not just until playback was accepted
+        await new Promise((done) => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(() => done()) : v.addEventListener('playing', done, { once: true })));
+      } catch {
+        return; // not allowed to play yet: it will start normally later
+      }
+      s.ready = true;
+      if (screens[showing] === s) setMap(s.texture);
+      if (filmsOn) return; // the page already asked for it to play
+      v.pause();
+      v.currentTime = 0;
     },
     // let the films play (after the opening), or hold them
     playFilms(on) {

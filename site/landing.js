@@ -228,13 +228,18 @@ async function boot() {
   const between = (top, bottom, H, most = 0.5) => ({ x: 0, y: 1 - (top + bottom) / H, h: clamp(((bottom - top) / H) * 0.92, 0.22, most) });
   // On a wide screen the phone stands in the middle of the room the words leave on the
   // right, so the two halves of the page balance; it shrinks if that room is narrow.
-  function beside(h, textRight, W, H) {
+  // The phone beside the words: centred in the room right of them, or, given a right
+  // margin, standing that far from the right edge (as long as it keeps clear of the
+  // words). Also returns the margin it leaves on its right.
+  function beside(h, textRight, W, H, rightMargin) {
     const gutter = parseFloat(getComputedStyle(heroCopy).left) || 72;
     const left = textRight + 48;
     const right = W - gutter;
     const width = (hh) => hh * H * 0.54; // the phone's width as drawn, turned a little
     if (right - left < width(h) * 1.15) h = Math.max(0.36, (right - left) / (0.54 * H * 1.15));
-    return { x: ((left + right) / W) - 1, y: -0.03, h };
+    const w = width(h);
+    const cx = rightMargin == null ? (left + right) / 2 : Math.max(left + w / 2, right - rightMargin - w / 2);
+    return { x: (cx / W) * 2 - 1, y: -0.03, h, margin: right - cx - w / 2 };
   }
 
   function measure() {
@@ -274,10 +279,15 @@ async function boot() {
       const right = (sel) => $(sel).getBoundingClientRect().right;
       at.hero = beside(WIDE.hero, right('.hero-copy'), W, H);
       at.statement = beside(WIDE.statement, statement.getBoundingClientRect().right, W, H);
-      at.collection = beside(WIDE.collection, right('.coll-copy'), W, H);
+      // The collection's words are a narrower column than the hero's, so centring the
+      // phone in the room beside them left a wide empty strip on its right. It keeps the
+      // hero's right margin instead: the same place on the page as the hero, with the
+      // breathing room between the words and the phone.
+      at.collection = beside(WIDE.collection, right('.coll-copy'), W, H, at.hero.margin);
       at.details = beside(WIDE.details, right('#facts'), W, H);
       at.closing = beside(WIDE.closing, right('.closing-copy'), W, H);
     }
+    for (const k in at) delete at[k].margin; // a measurement, not part of a pose
     const shadow = narrow ? 0 : 1;
     const P = {
       hero: { ...at.hero, ...ANGLES.hero, shadow },
@@ -317,7 +327,23 @@ async function boot() {
   }
 
   // --- every frame: pose the phone and run the scenes that hold still
-  const intro = { t: reducedMotion ? 1 : 0 };
+  // The opening flight has its own clock, which never moves more than a frame's worth
+  // at once: if the browser stalls for a moment (a font, a film's first frame), the
+  // phone waits and carries on, rather than leaping ahead to catch up with the time.
+  const INTRO_TIME = 2.8;
+  const intro = { t: reducedMotion ? 1 : 0, p: reducedMotion ? 1 : 0, flying: false, last: 0, filmed: false };
+  function fly() {
+    if (!intro.flying || intro.p >= 1) return;
+    const t = performance.now();
+    intro.p = Math.min(1, intro.p + Math.min((t - (intro.last || t)) / 1000, 1 / 30) / INTRO_TIME);
+    intro.last = t;
+    intro.t = 1 - (1 - intro.p) ** 3; // eases out, like power3.out
+    // the film waits on its first frame until the phone has landed
+    if (!intro.filmed && intro.t >= 0.97) {
+      intro.filmed = true;
+      scene?.playFilms(true);
+    }
+  }
   let introDone = false;
   let collAt = -1;
   let factAt = -1;
@@ -369,6 +395,7 @@ async function boot() {
   function update() {
     const y = scrollY;
     const H = M.H;
+    fly();
 
     // which design the collection is on, and which fact the details are on
     const cp = span(y, M.co, M.co + M.coLen);
@@ -379,7 +406,11 @@ async function boot() {
     // the phone
     turnTo(at);
     let pose = poseAt(frames, y);
-    if (intro.t < 1) pose = { ...mix(load, pose, intro.t), glue: 0 };
+    // The opening flight is already eased by its own tween, so the phone follows it
+    // exactly (glue). Left to the scene's smoothing, it would follow the tween exactly
+    // while out of sight, then lose all its speed the moment it came into view and catch
+    // up again: a visible hitch as it arrives.
+    if (intro.t < 1) pose = { ...mix(load, pose, intro.t), glue: 1 };
     // mid-turn it shows its back at a slight angle, where the gold and the camera catch the light
     const half = Math.sin(PI * (turnClock.v - Math.floor(turnClock.v)));
     pose = { ...pose, turns: turnClock.v, ry: pose.ry - 0.42 * half };
@@ -486,7 +517,7 @@ async function boot() {
     measure();
     ScrollTrigger.refresh();
     update();
-    scene?.jump();
+    if (intro.t >= 1) scene?.jump(); // (never snap the phone while it is still flying in)
   }, 200));
 
   // --- the phone leans towards the pointer
@@ -605,6 +636,7 @@ async function boot() {
   scene?.setPose(load);
   scene?.jump();
   scene?.start();
+  scene?.warmFilm('engagement'); // under the curtain, so the film's start costs nothing later
   const open = gsap.timeline({
     onComplete: () => {
       document.body.classList.remove('locked');
@@ -618,19 +650,8 @@ async function boot() {
     .to('#curtain', { yPercent: -100, duration: reducedMotion ? 0.01 : 1.4, ease: 'expo.inOut' }, '-=0.1')
     .add(() => {
       introDone = true;
-      // the film waits on its first frame until the phone has landed
       if (reducedMotion) scene?.playFilms(true);
-      else {
-        let playing = false;
-        gsap.to(intro, {
-          t: 1, duration: 2.8, ease: 'power3.out',
-          onUpdate: () => {
-            if (playing || intro.t < 0.97) return;
-            playing = true;
-            scene?.playFilms(true);
-          },
-        });
-      }
+      else intro.flying = true; // see fly()
       reveal($('#hero-title'));
       rise($$('[data-rise="hero"]'), 0.35);
     }, '-=0.75');

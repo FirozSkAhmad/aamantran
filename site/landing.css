@@ -2,7 +2,9 @@
    itself is the studio backdrop, ivory by day and espresso for the closing scene.
    One rule runs through every section: the phone and the words each keep their own
    part of the screen, so they never cross. */
-html { scrollbar-width: thin; scrollbar-color: var(--stone) transparent; }
+/* the scrollbar's room is kept from the first frame: when the opening curtain lifts and
+   the page unlocks, a scrollbar appearing would narrow the page under the flying phone */
+html { scrollbar-width: thin; scrollbar-color: var(--stone) transparent; scrollbar-gutter: stable; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 body { transition: background-color 1.2s var(--ease), color 1.2s var(--ease); }

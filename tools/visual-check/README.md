@@ -34,6 +34,7 @@ without internet access.
 | `node film.mjs --at 0,2700,15000` | Only those scroll positions. |
 | `node film.mjs --intro` | The opening animation, frame by frame. |
 | `node fling.mjs --from 1 --to 0 --step 70` | Fast scroll up the whole page. Must report `jumps: 0`. Also run `--from 0 --to 1`. |
+| `node intro.mjs` | The opening, frame by frame, with scrollbars shown as on Windows: no layout shift when the curtain lifts, no resize or snap while the phone flies in, and no frame where it jumps. `--w 390 --h 844` for a phone. |
 | `node behave.mjs` | The film starts only after the phone lands, and the page settles on the closing scene and then the footer. `--turn` also films one collection turn into `out/turn/`. |
 | `node qr.mjs` | The styled QR codes still decode, at small and large sizes. |
 | `node media.mjs` | Every film is standard BT.709 web video, and its first frame matches its poster. |
