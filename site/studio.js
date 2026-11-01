@@ -375,16 +375,18 @@ async function boot() {
 
   // --- the preview
   const acts = $('#stage-acts');
-  const chip = (label, icon, onClick, extra = {}) => {
-    const b = el('button', { type: 'button', class: 'chip', ...extra });
+  // each control has a full label for computers and a short one for phones, where the
+  // preview's bar has the width of a phone
+  const chip = (label, icon, onClick, extra = {}, short = label) => {
+    const b = el('button', { type: 'button', class: 'chip', 'aria-label': label, ...extra });
     if (icon) b.insertAdjacentHTML('beforeend', icon);
-    b.append(label);
+    b.append(el('span', { class: 'chip-long', text: label }), el('span', { class: 'chip-short', text: short }));
     b.addEventListener('click', onClick);
     acts.append(b);
     return b;
   };
-  chip('Replay the opening', ICON.replay, () => (tpl.live ? send({ type: 'invite:play' }) : frame.contentWindow?.location.reload()));
-  if (tpl.live) chip('Show the card', ICON.card, () => send({ type: 'invite:goto', to: 'end' }));
+  chip('Replay the opening', ICON.replay, () => (tpl.live ? send({ type: 'invite:play' }) : frame.contentWindow?.location.reload()), {}, 'Replay');
+  if (tpl.live) chip('Show the card', ICON.card, () => send({ type: 'invite:goto', to: 'end' }), {}, 'Card');
   else for (const [page, label] of PAGES) chip(label, null, () => show(page), { class: 'chip page-chip', 'data-page': page, 'aria-pressed': String(page === shown) });
 
   addEventListener('message', (e) => {

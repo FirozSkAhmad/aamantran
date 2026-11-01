@@ -56,6 +56,44 @@ work**: tick what's done, add what was learned, and note any decision the owner 
   stationery date trio, a countdown seal, blessing lines, and the gates opening
   edge-on. Plan, research and progress are in `docs/templates/engagement-palace.md`.
 - [x] Design skill: Anthropic's `frontend-design` in `.claude/skills/`.
+- [x] **Phones, properly** (owner: "most people open it on mobile, and on my phone it
+  isn't looking great"). The cloud session can't reach the owner's phone, so every
+  check now runs at the heights a phone browser really shows. Safari's bars leave
+  390×664 of an iPhone 14 and 375×548 of an iPhone SE; Chrome leaves about 360×640
+  of a small Android. Until now, every phone check had used the whole screen
+  (390×844). Fixed:
+  - **The studio on phones was broken, by my picker change.** A misplaced brace
+    closed the phone section of `studio.css` early, so every phone rule after it (the
+    full-screen preview, the bottom Preview / Get your link buttons, the form
+    spacing) applied only below 340 px. The preview phone sat half off-screen under
+    the form. The rules are back in place.
+  - **The studio's phone preview:** the "Replay / Show the card" bar covered the
+    "Back to my details" button, so you couldn't leave the preview. It now has a
+    slim top bar: back on the left, "Replay" and "Card" on the right, and the
+    invitation below it, never under it.
+  - **"Get your link" on phones** is a sheet that rises from the bottom, with
+    Publish always in reach. The link field no longer runs off the edge and hides
+    `.yourdomain.in`.
+  - **The landing no longer jumps as the address bar slides away.** Everything was
+    measured with the window's height, which changes as the bar moves, and each
+    change re-measured and snapped the phone mid-scroll. Scroll now uses the
+    scenes' own height (100svh), and the phone uses the canvas's height (100lvh).
+    A height-only resize on a touch screen is ignored.
+  - **The 3D phone has room on real phone heights:**
+    - In the hero it had shrunk to a sliver behind the button on an iPhone SE.
+      Phones under 760 px tall now show the one-line promise, without the eyebrow
+      or the second sentence. The hero is exactly the screen's height, and the
+      phone fills the space down to the button: about half the screen on an
+      iPhone 14.
+    - In the collection, "Personalise" and "Watch the film" sit side by side.
+    - The collection's and the details' text boxes are measured to their tallest
+      item.
+  - Phones start the 3D scene at 1.75 pixels per point (it was 2), and still step
+    down on slower devices.
+  - Every link is at least 44 px tall to a thumb (wordmark, text links, email),
+    without moving anything.
+  - `phone-taps.mjs` checks every tap: sizes, in-page links, studio and film links,
+    plans, questions, and no sideways scroll.
 - [x] Owner review of the landing (1 Nov 2026):
   - **The phone lands smoothly.** It used to hitch as it came into view, because
     it followed the opening tween exactly while out of sight, then switched to the
@@ -202,6 +240,10 @@ These came up in review. Keep them unless the owner says otherwise.
 - **Mobile comes first.** Most guests open links on phones, and most customers will
   too. Every change is checked at phone size, then desktop, then a short laptop
   window (1291×588 is the owner's own).
+- **Phone checks use real browser heights,** not screen sizes: 390×664 (iPhone 14,
+  Safari), 375×548 (iPhone SE, Safari), 360×640 (small Android, Chrome) and 412×780.
+  A full-screen 390×844 hides problems people actually see. Desktop must stay exactly
+  as it is while phones improve.
 - **Aesthetic, minimal and stylish.** Visitors should feel "wow" in the first second,
   without clutter.
 - **The phone is black and gold**, Pro-style (camera plateau, three lenses). Its back

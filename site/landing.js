@@ -70,7 +70,7 @@ function renderCollection(cat) {
     parts.push(
       t.ready
         ? el('div', { class: 'coll-acts' },
-            el('a', { class: 'btn btn-go', href: `/studio/?t=${t.id}` }, 'Personalise this design ', el('span', { class: 'reach', 'aria-hidden': 'true' })),
+            el('a', { class: 'btn btn-go', href: `/studio/?t=${t.id}`, 'aria-label': `Personalise ${t.name}` }, 'Personalise', el('span', { class: 'wide-only', text: ' this design' }), ' ', el('span', { class: 'reach', 'aria-hidden': 'true' })),
             el('a', { class: 'link', href: `/${t.id}/`, target: '_blank', rel: 'noopener', text: 'Watch the film' }))
         : el('p', { class: 'coll-soon', text: 'Arriving soon. Begin with another design in the meantime.' }),
     );
@@ -242,14 +242,30 @@ async function boot() {
     return { x: (cx / W) * 2 - 1, y: -0.03, h, margin: right - cx - w / 2 };
   }
 
+  // Two heights that never change while you scroll. On a phone the browser's address
+  // bar slides away as you scroll, and the window's height (innerHeight) changes with it.
+  // Measuring with that height put the phone in a slightly different place every time
+  // the bar moved, and re-measuring on each change snapped it there mid-scroll. Instead:
+  //   H, the height of the scenes that hold still (100svh), for everything about scroll;
+  //   C, the height of the 3D canvas (100lvh), for where the phone is drawn in it.
+  // On a computer both are simply the window's height.
   function measure() {
-    const H = innerHeight;
+    const H = $('#statement .sticky').offsetHeight || innerHeight;
+    const C = viewH();
     const W = innerWidth;
     narrow = small();
+    // the collection's and the details' words change in place, so their box is as tall
+    // as the tallest of them (measured, so it fits every screen and every design)
+    // (phones only: on a computer the boxes keep their designed height)
+    for (const box of [$('.coll-items'), $('#facts')]) {
+      box.style.height = '';
+      if (narrow) box.style.height = `${Math.max(...[...box.children].map((c) => c.scrollHeight))}px`;
+    }
     const top = (sel) => $(sel).getBoundingClientRect().top + scrollY;
     const hold = (sel) => $(sel).offsetHeight - H;
     M = {
       H,
+      C,
       st: top('#statement'), stLen: hold('#statement'),
       co: top('#collection'), coLen: hold('#collection'),
       de: top('#details'), deLen: hold('#details'),
@@ -268,24 +284,24 @@ async function boot() {
     if (narrow) {
       const navH = 74;
       const sub = $('.hero-sub');
-      at.hero = between(heroCopy.offsetTop + sub.offsetTop + sub.offsetHeight + 14, heroCopy.offsetTop + heroActs.offsetTop - 12, H, 0.46);
-      at.statement = between(navH, statement.offsetTop - 30, H);
-      at.collection = between(navH, $('.coll-copy').offsetTop - 14, H);
-      at.details = between(navH, $('#facts').offsetTop - 14, H);
+      at.hero = between(heroCopy.offsetTop + sub.offsetTop + sub.offsetHeight + 14, heroCopy.offsetTop + heroActs.offsetTop - 12, C, 0.5);
+      at.statement = between(navH, statement.offsetTop - 30, C);
+      at.collection = between(navH, $('.coll-copy').offsetTop - 14, C);
+      at.details = between(navH, $('#facts').offsetTop - 14, C);
       const cp = $('.closing-copy p:not(.eyebrow)');
       const cb = $('.closing .btn');
-      at.closing = between(cp.getBoundingClientRect().bottom - $('#closing').getBoundingClientRect().top + 18, cb.offsetTop - 16, H, 0.42);
+      at.closing = between(cp.getBoundingClientRect().bottom - $('#closing').getBoundingClientRect().top + 18, cb.offsetTop - 16, C, 0.42);
     } else {
       const right = (sel) => $(sel).getBoundingClientRect().right;
-      at.hero = beside(WIDE.hero, right('.hero-copy'), W, H);
-      at.statement = beside(WIDE.statement, statement.getBoundingClientRect().right, W, H);
+      at.hero = beside(WIDE.hero, right('.hero-copy'), W, C);
+      at.statement = beside(WIDE.statement, statement.getBoundingClientRect().right, W, C);
       // The collection's words are a narrower column than the hero's, so centring the
       // phone in the room beside them left a wide empty strip on its right. It keeps the
       // hero's right margin instead: the same place on the page as the hero, with the
       // breathing room between the words and the phone.
-      at.collection = beside(WIDE.collection, right('.coll-copy'), W, H, at.hero.margin);
-      at.details = beside(WIDE.details, right('#facts'), W, H);
-      at.closing = beside(WIDE.closing, right('.closing-copy'), W, H);
+      at.collection = beside(WIDE.collection, right('.coll-copy'), W, C, at.hero.margin);
+      at.details = beside(WIDE.details, right('#facts'), W, C);
+      at.closing = beside(WIDE.closing, right('.closing-copy'), W, C);
     }
     for (const k in at) delete at[k].margin; // a measurement, not part of a pose
     const shadow = narrow ? 0 : 1;
@@ -304,7 +320,7 @@ async function boot() {
 
     // On a narrow screen the phone first travels with the hero (so the words above and
     // the buttons below keep their distance), then waits for the statement.
-    const rise = narrow ? Math.max(1, ((P.hero.y - P.statement.y) * -H) / 2) : H * 0.06;
+    const rise = narrow ? Math.max(1, ((P.hero.y - P.statement.y) * -C) / 2) : H * 0.06;
     heroLeave = narrow ? rise * 0.85 : H * 0.6;
     frames = [
       [0, P.hero],
@@ -429,7 +445,7 @@ async function boot() {
       const w = scene.where();
       const off = Math.abs(w.y) > 1 + w.h || Math.abs(w.x) > 1 + w.h;
       glow.style.opacity = off ? 0 : 1 - clamp(w.dark);
-      glow.style.transform = `translate3d(${((w.x + 1) / 2) * innerWidth}px, ${((1 - w.y) / 2) * H}px, 0) scale(${(w.h * H * 1.6) / 100})`;
+      glow.style.transform = `translate3d(${((w.x + 1) / 2) * innerWidth}px, ${((1 - w.y) / 2) * M.C}px, 0) scale(${(w.h * M.C * 1.6) / 100})`;
     }
 
     // as the footer rises over the closing scene, the phone fades into the night
@@ -512,7 +528,18 @@ async function boot() {
 
   measure();
   update();
+  // A phone's address bar sliding in or out changes only the window's height. Nothing
+  // here depends on that height (see measure()), so it is ignored, and the phone never
+  // jumps while you scroll. A real change of size (turning the phone, resizing a
+  // window) measures everything again.
+  let sizedW = innerWidth;
+  let sizedH = innerHeight;
+  ScrollTrigger.config({ ignoreMobileResize: true });
   addEventListener('resize', debounce(() => {
+    const barOnly = innerWidth === sizedW && matchMedia('(pointer: coarse)').matches && Math.abs(innerHeight - sizedH) < 200;
+    if (barOnly) return;
+    sizedW = innerWidth;
+    sizedH = innerHeight;
     [...headings, ...names, ...factHeads].forEach(prepare);
     measure();
     ScrollTrigger.refresh();

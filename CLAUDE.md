@@ -44,6 +44,10 @@ Drafts and sites are written to `data/` (git-ignored).
 
 ## How the landing page moves (read before touching `landing.js` or `scene.js`)
 
+- **Heights:** on a phone the window's height changes as the address bar slides away.
+  `measure()` therefore uses `M.H`, the held scenes' height (100svh), for scroll, and
+  `M.C`, the canvas's height (100lvh, `#probe`), to place the phone. A height-only
+  resize on a touch screen is ignored. Never measure with `innerHeight`.
 - **Poses:** the page sets a pose for the phone `{x, y, h, rx, ry, rz, turns, dark,
   shadow, glue}` in screen terms. `frames` maps scroll positions to poses.
   - `measure()` fits each pose to the words: `beside()` on wide screens (the phone is
@@ -82,7 +86,12 @@ once):
   `out/*/sheet.png`;
 - `node fling.mjs --from 1 --to 0 --step 70` (and `--from 0 --to 1`), which must
   report 0 jumps;
-- `node behave.mjs`, `node intro.mjs`, `node qr.mjs` and `node media.mjs`.
+- `node behave.mjs`, `node intro.mjs`, `node qr.mjs` and `node media.mjs`;
+- `node phone-taps.mjs`, and `node film.mjs --w 390 --h 664` and `--w 375 --h 548`
+  (the heights a phone browser really shows).
+
+For the studio on phones, open it at 390×664 and walk it: form, picker, Preview (and
+back), Get your link, Publish.
 
 For the studio, run `node studio.mjs`. For the engagement template, run
 `node template-fit.mjs --quick`, `node template-actions.mjs` and `node template-petals.mjs`.

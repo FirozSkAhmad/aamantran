@@ -98,7 +98,10 @@ const step = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
 for (let i = 2; i < pos.length - 1; i++) {
   const here = step(pos[i - 1], pos[i]);
   const around = Math.max(step(pos[i - 2], pos[i - 1]), step(pos[i], pos[i + 1]), 1);
-  if (here > 6 && here / around > 2.5) problems.push(`the phone jumped ${Math.round(here)} px at ${Math.round(pos[i].t)} ms`);
+  if (here > 6 && here / around > 2.5) {
+    problems.push(`the phone jumped ${Math.round(here)} px at ${Math.round(pos[i].t)} ms${fr[i].curtain ? ' (behind the curtain)' : ''}`);
+    if (o.why) for (let k = Math.max(0, i - 3); k <= Math.min(fr.length - 1, i + 2); k++) console.log(`  ${Math.round(fr[k].t)} ms  x ${fr[k].x.toFixed(3)} y ${fr[k].y.toFixed(3)} h ${fr[k].h.toFixed(3)} curtain ${fr[k].curtain}`);
+  }
 }
 // long frames around the film's start
 const gaps = fr.slice(1).map((f, i) => f.t - fr[i].t).sort((a, b) => a - b);

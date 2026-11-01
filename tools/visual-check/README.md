@@ -31,9 +31,11 @@ without internet access.
 | `node film.mjs` | A frame every 0.4 screens down the whole page at phone size, plus `out/phone/sheet.png`. Review every frame: the phone must never overlap words. |
 | `node film.mjs --w 1440 --h 900` | The same at desktop size (`out/desktop/`). |
 | `node film.mjs --w 1291 --h 588 --name short` | A short laptop window (the owner's own screen). |
+| `node film.mjs --w 390 --h 664 --name iphone14-safari` | What a phone browser really shows: Safari's bars leave 390×664 of an iPhone 14, and 375×548 of an iPhone SE. Check phones at these heights, not at full screen size. |
 | `node film.mjs --at 0,2700,15000` | Only those scroll positions. |
 | `node film.mjs --intro` | The opening animation, frame by frame. |
 | `node fling.mjs --from 1 --to 0 --step 70` | Fast scroll up the whole page. Must report `jumps: 0`. Also run `--from 0 --to 1`. |
+| `node phone-taps.mjs` | Taps everything on the landing as a phone does (390×664 by default; `--w 360 --h 640` for a small Android): every link and button at least 40 px tall, in-page links scroll to their sections, Personalise, plans and films open the right pages, every question opens and closes, and nothing is wider than the screen. |
 | `node intro.mjs` | The opening, frame by frame, with scrollbars shown as on Windows: no layout shift when the curtain lifts, no resize or snap while the phone flies in, and no frame where it jumps. `--w 390 --h 844` for a phone. |
 | `node behave.mjs` | The film starts only after the phone lands, and the page settles on the closing scene and then the footer. `--turn` also films one collection turn into `out/turn/`. |
 | `node qr.mjs` | The styled QR codes still decode, at small and large sizes. |

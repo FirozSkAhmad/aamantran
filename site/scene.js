@@ -443,7 +443,11 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
   const [stills, posters] = await Promise.all([load(stillUrls), load(posterUrls)]);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  let dpr = Math.min(window.devicePixelRatio || 1, low ? 1.5 : 2);
+  // A phone draws this canvas over its whole screen at up to 3 pixels per point, which
+  // costs smoothness when scrolling. At 1.75 the 3D phone, a third of the screen, still
+  // looks crisp; slower devices step down further on their own (see frame()).
+  const touch = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 760;
+  let dpr = Math.min(window.devicePixelRatio || 1, low ? 1.5 : touch ? 1.75 : 2);
   renderer.setPixelRatio(dpr);
   renderer.setClearColor(0x000000, 0); // the page itself is the backdrop
   renderer.outputColorSpace = THREE.SRGBColorSpace;

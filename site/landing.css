@@ -94,15 +94,23 @@ html.night .nav-cta:hover { background: var(--ivory); color: var(--ink); }
   .hero-notes { margin-top: 22px; }
 }
 @media (max-width: 760px) and (max-aspect-ratio: 4/5), (max-width: 560px) {
-  .hero-copy { position: absolute; inset: 88px var(--gutter) auto; width: auto; bottom: auto; }
-  .hero .eyebrow { margin-bottom: 16px; font-size: 10.5px; letter-spacing: .18em; gap: 10px; }
+  /* A phone shows far less than its screen: Safari's bars leave about 548 px of an
+     iPhone SE and 664 px of an iPhone 14. The hero is exactly the height the browser
+     shows, its words are short, and the 3D phone takes the room between them and the
+     button, which waits at the bottom under the thumb. */
+  .hero { min-height: 0; }
+  .hero-copy { position: absolute; inset: 80px var(--gutter) auto; width: auto; bottom: auto; }
+  .hero .eyebrow { margin-bottom: 14px; font-size: 10.5px; letter-spacing: .18em; gap: 10px; }
   .hero .eyebrow::before { width: 18px; }
-  .hero-title { font-size: clamp(40px, 11.6vw, 60px); }
-  .hero-sub { margin-top: 16px; font-size: 15.5px; line-height: 1.55; max-width: 26em; }
-  /* the actions wait at the bottom, under the thumb; the phone stands between */
-  .hero-acts { position: absolute; left: 0; right: 0; top: calc(100svh - 88px - 104px - env(safe-area-inset-bottom)); margin: 0; flex-direction: column; align-items: stretch; gap: 4px; }
-  .hero-acts .link { align-self: center; }
+  .hero-title { font-size: clamp(36px, min(11.4vw, 7.6svh), 60px); }
+  .hero-sub { margin-top: 12px; font-size: 15px; line-height: 1.55; max-width: 26em; }
+  .hero-acts { --acts: 96px; position: absolute; left: 0; right: 0; top: calc(100svh - 80px - var(--acts) - max(14px, env(safe-area-inset-bottom))); margin: 0; flex-direction: column; align-items: stretch; gap: 2px; }
+  .hero-acts .link { align-self: center; padding: 10px 0 6px; }
   .hero-notes, .cue { display: none; }
+}
+/* most phones in a browser: the one-line promise, without the eyebrow and the second sentence */
+@media (max-width: 760px) and (max-aspect-ratio: 4/5) and (max-height: 760px), (max-width: 560px) and (max-height: 760px) {
+  .hero .eyebrow, .sub-more { display: none; }
 }
 
 /* --- Sticky scenes: tall sections whose content holds still while you scroll ---- */
@@ -176,12 +184,14 @@ html.night .nav-cta:hover { background: var(--ivory); color: var(--ink); }
   .collection .sticky, .details .sticky { align-items: flex-end; padding: 0 var(--gutter) 4svh; }
   .coll-copy { width: 100%; }
   .coll-track { margin: 12px 0 20px; }
-  .coll-items { min-height: 284px; }
+  .coll-items { min-height: 0; } /* (as tall as its tallest design: measured in landing.js) */
   .coll-name { font-size: clamp(38px, 10.4vw, 54px); }
   .coll-occasion { margin-top: 8px; font-size: 18px; }
   .coll-line { font-size: 15px; margin-top: 8px; line-height: 1.55; }
-  .coll-acts { margin-top: 18px; gap: 6px 22px; }
-  .coll-acts .btn { width: 100%; }
+  /* the button and the film side by side, so the words take less height and the 3D
+     phone above them more */
+  .coll-acts { margin-top: 18px; flex-wrap: nowrap; gap: 22px; }
+  .coll-acts .wide-only { display: none; }
   .coll-soon { margin-top: 18px; }
   .coll-scan { display: none; }
 }
@@ -199,7 +209,7 @@ html.night .nav-cta:hover { background: var(--ivory); color: var(--ink); }
 .fact-ticks i { display: block; width: 1px; height: 34px; background: var(--line); transition: background-color .6s var(--ease); }
 .fact-ticks i.on { background: var(--gold); }
 @media (max-width: 760px) and (max-aspect-ratio: 4/5), (max-width: 560px) {
-  .facts { width: 100%; height: 236px; }
+  .facts { width: 100%; height: auto; } /* (as tall as its tallest fact: measured in landing.js) */
   .fact-no { margin-bottom: 14px; font-size: 10.5px; }
   .fact h3 { font-size: clamp(30px, 8.6vw, 42px); }
   .fact p:not(.fact-no) { margin-top: 12px; font-size: 15px; line-height: 1.55; }
@@ -378,3 +388,14 @@ html.night .nav-cta:hover { background: var(--ivory); color: var(--ink); }
   .cue i, .caret, .qr-mini::after { animation: none; }
   .statement-text .w { transition: none; }
 }
+
+/* --- Touch screens: every link is at least 44 px tall to a thumb ------------------
+   The extra height is padding cancelled by a negative margin, so nothing moves; an
+   underline drawn at the foot of a link is lifted back under its words. */
+@media (pointer: coarse) {
+  .nav .wordmark, .foot-mark, .foot-write a { display: inline-block; padding-block: 14px; margin-block: -14px; }
+  .hero-acts .link, .coll-acts .link { padding-block: 13px; margin-block: -7px; }
+  .hero-acts .link::after, .coll-acts .link::after { bottom: 7px; }
+  .foot-write a { border-bottom: 0; background: linear-gradient(rgba(201, 166, 107, .4), rgba(201, 166, 107, .4)) no-repeat 0 calc(100% - 12px) / 100% 1px; }
+}
+
