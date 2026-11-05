@@ -70,13 +70,13 @@ Drafts and sites are written to `data/` (git-ignored).
   lifts. An inline script in `index.html` sets `html.opening`, which keeps the headline
   and the bar hidden until the lift. As the curtain rises, the headline rises line by
   line and the rest follows. These use Web Animations, not GSAP, so a busy main thread
-  can't make them stutter. The phone arrives 0.2 s into the lift: it glides up from
-  just below the window into its place, square on (the owner's choice), and its screen
-  wakes from black as it settles (`scene.wake()`). It never spins: turning through the
-  light read as glitter. The arrival follows its own clock
-  (`fly()`, `ARRIVE`), glued (no scene smoothing), and never advances more than a frame
-  at once, so a stall pauses it rather than making it leap. `html.opened` marks the
-  end, which the checks wait for. The page reserves the scrollbar's room
+  can't make them stutter. With them the phone flies in, the page's original opening
+  and the owner's choice: it rises from below the fold, turning from its back to its
+  screen (`load` in `measure()`), and lands in the hero's pose (square on, on a phone).
+  The film plays as it lands. The flight follows its own clock (`fly()`,
+  `INTRO_TIME`), glued (no scene smoothing), and never advances more than a frame at
+  once, so a stall pauses it rather than making it leap. `html.opened` marks the end,
+  which the checks wait for. The page reserves the scrollbar's room
   (`scrollbar-gutter: stable`), so unlocking it after the curtain doesn't narrow it
   under the phone.
   Check with `node intro.mjs`.

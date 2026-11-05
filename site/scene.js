@@ -536,7 +536,6 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
   let quiet = false; // change only while the back is to us, never by dimming in view
   let filmsOn = false; // films hold on their first frame until the page says play
   let bright = 1; // the screen dims to black and wakes again when it changes in view
-  let awake = 1; // the page wakes the screen from black as the phone arrives (wake())
   function playShowing() {
     for (const [k, s] of Object.entries(screens)) if (s.video && (k !== showing || !filmsOn)) s.video.pause();
     const s = screens[showing];
@@ -625,7 +624,7 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
         showScreen(wanted);
       }
     } else bright = Math.min(1, bright + dt * 3.2);
-    screenMat.color.setScalar(bright * bright * awake);
+    screenMat.color.setScalar(bright * bright);
     sheenTex.offset.x = -turn.rotation.y * 0.18;
 
     // floor shadow
@@ -731,10 +730,6 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
       filmsOn = on;
       playShowing();
       if (on) landed();
-    },
-    // how lit the screen is, 0 (asleep, black glass) to 1: the page wakes it as the phone arrives
-    wake(v) {
-      awake = v;
     },
     // the pointer, -1…1 across the window
     look(x, y) {

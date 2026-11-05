@@ -25,9 +25,8 @@ work**: tick what's done, add what was learned, and note any decision the owner 
   every screen size, so the phone and the text never overlap (`beside()` / `between()`
   in `site/landing.js`).
 - [x] The opening: the loading curtain lifts, the headline rises, and the phone
-  arrives square on as its screen wakes (until 5 Nov 2026 it rose turning from its
-  back). The film holds on its first frame (poster) and plays only after the phone
-  lands.
+  rises turning from its back to the screen. The film holds on its first frame
+  (poster) and plays only after the phone lands.
 - [x] Collection: each design hand-over plays one complete, timed turn (1.9 s). The
   phone slows as its back shows, then always lands on the next design's screen. A
   fast scroll drops extra turns rather than spinning.
@@ -221,24 +220,22 @@ never change under a customer.
       fetches the other designs' after the curtain, the name settles in 1.2 s, and the
       curtain moves from its first frame with a soft lower edge, as the headline and
       the phone arrive. `open:*` performance marks time each step.
-- [x] A calm opening, and the phone square on (owner's feedback, 5 Nov 2026: the
-      opening felt "glittery", and the phone still looked tilted on a phone in the
-      hero, the statement and the closing).
-      - The phone's spinning flight is gone. Turning over on the way in, its gold
-        back and edges flashed through the light.
-      - The loading curtain stays: the owner wants it. It was taken out at first, then
-        put back the same day.
-      - As the curtain lifts, the headline rises line by line. Then the phone glides
-        up from below the window into its place, facing you (the owner chose this over
-        a turning rise). Over 2 s it settles as its screen wakes from black, and the
-        film begins.
-      - The words use Web Animations, which run off the main thread, so building the
-        3D phone can't make them stutter. The other designs' pictures go to the GPU
-        only after the phone lands.
-      - On phones every pose is square on, with no idle sway. Desktop keeps its
-        three-quarter angles.
-      - Measured on the owner's Motorola: no frame over 50 ms while the words rise or
-        the phone rises, on a first visit or a return one.
+- [x] The phone square on to phones, and the opening reworked and then restored
+      (owner's feedback, 5 Nov 2026).
+      - **Square on:** the phone still looked tilted in the hero, the statement and the
+        closing. Now every pose on a phone is square on, with no idle sway. Desktop
+        keeps its three-quarter angles.
+      - **Opening, tried and dropped:** the owner found the opening "glittery". Two
+        calmer versions were tried the same day: no curtain with the phone fading in,
+        then the phone gliding up without turning.
+      - **What the owner chose:** the loading curtain and the original flight, where
+        the phone rises turning from its back to its screen. That is the opening now.
+        It lands square on, on a phone.
+      - **Kept from the rework:** the headline's rise uses Web Animations, which run
+        off the main thread. The other designs' pictures go to the GPU only after the
+        phone lands.
+      - **Measured on the owner's Motorola (return visit):** no frame over 50 ms while
+        the words and the phone rise, and the film starts 1.96 s into the flight.
 
 - [x] A preview of the site on Vercel, so the owner can look without running it
       locally: https://aamantran-five.vercel.app (deployed from `landing-redesign`
@@ -324,11 +321,9 @@ These came up in review. Keep them unless the owner says otherwise.
 - **On phones the 3D phone is square on,** parallel to the phone in your hand: no
   turn and no idle sway, since even a slight angle read as tilted. Only the
   collection's turns move it.
-- **Keep the loading curtain** (the name, and the gold line that fills as the page
-  loads).
-- **The opening is calm.** No spinning, and nothing that glints. After the curtain the
-  words come first, then the phone glides up from below, facing you, and its screen
-  wakes.
+- **Keep the opening as it is:** the loading curtain (the name, and the gold line
+  that fills as the page loads), then the phone rising from below, turning from its
+  back to its screen. Calmer versions were tried and turned down (5 Nov 2026).
 - **The closing scene is a place to land.** The footer comes up only on the next
   scroll.
 - **The films' colours are sacred.** Never re-grade them. Convert only the encoding,

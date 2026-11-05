@@ -253,6 +253,7 @@ async function boot() {
   const stickies = ['#statement', '#collection', '#details'].map((sel) => ({ sel, el: $(`${sel} .sticky`), end: 0 }));
   let M = {};
   let frames = [];
+  let load = null;
   let narrow = false;
   let heroLeave = 1;
 
@@ -393,6 +394,9 @@ async function boot() {
       closing: { ...at.closing, ...A.closing, shadow: 0, sway },
     };
     const shift = (p, d) => ({ ...p, y: p.y + d }); // d in pose units: 2 is one window height
+    // the opening: the phone rises from below the fold, turning from its back to its
+    // screen, and comes to rest in the hero's pose (square on, on a phone)
+    load = { ...P.hero, y: P.hero.y - 1.9, rx: 0.45, ry: P.hero.ry - PI, rz: 0.12 };
 
     // On a narrow screen the phone first travels with the hero (so the words above and
     // the buttons below keep their distance), then waits for the statement.
@@ -421,30 +425,25 @@ async function boot() {
   }
 
   // --- every frame: pose the phone and run the scenes that hold still
-  // The phone's arrival after the curtain: it glides up from below the window into its
-  // place, facing you (owner's choice), and settles as its screen wakes from black; then
-  // the film plays. No spin: turning over on the way in, its gold back and edges flashed
-  // through the light, which read as glitter (owner's feedback). The arrival has its own
-  // clock, which never moves more than a frame's worth at once: if the browser stalls
-  // for a moment (a picture going to the GPU, a film's first frame), the phone waits and
+  // The opening flight after the curtain: the phone rises from below the fold, turning
+  // from its back to its screen (the owner's choice, the page's original opening). It
+  // has its own clock, which never moves more than a frame's worth at once: if the
+  // browser stalls for a moment (a font, a film's first frame), the phone waits and
   // carries on, rather than leaping ahead to catch up with the time.
-  const ARRIVE = { time: 2, grow: 0.04 }; // seconds; how much smaller it starts (a share of its size)
+  const INTRO_TIME = 2.8;
   const intro = { t: reducedMotion ? 1 : 0, p: reducedMotion ? 1 : 0, flying: false, last: 0, filmed: false };
   function fly() {
     if (!intro.flying || intro.p >= 1) return;
     const t = performance.now();
-    intro.p = Math.min(1, intro.p + Math.min((t - (intro.last || t)) / 1000, 1 / 30) / ARRIVE.time);
+    intro.p = Math.min(1, intro.p + Math.min((t - (intro.last || t)) / 1000, 1 / 30) / INTRO_TIME);
     intro.last = t;
-    const p = intro.p;
-    intro.t = 1 - (1 - p) ** 3; // eases out, like power3.out: a glide that settles softly
-    // the screen wakes once it is nearly in place (by then it has come most of the way)
-    scene.wake(easeInOut(clamp((p - 0.42) / 0.36)));
-    // the film waits on its first frame until the screen is awake and the phone at rest
-    if (!intro.filmed && p >= 0.84) {
+    intro.t = 1 - (1 - intro.p) ** 3; // eases out, like power3.out
+    // the film waits on its first frame until the phone has landed
+    if (!intro.filmed && intro.t >= 0.97) {
       intro.filmed = true;
       scene.playFilms(true);
     }
-    if (p >= 1) document.documentElement.classList.add('opened');
+    if (intro.p >= 1) document.documentElement.classList.add('opened');
   }
   let introDone = false;
   let collAt = -1;
@@ -508,14 +507,11 @@ async function boot() {
     // the phone
     turnTo(at);
     let pose = poseAt(frames, y);
-    // The arrival is already eased by its own clock, so the phone follows it exactly
-    // (glue): the scene's smoothing on top would make it lag and then catch up. It starts
-    // just below the window (its centre a half-height under the bottom edge, -1) and
-    // rises to whatever pose the page is at, should the visitor have scrolled already.
-    if (intro.t < 1) {
-      const from = -1 - pose.h - 0.06;
-      pose = { ...pose, y: from + (pose.y - from) * intro.t, h: pose.h * (1 - ARRIVE.grow * (1 - intro.t)), glue: 1 };
-    }
+    // The opening flight is already eased by its own clock, so the phone follows it
+    // exactly (glue). Left to the scene's smoothing, it would follow the flight exactly
+    // while out of sight, then lose all its speed the moment it came into view and catch
+    // up again: a visible hitch as it arrives.
+    if (intro.t < 1) pose = { ...mix(load, pose, intro.t), glue: 1 };
     // mid-turn it shows its back at a slight angle, where the gold and the camera catch the light
     const half = Math.sin(PI * (turnClock.v - Math.floor(turnClock.v)));
     pose = { ...pose, turns: turnClock.v, ry: pose.ry - 0.42 * half };
@@ -754,7 +750,8 @@ async function boot() {
 
   // --- the opening. The curtain holds the name while the page and the 3D phone get
   // ready, its gold line filling as they do. Then it lifts: the headline rises line by
-  // line and the rest follows, and the phone arrives in the room they leave it (fly()).
+  // line and the rest follows, and the phone rises into the light, turning to show its
+  // screen (fly()).
   // The words are animated by the browser itself (Web Animations), not GSAP: it runs
   // them off the main thread, so a busy moment can't make them stutter.
   const root = document.documentElement;
@@ -769,9 +766,8 @@ async function boot() {
   await new Promise((r) => setTimeout(r, Math.max(0, 1200 - (performance.now() - started))));
   if (scene) {
     scene.layout(innerWidth, viewH());
-    if (!reducedMotion) scene.wake(0); // it arrives asleep, black glass, and wakes as it settles
     introDone = true;
-    update(); // posed below the window, where it will rise from
+    update(); // posed below the fold, where it will rise from
     scene.jump();
     scene.start();
     scene.warmFilm('engagement'); // under the curtain, so the film's start costs nothing later
@@ -817,10 +813,9 @@ async function boot() {
     // (an expo ease barely moved for its first half-second: on a real phone that read as
     // a blank pause after the name faded, so the curtain now moves from the start)
     .to('#curtain', { yPercent: -100, duration: reducedMotion ? 0.01 : 1.2, ease: 'power3.inOut', onStart: () => milestone('lift') }, '-=0.3')
-    // as the curtain starts to rise, so what it uncovers is already arriving; the phone
-    // follows a moment later, coming up from below as the curtain's edge leaves the bottom
+    // as the curtain starts to rise, so what it uncovers is already arriving
     .add(openWords, '<0.12')
-    .add(openPhone, '<0.2');
+    .add(openPhone, '<');
 }
 
 boot().catch((err) => {
