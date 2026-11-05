@@ -201,7 +201,14 @@ never change under a customer.
 
 ### Step 2: before launch
 
-- [ ] Choose the brand domain, then replace `yourdomain.in` / `hello@yourdomain.in`
+- [x] A preview of the site on Vercel, so the owner can look without running it
+      locally: https://aamantran-five.vercel.app (deployed 5 Nov 2026 from
+      `landing-redesign` with `vercel deploy --prod`; `.vercelignore` keeps out
+      `data/`, the dev server, tools and notes). Static files only: the studio's
+      phone QR (drafts), name check and publishing need `serve.py`, so they fail
+      there until the backend exists.
+- [ ] Choose the brand domain (owner: try `aamantran.co.in` if it frees up around
+      12 Nov), then replace `yourdomain.in` / `hello@yourdomain.in`
       in the catalogue (owner).
       - Shortlist and prices researched on 1 Nov 2026. `python tools/check-domains.py`
         asks the .in registry which names are free (the cloud session can't reach

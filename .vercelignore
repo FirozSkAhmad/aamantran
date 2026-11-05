@@ -1,0 +1,6 @@
+# Only the website goes to Vercel: no local drafts, dev server, tools or notes.
+data/
+tools/
+docs/
+serve.py
+CLAUDE.md
