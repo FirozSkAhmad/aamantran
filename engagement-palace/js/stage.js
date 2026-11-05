@@ -265,11 +265,10 @@ function flowerLayout(aspect, seed = 7) {
         if (c === last) c = pick(dense);
         return (last = c);
       })();
-      // (below the door a bloom may overlap its foot a little, as a phone's does, rather
-      // than shrinking into a row of tiny ones along the threshold)
-      const reach = p.out + (p.y < WIN.y0 ? 0.14 : 0.06);
-      const size = Math.min(0.42 + Math.max(0, p.d - 0.5) * 0.38, reach / COVER[cell]);
-      screen(cell, (p.x + (r() - 0.5) * 0.05) / aspect, p.y + (r() - 0.5) * 0.05, 7.2 + Math.min(1.8, Math.max(0, p.d - 0.5) * 0.9) + r() * 0.4, Math.max(0.26, size) * (0.94 + r() * 0.12));
+      // (so along the door's foot they come small, a little row of roses and peonies on
+      // the threshold: the owner liked it so)
+      const size = Math.min(0.42 + Math.max(0, p.d - 0.5) * 0.38, (p.out + 0.06) / COVER[cell]);
+      screen(cell, (p.x + (r() - 0.5) * 0.05) / aspect, p.y + (r() - 0.5) * 0.05, 7.2 + Math.min(1.8, Math.max(0, p.d - 0.5) * 0.9) + r() * 0.4, Math.max(0.2, size) * (0.94 + r() * 0.12));
     }
   }
   // bougainvillea spilling over the palace wall, and bushes either side of the door
