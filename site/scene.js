@@ -440,8 +440,8 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
     );
     return out;
   };
-  // Before the curtain lifts the phone shows only the first design, so only its
-  // pictures load now; the others follow once the phone is built (loadTheRest).
+  // As it arrives the phone shows only the first design, so only its pictures load
+  // now; the others follow once it has landed (loadTheRest).
   const FIRST = 'engagement';
   const only = (urls, first) => Object.fromEntries(Object.entries(urls).filter(([k]) => (k === FIRST) === first));
   const [stills, posters] = await Promise.all([load(only(stillUrls, true)), load(only(posterUrls, true))]);
@@ -536,6 +536,7 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
   let quiet = false; // change only while the back is to us, never by dimming in view
   let filmsOn = false; // films hold on their first frame until the page says play
   let bright = 1; // the screen dims to black and wakes again when it changes in view
+  let awake = 1; // the page wakes the screen from black as the phone arrives (wake())
   function playShowing() {
     for (const [k, s] of Object.entries(screens)) if (s.video && (k !== showing || !filmsOn)) s.video.pause();
     const s = screens[showing];
@@ -564,8 +565,9 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
 
   // --- poses: where the phone is, in screen terms
   // x, y: centre in the viewport (-1…1); h: its height as a share of the viewport;
-  // ry etc.: rotation; turns: whole spins; dark: 0 by day, 1 at night.
-  const target = { x: 0.4, y: -1.6, h: 0.6, rx: 0, ry: -0.4, rz: 0, turns: 0, dark: 0, shadow: 1 };
+  // ry etc.: rotation; turns: whole spins; dark: 0 by day, 1 at night; sway: how much
+  // it turns gently to and fro while it waits (none on a phone, where it faces you).
+  const target = { x: 0.4, y: -1.6, h: 0.6, rx: 0, ry: -0.4, rz: 0, turns: 0, dark: 0, shadow: 1, sway: 1 };
   const now = { ...target };
   const offFrame = (p) => Math.abs(p.y) > 1 + p.h * 1.1 || Math.abs(p.x) > 1 + p.h;
   // the phone leans a little towards the pointer
@@ -606,7 +608,7 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
     const spin = Math.sin(Math.PI * (now.turns - Math.floor(now.turns)));
     const s = ((now.h * 2 * halfH) / PHONE.h) * (1 - 0.035 * spin);
     const bob = reducedMotion ? 0 : Math.sin(time * 0.9) * 0.012;
-    const sway = reducedMotion ? 0 : Math.sin(time * 0.45) * 0.03;
+    const sway = reducedMotion ? 0 : Math.sin(time * 0.45) * 0.03 * now.sway;
     phone.position.set(now.x * halfH * camera.aspect, (now.y + bob + 0.02 * spin) * halfH, 0);
     phone.scale.setScalar(s);
     phone.rotation.set(now.rx - looking.y * 0.07 + 0.06 * spin, 0, now.rz - 0.02 * spin);
@@ -623,7 +625,7 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
         showScreen(wanted);
       }
     } else bright = Math.min(1, bright + dt * 3.2);
-    screenMat.color.setScalar(bright * bright);
+    screenMat.color.setScalar(bright * bright * awake);
     sheenTex.offset.x = -turn.rotation.y * 0.18;
 
     // floor shadow
@@ -673,9 +675,13 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
   screenMat.map = first;
   screenMat.needsUpdate = true;
 
-  // the other designs' pictures, quietly, once the phone is ready
+  // The other designs' pictures download now, but go to the GPU only once the phone
+  // has landed (the first playFilms): each upload costs a frame or two on a phone, and
+  // made the phone falter as it arrived.
+  let landed;
+  const hasLanded = new Promise((r) => (landed = r));
   (async function loadTheRest() {
-    const [moreStills, morePosters] = await Promise.all([load(only(stillUrls, false)), load(only(posterUrls, false))]);
+    const [moreStills, morePosters] = await Promise.all([load(only(stillUrls, false)), load(only(posterUrls, false)), hasLanded]);
     for (const t of [...Object.values(moreStills), ...Object.values(morePosters)]) renderer.initTexture(t);
     Object.assign(stills, moreStills);
     Object.assign(posters, morePosters);
@@ -699,7 +705,7 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
       wanted = name;
       quiet = isQuiet;
     },
-    // Wake a film while the opening curtain is still down: play it for a moment, then
+    // Wake a film while the phone is still out of sight: play it for a moment, then
     // hold it on its first frame. Its first frame goes to the GPU now, and the screen
     // switches to the film's shader now, so neither costs a frame later, when the film
     // really starts just as the phone lands.
@@ -724,6 +730,11 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
     playFilms(on) {
       filmsOn = on;
       playShowing();
+      if (on) landed();
+    },
+    // how lit the screen is, 0 (asleep, black glass) to 1: the page wakes it as the phone arrives
+    wake(v) {
+      awake = v;
     },
     // the pointer, -1…1 across the window
     look(x, y) {

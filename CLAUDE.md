@@ -55,20 +55,29 @@ Drafts and sites are written to `data/` (git-ignored).
   - `measure()` fits each pose to the words: `beside()` on wide screens (the phone is
     centred in the room right of the text), `between()` on narrow ones (the phone
     sits between text blocks). Never hard-code positions that ignore the layout.
-  - On phones (`NARROW`) the phone faces the reader (`ANGLES_NARROW`, a slight turn at
-    most: at three-quarters its screen became a sliver), scenes hold for less (the
-    phone heights at the end of `landing.css`), and `measure()` pulls each scene up
+  - On phones (`NARROW`) the phone faces the reader square on (`ANGLES_NARROW` is all
+    zeros, and the pose's `sway: 0` stops its idle turning: even a tenth of a radian
+    read as tilted on a phone), scenes hold for less (the phone heights at the end of
+    `landing.css`), and `measure()` pulls each scene up
     (a negative top margin) so its words arrive as the last scene's leave. Without
     that, each hand-over scrolled half a screen of empty page.
   - Segments marked `'linear'` move the phone **with the page**: `glue: 1` means the
     scene follows exactly, with no smoothing. `'jump'` switches while the phone is out
     of sight. The scene never sweeps the phone across the window to an off-screen
     target; that caused the "rocket" jumps.
-- **The opening flight** follows its own clock (`fly()` in `landing.js`), glued (no
-  scene smoothing), and never advances more than a frame at once, so a stall pauses it
-  rather than making it leap. The page reserves the scrollbar's room
-  (`scrollbar-gutter: stable`), so unlocking the page after the curtain doesn't narrow
-  it under the phone. Check with `node intro.mjs`.
+- **The opening** has no curtain or splash. An inline script in `index.html` sets
+  `html.opening`, which hides the headline and the bar until the fonts are in. Then the
+  headline rises line by line, with the rest following. These use Web Animations, not
+  GSAP, so they stay smooth while the 3D phone is still being built on the main thread.
+  The page unlocks as soon as it is measured. The phone arrives once it is built, at
+  least 0.5 s after the words. It comes in square on, from a little low and small, the
+  canvas fading in and its screen waking from black (`scene.wake()`), and never spins:
+  turning through the light read as glitter. The arrival follows its own clock
+  (`fly()`, `ARRIVE`), glued (no scene smoothing), and never advances more than a frame
+  at once, so a stall pauses it rather than making it leap. `html.opened` marks the
+  end, which the checks wait for. The page reserves the scrollbar's room
+  (`scrollbar-gutter: stable`), so unlocking it doesn't narrow it under the phone.
+  Check with `node intro.mjs`.
 - **Collection turns** are time-based (`turnTo()`, `TURN_TIME`), not scrubbed. Crossing
   a hand-over point plays one full turn. Screens change only while the back faces
   the viewer (`setScreen(name, quiet)`).

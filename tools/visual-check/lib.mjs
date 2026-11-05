@@ -129,16 +129,17 @@ export async function exposeHooks(page) {
   await page.route(`${BASE}/site/landing.js`, async (r) => {
     const res = await r.fetch();
     const src = (await res.text())
-      .replace('scene = await createScene(', 'scene = window.__scene = await createScene(')
+      .replace('scene = await sceneBuilt;', 'scene = window.__scene = await sceneBuilt;')
       .replace('gsap.registerPlugin(ScrollTrigger);', 'gsap.registerPlugin(ScrollTrigger); window.gsap = gsap;');
     r.fulfill({ response: res, body: src });
   });
 }
 
-// Open the landing page and wait for the opening curtain to lift.
+// Open the landing page and wait for the opening to finish: the words have risen and
+// the phone has arrived (the page marks <html> "opened").
 export async function openLanding(page, url = `${BASE}/`) {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => !document.getElementById('curtain'), null, { timeout: 120000 });
+  await page.waitForFunction(() => document.documentElement.classList.contains('opened'), null, { timeout: 120000 });
   await page.waitForTimeout(1500);
 }
 

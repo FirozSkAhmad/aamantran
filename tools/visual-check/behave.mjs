@@ -1,5 +1,5 @@
 // Checks behaviours the owner asked for, on the real page:
-//  1. the hero film starts only after the phone has landed (not while it flies in)
+//  1. the hero film starts only after the phone has landed (not while it arrives)
 //  2. the page settles on the closing scene, then on the raised footer, and back
 //  3. (--turn) one collection turn, filmed with the page clock slowed down
 //
@@ -14,9 +14,9 @@ const mobile = o.mobile ?? o.w < 700;
 const browser = await launch();
 const page = await newPage(browser, { w: o.w, h: o.h, mobile });
 await page.addInitScript(() => {
-  // When a film really plays: it starts, and is still playing a moment later. (Under the
-  // curtain the landing plays the film for a single frame and holds it, so its first
-  // frame is on the GPU before the phone lands: that warm-up doesn't count.)
+  // When a film really plays: it starts, and is still playing a moment later. (Before
+  // the phone arrives the landing plays the film for a single frame and holds it, so its
+  // first frame is on the GPU before the phone lands: that warm-up doesn't count.)
   window.__plays = [];
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () {
@@ -27,24 +27,20 @@ await page.addInitScript(() => {
     }, 400);
     return play.call(this);
   };
-  new MutationObserver(() => {
-    const c = document.getElementById('curtain');
-    if (c && c.style.transform && !window.__lift) window.__lift = performance.now();
-  }).observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] });
 });
 await exposeHooks(page);
 await openLanding(page, `${BASE}/`);
 // The landing's clock moves at most a frame's worth per frame, so on a slow software
-// renderer it takes longer than the 2.8 s it takes on a real screen: wait for the film.
+// renderer it takes longer than the 1.7 s it takes on a real screen: wait for the film.
 await page.waitForFunction(() => window.__plays.length > 0, null, { timeout: 60000 }).catch(() => {});
 await page.waitForTimeout(1000);
 let ok = true;
 
-// 1. the film waits for the landing (the opening takes about 2.5 s after the curtain lifts)
-const film = await page.evaluate(() => ({ lift: window.__lift, plays: window.__plays }));
-const after = film.plays[0] ? (film.plays[0].t - film.lift) / 1000 : null;
-console.log(`1. film: plays for real ${after === null ? 'never' : after.toFixed(2) + ' s'} after the curtain began to lift (${film.plays.length} lasting plays)`);
-if (after === null || after < 1.8) ok = false;
+// 1. the film waits for the landing (the phone takes 1.7 s to arrive; the film starts at 80 %)
+const film = await page.evaluate(() => ({ arrive: performance.getEntriesByName('open:phone')[0]?.startTime, plays: window.__plays }));
+const after = film.plays[0] && film.arrive != null ? (film.plays[0].t - film.arrive) / 1000 : null;
+console.log(`1. film: plays for real ${after === null ? 'never' : after.toFixed(2) + ' s'} after the phone began to arrive (${film.plays.length} lasting plays)`);
+if (after === null || after < 1.2) ok = false;
 
 const M = await measure(page);
 

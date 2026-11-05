@@ -18,7 +18,8 @@ const page = await newPage(browser, { w: o.w, h: o.h, mobile });
 
 if (o.intro) {
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('curtain')?.style.transform, null, { timeout: 120000 });
+  // from the moment the words begin to rise
+  await page.waitForFunction(() => performance.getEntriesByName('open:reveal').length, null, { timeout: 120000 });
   for (let i = 0; i < 8; i++) {
     await page.waitForTimeout(450);
     await page.screenshot({ path: path.join(dir, `intro-${i}.png`) });

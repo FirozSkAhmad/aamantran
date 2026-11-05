@@ -36,7 +36,7 @@ without internet access.
 | `node film.mjs --intro` | The opening animation, frame by frame. |
 | `node fling.mjs --from 1 --to 0 --step 70` | Fast scroll up the whole page. Must report `jumps: 0`. Also run `--from 0 --to 1`. |
 | `node phone-taps.mjs` | Taps everything on the landing as a phone does (390×664 by default; `--w 360 --h 640` for a small Android): every link and button at least 40 px tall, in-page links scroll to their sections, Personalise, plans and films open the right pages, every question opens and closes, and nothing is wider than the screen. |
-| `node intro.mjs` | The opening, frame by frame, with scrollbars shown as on Windows: no layout shift when the curtain lifts, no resize or snap while the phone flies in, and no frame where it jumps. `--w 390 --h 844` for a phone. |
+| `node intro.mjs` | The opening, frame by frame, with scrollbars shown as on Windows: no layout shift when the page unlocks, no resize or snap while the phone arrives, and no frame where it jumps. `--w 390 --h 844` for a phone. |
 | `node behave.mjs` | The film starts only after the phone lands, and the page settles on the closing scene and then the footer. `--turn` also films one collection turn into `out/turn/`. |
 | `node qr.mjs` | The styled QR codes still decode, at small and large sizes. |
 | `node media.mjs` | Every film is standard BT.709 web video, and its first frame matches its poster. |
@@ -70,8 +70,9 @@ Measured on a Motorola Edge 40 Neo (Mali-G610, 8 cores, 90 Hz, Chrome 156; 5 Nov
 none over 100 ms.
 
 The opening marks each step as `open:boot`, `open:catalog`, `open:fonts`,
-`open:images`, `open:lighting`, `open:textures`, `open:compiled`, `open:scene` and
-`open:lift` (the curtain starts to rise). Read them with
+`open:reveal` (the headline starts to rise), `open:images`, `open:lighting`,
+`open:textures`, `open:compiled`, `open:scene` and `open:phone` (the phone starts to
+arrive). Read them with
 `performance.getEntriesByType('mark')`, clearing the cache first for a first visit
 (`Network.clearBrowserCache` over DevTools). On that phone the curtain starts to rise
 2.4 s into a first visit on a good connection and about 2.1 s on a return visit.
