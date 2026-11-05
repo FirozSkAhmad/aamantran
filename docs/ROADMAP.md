@@ -206,6 +206,11 @@ never change under a customer.
       came from it: no empty screen after "How it works" and "Your link", and a faster
       opening (it was waiting on the gold line's animation, and fetching scripts one
       by one). Method in `tools/visual-check/README.md`.
+- [x] A phone experience of its own (owner's feedback, 5 Nov 2026): the 3D phone faces
+      the reader on phones (a three-quarter turn made its screen a sliver), scenes hold
+      for less, and each scene's words arrive as the last one's leave. The page went
+      from 19.1 to 12.8 screens on a 432 x 862 phone, and the empty half-screens at
+      every hand-over are gone. Desktop is unchanged.
 - [x] A faster opening on phones (5 Nov 2026, measured on the same phone): the
       curtain now starts to rise 2.4 s into a first visit on a good connection (3.6 to
       4.7 s when the phone's network is slow) and 2.1 to 3.0 s on a return visit, from

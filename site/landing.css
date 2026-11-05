@@ -402,3 +402,13 @@ html.night .nav-cta:hover { background: var(--ivory); color: var(--ink); }
   .foot-write a { border-bottom: 0; background: linear-gradient(rgba(201, 166, 107, .4), rgba(201, 166, 107, .4)) no-repeat 0 calc(100% - 12px) / 100% 1px; }
 }
 
+/* Phones hold each scene for less: a natural swipe moves about half a screen, and
+   long holds there read as scrolling through nothing (measured on a real phone).
+   (Last in the file, so these win over each scene's own height above.) */
+@media (max-width: 760px) and (max-aspect-ratio: 4/5), (max-width: 560px) {
+  .statement { height: 150vh; }
+  .collection { height: 280vh; }
+  .details { height: 240vh; }
+  .process { height: 170vh; }
+  .address { height: 170vh; }
+}

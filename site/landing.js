@@ -120,6 +120,18 @@ const ANGLES = {
   detailsC: { rx: 0.05, ry: -0.3, rz: 0.02, turns: 0, dark: 0 },
   closing: { rx: 0.02, ry: -0.3, rz: 0.03, turns: 0, dark: 1 },
 };
+// On a phone the 3D phone faces the reader, turned only a touch: at a three-quarter
+// angle its screen became a narrow sliver on a small display (owner's feedback,
+// checked on a Motorola Edge 40 Neo).
+const ANGLES_NARROW = {
+  hero: { rx: 0.03, ry: -0.12, rz: 0.015, turns: 0, dark: 0 },
+  statement: { rx: 0.04, ry: -0.16, rz: 0.01, turns: 0, dark: 0 },
+  collection: { rx: 0, ry: -0.06, rz: 0, turns: 0, dark: 0 },
+  detailsA: { rx: 0.03, ry: -0.1, rz: 0.01, turns: 0, dark: 0 },
+  detailsB: { rx: 0.02, ry: -0.04, rz: 0, turns: 0, dark: 0 },
+  detailsC: { rx: 0.03, ry: -0.1, rz: 0.01, turns: 0, dark: 0 },
+  closing: { rx: 0.02, ry: -0.1, rz: 0.015, turns: 0, dark: 1 },
+};
 // on a wide screen: the phone's height as a share of the window; it stands in the
 // middle of the room the words leave on the right
 const WIDE = { hero: 0.72, statement: 0.66, collection: 0.72, details: 0.72, closing: 0.68 };
@@ -286,6 +298,48 @@ async function boot() {
     }
     const top = (sel) => $(sel).getBoundingClientRect().top + scrollY;
     const hold = (sel) => $(sel).offsetHeight - H;
+
+    // On a phone each scene's words sit low, under the 3D phone, so a scene arriving
+    // scrolled in its empty upper part first: half a screen of nothing at every
+    // hand-over. Each scene now starts early enough that its words come up just as the
+    // last scene's words have gone (or, where those don't fade, just below them).
+    const bands = {
+      '#statement': '#statement-text',
+      '#collection': '.coll-copy',
+      '#details': '#facts',
+      '#process': '.process .sticky',
+      '#address': '.address .sticky',
+    };
+    const order = ['#hero', '#statement', '#collection', '#details', '#process', '#address', '#prices'];
+    for (const sel of order.slice(1)) $(sel).style.marginTop = '';
+    if (narrow) {
+      // where a scene's words sit within the window while it holds still
+      const band = (sel) => {
+        // the hero's words end with its buttons; the statement follows just below them
+        if (sel === '#hero') return { bottom: heroActs.getBoundingClientRect().bottom - $('#hero').getBoundingClientRect().top };
+        if (sel === '#prices') {
+          const sec = $(sel);
+          return { top: $('#prices-title').getBoundingClientRect().top - sec.getBoundingClientRect().top };
+        }
+        const sticky = $(`${sel} .sticky`);
+        const box = $(bands[sel]);
+        const kids = box.classList.contains('sticky') ? [...box.children].filter((k) => k.offsetHeight) : [box];
+        const base = sticky.getBoundingClientRect().top;
+        return {
+          top: Math.min(...kids.map((k) => k.getBoundingClientRect().top)) - base,
+          bottom: Math.max(...kids.map((k) => k.getBoundingClientRect().bottom)) - base,
+        };
+      };
+      const fades = new Set(stickies.map((s) => s.sel));
+      for (let i = 1; i < order.length; i++) {
+        const a = band(order[i - 1]);
+        const b = band(order[i]);
+        const lead = fades.has(order[i - 1])
+          ? b.top - H * 0.06 // the last words have faded by then
+          : H - a.bottom + b.top - H * 0.1; // follow the last words up, a little apart
+        $(order[i]).style.marginTop = `${-Math.max(0, Math.round(lead))}px`;
+      }
+    }
     M = {
       H,
       C,
@@ -308,9 +362,10 @@ async function boot() {
       const navH = 74;
       const sub = $('.hero-sub');
       at.hero = between(heroCopy.offsetTop + sub.offsetTop + sub.offsetHeight + 14, heroCopy.offsetTop + heroActs.offsetTop - 12, C, 0.5);
-      at.statement = between(navH, statement.offsetTop - 30, C);
-      at.collection = between(navH, $('.coll-copy').offsetTop - 14, C);
-      at.details = between(navH, $('#facts').offsetTop - 14, C);
+      // facing the reader now, the phone can stand a little taller in the room it has
+      at.statement = between(navH, statement.offsetTop - 30, C, 0.56);
+      at.collection = between(navH, $('.coll-copy').offsetTop - 14, C, 0.56);
+      at.details = between(navH, $('#facts').offsetTop - 14, C, 0.56);
       const cp = $('.closing-copy p:not(.eyebrow)');
       const cb = $('.closing .btn');
       at.closing = between(cp.getBoundingClientRect().bottom - $('#closing').getBoundingClientRect().top + 18, cb.offsetTop - 16, C, 0.42);
@@ -328,14 +383,15 @@ async function boot() {
     }
     for (const k in at) delete at[k].margin; // a measurement, not part of a pose
     const shadow = narrow ? 0 : 1;
+    const A = narrow ? ANGLES_NARROW : ANGLES;
     const P = {
-      hero: { ...at.hero, ...ANGLES.hero, shadow },
-      statement: { ...at.statement, ...ANGLES.statement, shadow },
-      collection: { ...at.collection, ...ANGLES.collection, shadow },
-      detailsA: { ...at.details, ...ANGLES.detailsA, shadow },
-      detailsB: { ...at.details, ...ANGLES.detailsB, shadow },
-      detailsC: { ...at.details, ...ANGLES.detailsC, shadow },
-      closing: { ...at.closing, ...ANGLES.closing, shadow: 0 },
+      hero: { ...at.hero, ...A.hero, shadow },
+      statement: { ...at.statement, ...A.statement, shadow },
+      collection: { ...at.collection, ...A.collection, shadow },
+      detailsA: { ...at.details, ...A.detailsA, shadow },
+      detailsB: { ...at.details, ...A.detailsB, shadow },
+      detailsC: { ...at.details, ...A.detailsC, shadow },
+      closing: { ...at.closing, ...A.closing, shadow: 0 },
     };
     const shift = (p, d) => ({ ...p, y: p.y + d }); // d in pose units: 2 is one window height
     // the opening: the phone rises from below the fold, turning from its back to its screen
@@ -362,6 +418,8 @@ async function boot() {
       [M.cl - H, shift({ ...P.closing, dark: 0 }, -2), 'jump'],
       [M.cl, P.closing, 'linear'],
     ];
+    // scenes now overlap on phones: keep the stops in scroll order whatever the sizes
+    for (let i = 1; i < frames.length; i++) frames[i][0] = Math.max(frames[i][0], frames[i - 1][0] + 1);
     scene?.layout(innerWidth, viewH());
   }
 

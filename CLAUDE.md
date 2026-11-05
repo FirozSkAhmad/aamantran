@@ -55,6 +55,11 @@ Drafts and sites are written to `data/` (git-ignored).
   - `measure()` fits each pose to the words: `beside()` on wide screens (the phone is
     centred in the room right of the text), `between()` on narrow ones (the phone
     sits between text blocks). Never hard-code positions that ignore the layout.
+  - On phones (`NARROW`) the phone faces the reader (`ANGLES_NARROW`, a slight turn at
+    most: at three-quarters its screen became a sliver), scenes hold for less (the
+    phone heights at the end of `landing.css`), and `measure()` pulls each scene up
+    (a negative top margin) so its words arrive as the last scene's leave. Without
+    that, each hand-over scrolled half a screen of empty page.
   - Segments marked `'linear'` move the phone **with the page**: `glue: 1` means the
     scene follows exactly, with no smoothing. `'jump'` switches while the phone is out
     of sight. The scene never sweeps the phone across the window to an off-screen
