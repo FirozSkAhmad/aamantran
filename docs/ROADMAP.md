@@ -264,8 +264,12 @@ never change under a customer.
         staple. It is a shaded torus (light above left, deep below right) with fine
         dark edges, one line of light and a soft shadow on the wood.
       - The bolt above has a line of light and two brackets.
-      - The landing's preview film still shows the old rings until it is re-recorded
-        (`tools/capture.py`).
+      - The landing's preview film, poster and card still were re-recorded the same day
+        (`python tools/capture.py engagement`). They now show the new knockers, the
+        thumb hint, the stepped story and the end view's zoom.
+      - The film is H.264, BT.709 throughout, limited range, 12.2 s at 30 fps, and its
+        first frame matches the poster. The recorders now tag the frames themselves
+        (`setparams`): the ffmpeg 7 here had left the primaries and transfer "unknown".
 - [x] The end card zooms out a touch, so more of the arch's top shows (owner's request,
       6 Nov 2026).
       - The view's lens widens 5 % through the walk into the courtyard. That is

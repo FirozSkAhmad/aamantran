@@ -43,15 +43,17 @@ VIRTUAL_TIME = """
 
 
 def ffmpeg():
+    # Windows can't start programs from paths this deep, so run a copy from a short one
+    # (made once, then reused without searching).
+    short = Path(tempfile.gettempdir()) / "capture-ffmpeg.exe"
+    if short.exists():
+        return str(short)
     hits = list(Path.home().glob("AppData/Local/Temp/claude/**/imageio_ffmpeg/binaries/ffmpeg*.exe"))
     if not hits:
         import imageio_ffmpeg
 
         return imageio_ffmpeg.get_ffmpeg_exe()
-    # Windows can't start programs from paths this deep, so run a copy from a short one.
-    short = Path(tempfile.gettempdir()) / "capture-ffmpeg.exe"
-    if not short.exists():
-        shutil.copy("\\\\?\\" + str(hits[0]), short)  # long-path prefix to read it at all
+    shutil.copy("\\\\?\\" + str(hits[0]), short)  # long-path prefix to read it at all
     return str(short)
 
 
@@ -84,8 +86,11 @@ class Recorder:
             f.save(tmp / f"{i:04d}.jpg", quality=95)
         subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(tmp / "%04d.jpg"),
                         # standard web video (BT.709, limited range, tagged), so every browser shows
-                        # the true colours; tools/visual-check/media.mjs checks this
-                        "-vf", f"scale={WIDTH}:-2:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p",
+                        # the true colours; tools/visual-check/media.mjs checks this. (setparams
+                        # tags the frames themselves: ffmpeg 7 let untagged frames override the
+                        # output's primaries and transfer, leaving them "unknown". Tags only; the
+                        # pixels are untouched.)
+                        "-vf", f"scale={WIDTH}:-2:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
                         "-c:v", "libx264", "-profile:v", "high", "-level", "3.1", "-pix_fmt", "yuv420p",
                         "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                         "-crf", "22", "-preset", "slower", "-movflags", "+faststart", "-an", str(OUT / f"{name}.mp4")], check=True)
@@ -120,8 +125,11 @@ def engagement(browser):
     rec = Recorder(page)
     rec.tick(2.6, keep=False)  # the flowers settle in
     rec.still("engagement-palace-start")
+    # Guests play the invitation in steps, and its hint shows only at rest. The film
+    # runs through in one go, jumping along the story, which would drop the hint in a
+    # single frame, so here it fades out as the film moves on.
+    page.evaluate("document.getElementById('hint').style.transition = 'opacity .45s, transform .45s'")
 
-    # (the invitation plays in steps for guests; the film runs through it in one go)
     def scroll(p):
         e = p * p * (3 - 2 * p)
         page.evaluate(f"window.__seek({e})")

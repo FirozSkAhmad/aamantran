@@ -90,7 +90,9 @@ for i in range(k):
     f = fs[-k + i]
     Image.blend(Image.open(f).convert('RGB'), first, t * t * (3 - 2 * t)).save(f, quality=95)`, this.dir]);
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(this.dir, '%04d.jpg'),
-      '-vf', `scale=${WIDTH}:-2:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p`,
+      // (setparams tags the frames themselves: newer ffmpeg lets untagged frames override
+      // the output's primaries and transfer, leaving them "unknown"; tags only)
+      '-vf', `scale=${WIDTH}:-2:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv`,
       '-c:v', 'libx264', '-profile:v', 'high', '-level', '3.1', '-pix_fmt', 'yuv420p',
       '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
       '-crf', '22', '-preset', 'slower', '-movflags', '+faststart', '-an', path.join(OUT, `${name}.mp4`)]);
