@@ -2,8 +2,8 @@
    itself is the studio backdrop, ivory by day and espresso for the closing scene.
    One rule runs through every section: the phone and the words each keep their own
    part of the screen, so they never cross. */
-/* the scrollbar's room is kept from the first frame: when the page unlocks after the
-   opening, a scrollbar appearing would narrow the page under the arriving phone */
+/* the scrollbar's room is kept from the first frame: when the opening curtain lifts and
+   the page unlocks, a scrollbar appearing would narrow the page under the arriving phone */
 html { scrollbar-width: thin; scrollbar-color: var(--stone) transparent; scrollbar-gutter: stable; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
@@ -35,9 +35,19 @@ main, .finale { position: relative; z-index: 2; }
 .eyebrow { display: flex; align-items: center; gap: 14px; font: 400 12px/1.4 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--gold); }
 .eyebrow::before { content: ""; width: 28px; height: 1px; background: currentColor; flex: none; }
 
-/* --- The opening ---------------------------------------------------------------- */
-/* Until the house fonts are in, the headline and the bar wait unseen (a stand-in face
-   swapping for Bodoni mid-rise looks like a glitch); landing.js then brings them in. */
+/* --- Opening curtain ----------------------------------------------------------- */
+.curtain { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; align-content: center; gap: 26px; background: var(--ivory); }
+/* a soft shadow along the curtain's lower edge: ivory rising over an ivory page is
+   otherwise invisible, and the lift read as a pause */
+.curtain::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 90px; background: linear-gradient(rgba(60, 44, 28, .16), rgba(60, 44, 28, 0)); pointer-events: none; }
+.curtain-mark { font-size: clamp(22px, 2.4vw, 30px); }
+.curtain-mark span { display: inline-block; opacity: 0; transform: translateY(14px); }
+.curtain-line { width: min(220px, 50vw); height: 1px; background: rgba(168, 139, 90, .22); overflow: hidden; }
+.curtain-line i { display: block; height: 100%; background: var(--gold); transform-origin: left; transform: scaleX(0); }
+/* if the page's scripts never run, the curtain goes (the fallback in index.html) */
+.ready-static .curtain { display: none; }
+/* Under the curtain the headline and the bar wait unseen until it lifts; landing.js
+   then brings them in. */
 html.opening .hero-title, html.opening .nav, html.opening .cue { visibility: hidden; }
 
 /* --- Navigation ---------------------------------------------------------------- */

@@ -178,6 +178,17 @@ async function boot() {
   scrollTo(0, 0);
   document.body.classList.add('locked');
   $('#year').textContent = new Date().getFullYear();
+
+  // the loading curtain: the name settles, and the gold line fills as things load
+  const mark = $('#curtain-mark');
+  mark.replaceChildren(...[...mark.textContent].map((c) => el('span', { text: c })));
+  const letters = $$('span', mark);
+  // paced so the name has settled (about 1.2 s) just as a phone has built the 3D scene
+  gsap.to(letters, { opacity: 1, y: 0, duration: 0.95, ease: EASE, stagger: 0.035 });
+  const fill = $('#curtain-fill');
+  let done = 0;
+  const step = () => gsap.to(fill, { scaleX: ++done / 3, duration: 0.9, ease: 'power2.out' });
+  const started = performance.now();
   // milestones of the opening, read on a real phone to see what it waits on (README)
   const milestone = (name) => performance.mark(`open:${name}`);
   milestone('boot');
@@ -185,13 +196,17 @@ async function boot() {
   // The 3D code downloads while the fonts load: it's the largest wait on a phone.
   const sceneCode = import('./scene.js');
   sceneCode.catch(() => {}); // a failure is reported where the scene is built
-  const fonts = Promise.race([Promise.all([document.fonts.load('400 80px "Bodoni Moda"'), document.fonts.load('300 17px "Jost"'), document.fonts.ready]), new Promise((r) => setTimeout(r, 3000))]);
+  // (step() returns its GSAP tween, and a tween can be awaited: returning it here made
+  // the page wait for the gold line to finish filling, almost a second, on every visit)
+  const fonts = Promise.race([Promise.all([document.fonts.load('400 80px "Bodoni Moda"'), document.fonts.load('300 17px "Jost"'), document.fonts.ready]), new Promise((r) => setTimeout(r, 3000))]).then(() => {
+    step();
+  });
   const cat = await loadCatalog();
   milestone('catalog');
+  step();
 
   // The 3D phone starts building now, loading its pictures while the fonts arrive; it
-  // waits for the fonts itself, only where it sets words on its cards. The page doesn't
-  // wait for it: the words open the page, and the phone arrives once it is built.
+  // waits for the fonts itself, only where it sets words on its cards.
   const filmKey = (t) => (t.occasion === 'wedding' ? 'wedding' : 'engagement');
   const urls = (field) => Object.fromEntries(cat.templates.filter((t) => t[field]).map((t) => [filmKey(t), t[field]]));
   const sceneBuilt = sceneCode.then(({ createScene }) =>
@@ -224,7 +239,7 @@ async function boot() {
   statement.replaceChildren(...words.flatMap((w, i) => [el('span', { class: 'w', text: w }), i < words.length - 1 ? ' ' : '']));
   const wordEls = $$('.w', statement);
 
-  // the 3D phone, once it is built (see the end of boot())
+  // the 3D phone, once it is built (see the opening, at the end of boot())
   let scene = null;
 
   // --- measure the page: where each section begins, how long it holds, and where
@@ -734,64 +749,82 @@ async function boot() {
   // --- questions open and close smoothly
   for (const b of $$('.q-btn')) b.addEventListener('click', () => b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true')));
 
-  // --- the opening. No curtain and no splash: the page is already the room. The
-  // headline rises line by line and the rest follows; the phone arrives a moment
-  // later, once it is built (fly()). The words are animated by the browser itself
-  // (Web Animations), not GSAP: it runs them off the main thread, so they stay smooth
-  // while the 3D phone is still being built, which holds a phone's main thread for a
-  // few long moments.
+  // --- the opening. The curtain holds the name while the page and the 3D phone get
+  // ready, its gold line filling as they do. Then it lifts: the headline rises line by
+  // line and the rest follows, and the phone arrives in the room they leave it (fly()).
+  // The words are animated by the browser itself (Web Animations), not GSAP: it runs
+  // them off the main thread, so a busy moment can't make them stutter.
   const root = document.documentElement;
-  const animate = !reducedMotion && !root.classList.contains('ready-static'); // (the page's fallback may have shown the words already)
-  const SETTLE = 'cubic-bezier(.19, 1, .22, 1)'; // expo.out, as everywhere on the page
-  root.classList.remove('opening');
-  const arrive = (node, from, delay, duration = 1300) => {
-    if (!node || !animate) return;
-    node.animate([from, { opacity: 1, transform: 'none' }], { duration, delay: delay * 1000, easing: SETTLE, fill: 'backwards' });
-  };
-  $$('.line-in', heroTitle).forEach((line, i) => arrive(line, { transform: 'translateY(112%)' }, i * 0.09, 1400));
-  for (const [node, delay] of [[$('.hero .eyebrow'), 0.1], [$('.hero-sub'), 0.3], [heroActs, 0.42], [$('.hero-notes'), 0.54]]) {
-    node.style.opacity = 1;
-    node.style.transform = 'none';
-    arrive(node, { opacity: 0, transform: 'translateY(24px)' }, delay);
-  }
-  arrive(nav, { opacity: 0 }, 0.5, 1200);
-  arrive($('.cue'), { opacity: 0 }, 1, 1200);
-  milestone('reveal');
-  const revealedAt = performance.now();
-  document.body.classList.remove('locked');
-  lenis?.start();
-
-  // the phone
   try {
     scene = await sceneBuilt;
     milestone('scene');
   } catch (err) {
     console.warn('The 3D scene is unavailable; the page works without it.', err);
-    root.classList.add('no-3d', 'opened');
-    return;
+    root.classList.add('no-3d');
   }
-  scene.layout(innerWidth, viewH());
-  if (!reducedMotion) scene.wake(0); // it arrives asleep, black glass, and wakes as it settles
-  introDone = true;
-  update(); // posed where it will arrive, unseen (the canvas is clear until it does)
-  scene.jump();
-  scene.start();
-  scene.warmFilm('engagement'); // while unseen, so the film's start costs nothing later
-  // The words go first and the phone follows: at least half a second after them, and
-  // only once it has drawn a couple of frames unseen (the first are the slowest).
-  await new Promise((r) => setTimeout(r, Math.max(0, revealedAt + 500 - performance.now())));
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  milestone('phone');
-  if (reducedMotion) {
-    scene.playFilms(true);
-    root.classList.add('opened');
-  } else intro.flying = true; // see fly()
+  step();
+  await new Promise((r) => setTimeout(r, Math.max(0, 1200 - (performance.now() - started))));
+  if (scene) {
+    scene.layout(innerWidth, viewH());
+    if (!reducedMotion) scene.wake(0); // it arrives asleep, black glass, and wakes as it settles
+    introDone = true;
+    update(); // posed where it will arrive, unseen (the canvas is clear until it does)
+    scene.jump();
+    scene.start();
+    scene.warmFilm('engagement'); // under the curtain, so the film's start costs nothing later
+  }
+
+  const animate = !reducedMotion && !root.classList.contains('ready-static'); // (the page's fallback may have shown the words already)
+  const SETTLE = 'cubic-bezier(.19, 1, .22, 1)'; // expo.out, as everywhere on the page
+  const arrive = (node, from, delay, duration = 1300) => {
+    if (!node || !animate) return;
+    node.animate([from, { opacity: 1, transform: 'none' }], { duration, delay: delay * 1000, easing: SETTLE, fill: 'backwards' });
+  };
+  function openWords() {
+    root.classList.remove('opening');
+    $$('.line-in', heroTitle).forEach((line, i) => arrive(line, { transform: 'translateY(112%)' }, i * 0.09, 1400));
+    for (const [node, delay] of [[$('.hero .eyebrow'), 0.1], [$('.hero-sub'), 0.3], [heroActs, 0.42], [$('.hero-notes'), 0.54]]) {
+      node.style.opacity = 1;
+      node.style.transform = 'none';
+      arrive(node, { opacity: 0, transform: 'translateY(24px)' }, delay);
+    }
+    arrive(nav, { opacity: 0 }, 0.5, 1200);
+    arrive($('.cue'), { opacity: 0 }, 1, 1200);
+    milestone('reveal');
+  }
+  function openPhone() {
+    if (!scene || reducedMotion) {
+      scene?.playFilms(true);
+      root.classList.add('opened');
+      return;
+    }
+    milestone('phone');
+    intro.flying = true; // see fly()
+  }
+  const open = gsap.timeline({
+    onComplete: () => {
+      document.body.classList.remove('locked');
+      lenis?.start();
+      $('#curtain').remove();
+    },
+  });
+  open
+    .to(letters, { opacity: 0, y: -16, duration: 0.42, ease: 'power2.in', stagger: 0.018 })
+    .to('.curtain-line', { opacity: 0, duration: 0.4 }, '<')
+    // (an expo ease barely moved for its first half-second: on a real phone that read as
+    // a blank pause after the name faded, so the curtain now moves from the start)
+    .to('#curtain', { yPercent: -100, duration: reducedMotion ? 0.01 : 1.2, ease: 'power3.inOut', onStart: () => milestone('lift') }, '-=0.3')
+    // as the curtain starts to rise, so what it uncovers is already arriving; the phone
+    // follows a moment later, as the curtain's edge passes the middle of the window
+    .add(openWords, '<0.12')
+    .add(openPhone, '<0.45');
 }
 
 boot().catch((err) => {
   console.error(err);
-  // never leave a visitor with a locked page or hidden words
+  // never leave a visitor behind a closed curtain, a locked page or hidden words
   document.body.classList.remove('locked');
+  $('#curtain')?.remove();
   document.documentElement.classList.remove('opening');
   document.documentElement.classList.add('ready-static');
 });

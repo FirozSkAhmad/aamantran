@@ -65,18 +65,20 @@ Drafts and sites are written to `data/` (git-ignored).
     scene follows exactly, with no smoothing. `'jump'` switches while the phone is out
     of sight. The scene never sweeps the phone across the window to an off-screen
     target; that caused the "rocket" jumps.
-- **The opening** has no curtain or splash. An inline script in `index.html` sets
-  `html.opening`, which hides the headline and the bar until the fonts are in. Then the
-  headline rises line by line, with the rest following. These use Web Animations, not
-  GSAP, so they stay smooth while the 3D phone is still being built on the main thread.
-  The page unlocks as soon as it is measured. The phone arrives once it is built, at
-  least 0.5 s after the words. It comes in square on, from a little low and small, the
-  canvas fading in and its screen waking from black (`scene.wake()`), and never spins:
-  turning through the light read as glitter. The arrival follows its own clock
+- **The opening:** the loading curtain (the owner wants it) holds the name while the
+  page and the 3D phone get ready, its gold line filling as each part loads. Then it
+  lifts. An inline script in `index.html` sets `html.opening`, which keeps the headline
+  and the bar hidden until the lift. As the curtain rises, the headline rises line by
+  line and the rest follows. These use Web Animations, not GSAP, so a busy main thread
+  can't make them stutter. The phone arrives 0.45 s into the lift. It comes in square
+  on, from a little low and small, the canvas fading in and its screen waking from black
+  (`scene.wake()`), and never spins: turning through the light read as glitter. The
+  arrival follows its own clock
   (`fly()`, `ARRIVE`), glued (no scene smoothing), and never advances more than a frame
   at once, so a stall pauses it rather than making it leap. `html.opened` marks the
   end, which the checks wait for. The page reserves the scrollbar's room
-  (`scrollbar-gutter: stable`), so unlocking it doesn't narrow it under the phone.
+  (`scrollbar-gutter: stable`), so unlocking it after the curtain doesn't narrow it
+  under the phone.
   Check with `node intro.mjs`.
 - **Collection turns** are time-based (`turnTo()`, `TURN_TIME`), not scrubbed. Crossing
   a hand-over point plays one full turn. Screens change only while the back faces

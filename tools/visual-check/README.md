@@ -70,9 +70,9 @@ Measured on a Motorola Edge 40 Neo (Mali-G610, 8 cores, 90 Hz, Chrome 156; 5 Nov
 none over 100 ms.
 
 The opening marks each step as `open:boot`, `open:catalog`, `open:fonts`,
-`open:reveal` (the headline starts to rise), `open:images`, `open:lighting`,
-`open:textures`, `open:compiled`, `open:scene` and `open:phone` (the phone starts to
-arrive). Read them with
+`open:images`, `open:lighting`, `open:textures`, `open:compiled`, `open:scene`,
+`open:lift` (the curtain starts to rise), `open:reveal` (the headline starts to rise)
+and `open:phone` (the phone starts to arrive). Read them with
 `performance.getEntriesByType('mark')`, clearing the cache first for a first visit
 (`Network.clearBrowserCache` over DevTools). On that phone the curtain starts to rise
 2.4 s into a first visit on a good connection and about 2.1 s on a return visit.

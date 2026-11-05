@@ -16,8 +16,9 @@
   <link rel="stylesheet" href="/site/fonts.css">
   <link rel="stylesheet" href="/site/base.css">
   <link rel="stylesheet" href="/site/landing.css">
-  <!-- The headline and the bar wait, unseen, for the house fonts; landing.js then brings
-       them in. If the page's scripts never run, they show as they are. -->
+  <!-- Under the loading curtain the headline and the bar wait, unseen; landing.js brings
+       them in as it lifts. If the page's scripts never run, the curtain goes and they
+       show as they are. -->
   <script>
     document.documentElement.classList.add('opening');
     setTimeout(function () { var c = document.documentElement.classList; if (c.contains('opening')) { c.remove('opening'); c.add('ready-static'); } }, 9000);
@@ -53,6 +54,11 @@
   <link rel="preload" href="/site/catalog.json" as="fetch" crossorigin>
 </head>
 <body>
+  <!-- the opening: the name settles, a gold line draws as the page loads, the curtain lifts -->
+  <div class="curtain" id="curtain" aria-hidden="true">
+    <p class="curtain-mark wordmark" id="curtain-mark">Aamantran</p>
+    <div class="curtain-line"><i id="curtain-fill"></i></div>
+  </div>
   <div id="glow" aria-hidden="true"></div>
   <canvas id="stage" aria-hidden="true"></canvas>
   <div id="probe" aria-hidden="true"></div>
