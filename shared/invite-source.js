@@ -3,8 +3,10 @@
 //   message, and keeps sending fresh ones while the customer types;
 // - a draft preview (?draft=id, the link behind the studio's QR code) fetches them
 //   from the drafts API;
-// - otherwise invite.json next to the page. On a customer's own link the server
-//   answers that request with their invitation.
+// - a published link on the hosted site (api/site.js) has them inlined in the page
+//   as <script id="invite-data">, so the phone makes no second request;
+// - otherwise invite.json next to the page. On a customer's own link the dev
+//   server answers that request with their invitation.
 const params = new URLSearchParams(location.search);
 
 export const inStudio = params.get('studio') === '1' && window.parent !== window;
@@ -31,6 +33,9 @@ function askStudio() {
 
 export async function loadInvite() {
   if (inStudio) return askStudio();
+  // a published link arrives with its details already inside the page
+  const inline = document.getElementById('invite-data');
+  if (inline) return JSON.parse(inline.textContent);
   const draft = params.get('draft');
   const file = params.get('data'); // ?data=other.json previews another file from the same folder
   const url = draft && /^[\w-]{4,32}$/.test(draft) ? `/api/drafts/${draft}` : file && /^[\w-]+\.json$/.test(file) ? file : 'invite.json';

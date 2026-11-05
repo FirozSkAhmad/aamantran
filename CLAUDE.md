@@ -37,7 +37,8 @@ Drafts and sites are written to `data/` (git-ignored).
 | `site/qr.js` | Styled QR codes (landing and studio) |
 | `studio/`, `site/studio.js`, `site/studio.css` | The studio. Per-template forms are in `FORMS` (moving to `template.json`) |
 | `engagement-palace/`, `wedding-gatefold/` | The two templates. Each reads its data via `shared/invite-source.js` |
-| `api/`, `package.json`, `vercel.json` | Hosted preview on Vercel only: `api/drafts` keeps studio drafts in Vercel Blob, so the QR works on any phone |
+| `api/`, `vercel.json`, `package.json` | The hosted backend on Vercel: drafts, name check, publishing (`invitations.js`) and customer links at `/i/<name>/` (`site.js`). Same contract as `serve.py` |
+| `db/` | Postgres schema for Neon and `migrate.mjs` (`npm run migrate`, after `vercel env pull`) |
 | `serve.py` | Dev server: static files, `/api/drafts`, `/api/invitations`, `/api/names`, customer links |
 | `tools/capture.py` | Records each template as the landing's preview film and stills (`tools/visual-check/capture.mjs` does the same, and works in the cloud) |
 | `tools/visual-check/` | Headless checks of the landing page (see its README) |

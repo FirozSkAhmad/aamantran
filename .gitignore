@@ -7,3 +7,4 @@ tools/visual-check/node_modules/
 tools/visual-check/out/
 .vercel
 .env*
+node_modules/

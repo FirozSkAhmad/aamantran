@@ -6,3 +6,4 @@ serve.py
 CLAUDE.md
 .env*
 node_modules/
+db/

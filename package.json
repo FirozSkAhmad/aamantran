@@ -2,8 +2,12 @@
   "name": "aamantran",
   "private": true,
   "type": "module",
-  "description": "Only for the hosted preview on Vercel: the api/ functions need the Blob client. The site itself has no build step.",
+  "description": "The backend for the hosted site (api/ on Vercel, db/ for the database). The website itself has no build step.",
   "dependencies": {
-    "@vercel/blob": "2.8.2"
+    "@vercel/blob": "2.8.2",
+    "@neondatabase/serverless": "1.2.0"
+  },
+  "scripts": {
+    "migrate": "node db/migrate.mjs"
   }
 }

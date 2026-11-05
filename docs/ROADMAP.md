@@ -205,12 +205,27 @@ never change under a customer.
       locally: https://aamantran-five.vercel.app (deployed from `landing-redesign`
       with `vercel deploy --prod`; `.vercelignore` keeps out `data/`, the dev server,
       tools and notes).
-      - The studio's phone QR works there: `api/drafts` (Vercel functions in Mumbai,
-        `bom1`) keep drafts in the private Blob store `aamantran-drafts`, with the
-        same contract as `serve.py`. Checked 5 Nov 2026: a QR scanned from the live
-        studio opens the edited names on a phone.
-      - Still only in `serve.py`: the name check (`/api/names`) and publishing
-        (`/api/invitations`, customer links). Those belong to the real backend.
+      - **A real backend there (5 Nov 2026, branch `backend`):** `api/` (Vercel
+        functions in Mumbai, `bom1`) on Neon Postgres (`aamantran-db`, added through
+        the Vercel marketplace, free plan, US East). Tables in `db/schema.sql`
+        (drafts, sites, payments); `npm run migrate` creates them after
+        `vercel env pull`.
+        - Drafts (the studio's phone QR), the name check and publishing all work on
+          the hosted site, with the same contract as `serve.py`.
+        - Customer links open at `/i/<name>/` (`api/site.js`, routed by
+          `vercel.json`). Guests read only the site's copy in the private Blob store
+          `aamantran-drafts` (`sites/<name>.json`, written at publish), never the
+          database, so its free-tier sleep never slows them. The template page comes
+          with the details inlined (`#invite-data`, read first by
+          `shared/invite-source.js`), the WhatsApp title and description, and the
+          thank-you note after expiry.
+        - Set `SITE_DOMAIN` in Vercel once the domain and its wildcard record exist;
+          links then become `name.<domain>`.
+        - Checked: a name typed in the studio, published through the dialog and
+          opened on a phone, for both templates; an ended plan shows the note.
+      - Still to come here: payment (sites go live at once, `payment_status`
+        stays `pending`), clearing old drafts, and moving guest links to the edge
+        Worker on the real domain.
 - [ ] Choose the brand domain (owner: try `aamantran.co.in` if it frees up around
       12 Nov), then replace `yourdomain.in` / `hello@yourdomain.in`
       in the catalogue (owner).
