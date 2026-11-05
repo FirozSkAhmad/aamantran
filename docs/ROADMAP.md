@@ -228,15 +228,17 @@ never change under a customer.
         back and edges flashed through the light.
       - The loading curtain stays: the owner wants it. It was taken out at first, then
         put back the same day.
-      - As the curtain lifts, the headline rises line by line. Then the phone fades in
-        square on, a little low and small, settles into place over 1.7 s as its screen
-        wakes from black, and the film begins.
+      - As the curtain lifts, the headline rises line by line. Then the phone glides
+        up from below the window into its place, facing you (the owner chose this over
+        a turning rise). Over 2 s it settles as its screen wakes from black, and the
+        film begins.
       - The words use Web Animations, which run off the main thread, so building the
         3D phone can't make them stutter. The other designs' pictures go to the GPU
         only after the phone lands.
       - On phones every pose is square on, with no idle sway. Desktop keeps its
         three-quarter angles.
-      - Measured headless at 412×804: no frame over 50 ms while the phone arrives.
+      - Measured on the owner's Motorola: no frame over 50 ms while the words rise or
+        the phone rises, on a first visit or a return one.
 
 - [x] A preview of the site on Vercel, so the owner can look without running it
       locally: https://aamantran-five.vercel.app (deployed from `landing-redesign`
@@ -325,7 +327,8 @@ These came up in review. Keep them unless the owner says otherwise.
 - **Keep the loading curtain** (the name, and the gold line that fills as the page
   loads).
 - **The opening is calm.** No spinning, and nothing that glints. After the curtain the
-  words come first, then the phone arrives and its screen wakes.
+  words come first, then the phone glides up from below, facing you, and its screen
+  wakes.
 - **The closing scene is a place to land.** The footer comes up only on the next
   scroll.
 - **The films' colours are sacred.** Never re-grade them. Convert only the encoding,

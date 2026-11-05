@@ -70,10 +70,10 @@ Drafts and sites are written to `data/` (git-ignored).
   lifts. An inline script in `index.html` sets `html.opening`, which keeps the headline
   and the bar hidden until the lift. As the curtain rises, the headline rises line by
   line and the rest follows. These use Web Animations, not GSAP, so a busy main thread
-  can't make them stutter. The phone arrives 0.45 s into the lift. It comes in square
-  on, from a little low and small, the canvas fading in and its screen waking from black
-  (`scene.wake()`), and never spins: turning through the light read as glitter. The
-  arrival follows its own clock
+  can't make them stutter. The phone arrives 0.2 s into the lift: it glides up from
+  just below the window into its place, square on (the owner's choice), and its screen
+  wakes from black as it settles (`scene.wake()`). It never spins: turning through the
+  light read as glitter. The arrival follows its own clock
   (`fly()`, `ARRIVE`), glued (no scene smoothing), and never advances more than a frame
   at once, so a stall pauses it rather than making it leap. `html.opened` marks the
   end, which the checks wait for. The page reserves the scrollbar's room

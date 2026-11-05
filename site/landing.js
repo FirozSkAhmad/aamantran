@@ -421,27 +421,26 @@ async function boot() {
   }
 
   // --- every frame: pose the phone and run the scenes that hold still
-  // The phone's arrival: it fades in a little low and a little small, facing you, and
-  // settles into its place as its screen wakes from black; then the film plays. No spin:
-  // turning over on the way in, its gold back and edges flashed through the light, which
-  // read as glitter (owner's feedback). The arrival has its own clock, which never moves
-  // more than a frame's worth at once: if the browser stalls for a moment (a picture
-  // going to the GPU, a film's first frame), the phone waits and carries on, rather than
-  // leaping ahead to catch up with the time.
-  const ARRIVE = { time: 1.7, drop: 0.07, grow: 0.04 }; // seconds; pose units (2 is the window's height); share of its size
-  const intro = { t: reducedMotion ? 1 : 0, p: reducedMotion ? 1 : 0, fade: reducedMotion ? 1 : 0, flying: false, last: 0, filmed: false };
+  // The phone's arrival after the curtain: it glides up from below the window into its
+  // place, facing you (owner's choice), and settles as its screen wakes from black; then
+  // the film plays. No spin: turning over on the way in, its gold back and edges flashed
+  // through the light, which read as glitter (owner's feedback). The arrival has its own
+  // clock, which never moves more than a frame's worth at once: if the browser stalls
+  // for a moment (a picture going to the GPU, a film's first frame), the phone waits and
+  // carries on, rather than leaping ahead to catch up with the time.
+  const ARRIVE = { time: 2, grow: 0.04 }; // seconds; how much smaller it starts (a share of its size)
+  const intro = { t: reducedMotion ? 1 : 0, p: reducedMotion ? 1 : 0, flying: false, last: 0, filmed: false };
   function fly() {
     if (!intro.flying || intro.p >= 1) return;
     const t = performance.now();
     intro.p = Math.min(1, intro.p + Math.min((t - (intro.last || t)) / 1000, 1 / 30) / ARRIVE.time);
     intro.last = t;
     const p = intro.p;
-    intro.t = 1 - (1 - p) ** 4; // most of the way at once, then a long, soft settle
-    // (quickly: half there, black glass on ivory reads as a grey slab)
-    intro.fade = 1 - (1 - clamp(p / 0.32)) ** 2;
-    scene.wake(easeInOut(clamp((p - 0.22) / 0.5)));
+    intro.t = 1 - (1 - p) ** 3; // eases out, like power3.out: a glide that settles softly
+    // the screen wakes once it is nearly in place (by then it has come most of the way)
+    scene.wake(easeInOut(clamp((p - 0.42) / 0.36)));
     // the film waits on its first frame until the screen is awake and the phone at rest
-    if (!intro.filmed && p >= 0.8) {
+    if (!intro.filmed && p >= 0.84) {
       intro.filmed = true;
       scene.playFilms(true);
     }
@@ -510,9 +509,13 @@ async function boot() {
     turnTo(at);
     let pose = poseAt(frames, y);
     // The arrival is already eased by its own clock, so the phone follows it exactly
-    // (glue): the scene's smoothing on top would make it lag and then catch up. It
-    // arrives at whatever pose the page is at, should the visitor have scrolled already.
-    if (intro.t < 1) pose = { ...pose, y: pose.y - ARRIVE.drop * (1 - intro.t), h: pose.h * (1 - ARRIVE.grow * (1 - intro.t)), glue: 1 };
+    // (glue): the scene's smoothing on top would make it lag and then catch up. It starts
+    // just below the window (its centre a half-height under the bottom edge, -1) and
+    // rises to whatever pose the page is at, should the visitor have scrolled already.
+    if (intro.t < 1) {
+      const from = -1 - pose.h - 0.06;
+      pose = { ...pose, y: from + (pose.y - from) * intro.t, h: pose.h * (1 - ARRIVE.grow * (1 - intro.t)), glue: 1 };
+    }
     // mid-turn it shows its back at a slight angle, where the gold and the camera catch the light
     const half = Math.sin(PI * (turnClock.v - Math.floor(turnClock.v)));
     pose = { ...pose, turns: turnClock.v, ry: pose.ry - 0.42 * half };
@@ -534,7 +537,7 @@ async function boot() {
       // a soft warm light under the phone by day; at night the phone carries its own
       const w = scene.where();
       const off = Math.abs(w.y) > 1 + w.h || Math.abs(w.x) > 1 + w.h;
-      glow.style.opacity = off ? 0 : (1 - clamp(w.dark)) * intro.fade;
+      glow.style.opacity = off ? 0 : 1 - clamp(w.dark);
       glow.style.transform = `translate3d(${((w.x + 1) / 2) * innerWidth}px, ${((1 - w.y) / 2) * M.C}px, 0) scale(${(w.h * M.C * 1.6) / 100})`;
     }
 
@@ -542,7 +545,7 @@ async function boot() {
     const covered = span(y, M.cl + H * 0.04, M.cl + Math.min(M.foot, H) * 0.5);
     // (never quite 0: a fully transparent canvas loses its drawing surface, and getting
     // it back costs a visible stall when the phone fades in again)
-    stage.style.opacity = Math.max(0.001, (1 - covered) * intro.fade);
+    stage.style.opacity = Math.max(0.001, 1 - covered);
     // the closing words fade too, but only where the footer would cut through them
     closingCopy.style.opacity = M.copyCut ? 1 - covered : '';
     if (!narrow) closingCopy.style.translate = `0 ${-covered * 36}px`;
@@ -768,7 +771,7 @@ async function boot() {
     scene.layout(innerWidth, viewH());
     if (!reducedMotion) scene.wake(0); // it arrives asleep, black glass, and wakes as it settles
     introDone = true;
-    update(); // posed where it will arrive, unseen (the canvas is clear until it does)
+    update(); // posed below the window, where it will rise from
     scene.jump();
     scene.start();
     scene.warmFilm('engagement'); // under the curtain, so the film's start costs nothing later
@@ -815,9 +818,9 @@ async function boot() {
     // a blank pause after the name faded, so the curtain now moves from the start)
     .to('#curtain', { yPercent: -100, duration: reducedMotion ? 0.01 : 1.2, ease: 'power3.inOut', onStart: () => milestone('lift') }, '-=0.3')
     // as the curtain starts to rise, so what it uncovers is already arriving; the phone
-    // follows a moment later, as the curtain's edge passes the middle of the window
+    // follows a moment later, coming up from below as the curtain's edge leaves the bottom
     .add(openWords, '<0.12')
-    .add(openPhone, '<0.45');
+    .add(openPhone, '<0.2');
 }
 
 boot().catch((err) => {
