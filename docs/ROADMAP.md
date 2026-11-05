@@ -239,14 +239,14 @@ never change under a customer.
 
 - [x] The engagement invitation plays in steps (owner's brief, 5 Nov 2026). A long
       scroll to scrub through it left guests unsure how far to go.
-      - Now one scroll plays the flowers parting and the doors opening, and it rests
-        on the golden gate. The next scroll walks through, opens the gate, and brings
-        the card and the names.
+      - Now one scroll parts the flowers, and it rests at the first door. The next
+        plays the rest: the doors open, through them the gate opens, then the card
+        and the names. Scrolling up plays the same two steps back (owner's choice).
       - "Scroll to open" shows only while it is at rest, never during an animation.
       - A scroll during a step, or a trackpad's leftover momentum, is ignored.
       - The page no longer scrolls, so a phone's address bar stays put and the
         buttons are always on screen.
-      - On the owner's Motorola: 60 fps, no frame over 50 ms.
+      - On the owner's Motorola: 60 fps, no frame over 50 ms, forward and back.
       - The studio's Replay plays the two steps with a pause between. The checks and
         the film capture jump with `window.__seek(p)`.
 - [x] The hero's "Personalise a design" and "View the collection" work on phones

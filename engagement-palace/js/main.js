@@ -293,16 +293,18 @@ async function boot() {
     });
   });
 
-  // --- The story in steps (owner's brief). A long scroll to scrub through it left
+  // --- The story in two steps (owner's brief). A long scroll to scrub through it left
   // guests unsure how far to go. Now each scroll plays one whole step: the flowers part
-  // and the doors open; then through the doors, the gate opens and the card arrives. The
-  // hint to scroll shows only while the story is at rest, so a guest always knows when to
-  // scroll and when to watch. Where it rests, in timeline units, and how each step
-  // plays: legs of [to, seconds, ease], so the walk and the card each take their time.
-  const STOPS = [0, 52, 100];
+  // and the first door stands before you; then the doors open, the gate opens and the
+  // card arrives. Back up, the same two steps. The hint to scroll shows only while the
+  // story is at rest, so a guest always knows when to scroll and when to watch. Where it
+  // rests, in timeline units, and how each step plays: legs of [to, seconds, ease], so
+  // the walk and the card each take their time. (The playhead runs evenly: every part
+  // of the story already eases itself in and out.)
+  const STOPS = [0, 30, 100];
   const LEGS = [
-    [[52, 3.4, 'sine.inOut']], // the flowers part and the doors open
-    [[80, 2.8, 'power1.inOut'], [100, 4.4, 'none']], // through the doors as the gate opens, then the card
+    [[30, 2.4, 'none']], // the flowers part, to the first door
+    [[80, 4.4, 'none'], [100, 4.4, 'none']], // the doors open, through them the gate opens, then the card
   ];
   const hint = $('#hint');
   let stop = 0; // where the story rests
@@ -326,8 +328,10 @@ async function boot() {
     });
     if (reducedMotion) run.to(tl, { time: STOPS[to], duration: 0.01 });
     else if (dir > 0) for (const [t, d, ease] of LEGS[stop]) run.to(tl, { time: t, duration: d, ease });
-    // back a step: the same part in reverse, quicker
-    else run.to(tl, { time: STOPS[to], duration: 0.55 * LEGS[to].reduce((s, leg) => s + leg[1], 0), ease: 'power2.inOut' });
+    // Back a step: the same part in reverse, a little quicker, and at an even pace like
+    // the way forward. (Easing the whole way back rushed the walk out of the courtyard at
+    // twice its forward speed in the middle.)
+    else run.to(tl, { time: STOPS[to], duration: Math.max(1.6, 0.6 * LEGS[to].reduce((s, leg) => s + leg[1], 0)), ease: 'none' });
     playing = run;
     return true;
   }

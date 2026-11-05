@@ -111,9 +111,13 @@ Drafts and sites are written to `data/` (git-ignored).
 - The page never scrolls. One master timeline (100 units) holds the whole story.
 - Each scroll gesture (a wheel turn, a swipe, an arrow key) plays one step through,
   in its own time. `STOPS` are where the story rests; `LEGS` say how each step plays.
-  - Step 1: the flowers part and the doors open, ending on the golden gate.
-  - Step 2: through the doors, the gate opens, then the card and the names.
-  - Scrolling up goes back a step.
+  - Step 1: the flowers part, ending on the first (wooden) door.
+  - Step 2: the doors open, then through them the gate opens, then the card and
+    the names.
+  - Scrolling up plays the same two steps back.
+  - The playhead runs at an even pace, forward and back, because every part of the
+    story eases itself. Easing the whole way back rushed the walk out of the
+    courtyard.
 - A gesture is spent once it has played a step, and scrolls while a step plays are
   ignored, so a trackpad's momentum never runs on into the next step.
 - "Scroll to open" shows only while the story is at rest. That was the owner's brief:
