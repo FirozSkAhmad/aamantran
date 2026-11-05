@@ -200,7 +200,10 @@ function flowerLayout(aspect, seed = 7) {
     const hh = (Z0 - z) * TAN;
     items.push({ cell, x: fx * hh * aspect, y: EYE + fy * hh, z, size: size * hh, rot: (r() - 0.5) * 1.4, flip: r() < 0.5, phase: r() * 6.28 });
   };
-  const more = Math.max(1, aspect * 0.75);
+  // A wide screen gets more flowers in proportion, so they lie as thick as on a phone:
+  // spread over three times the width, the same number left the wall showing through.
+  // (Phones, narrower than 0.7, keep exactly the count and layout they always had.)
+  const more = Math.max(1, aspect / 0.7);
   const canopy = [['bougainvillea', 0.68], ['daisy', 0.14], ['sprig', 0.18]];
   const bed = [['daisy', 0.3], ['cosmos', 0.22], ['peony', 0.1], ['rose', 0.1], ['sprig', 0.16], ['babysbreath', 0.12]];
   for (let i = 0; i < 26 * more; i++) screen(pick(canopy), (r() * 2 - 1) * 1.15, 0.55 + r() * 0.65, 7 + r() * 2.2, 0.42 + r() * 0.35);
@@ -210,6 +213,17 @@ function flowerLayout(aspect, seed = 7) {
     screen(pick(bed), side * (0.72 + r() * 0.5), -0.5 + r() * 1.1, 7.4 + r() * 1.8, 0.32 + r() * 0.3);
   }
   for (let i = 0; i < 8; i++) screen(pick([['babysbreath', 0.5], ['daisy', 0.5]]), (r() * 2 - 1) * 0.6, i % 2 ? -0.3 - r() * 0.15 : 0.45 + r() * 0.15, 5.4 + r() * 1.2, 0.16 + r() * 0.1);
+  // On a wide screen the side flowers above stand out at its far edges, and the band
+  // between them and the door showed bare wall. Fill it, in heights of the screen (as
+  // the door is), leaving the window round the door that a phone shows. (Last, so the
+  // random sequence, and so the phone layout, is unchanged.)
+  if (aspect >= 0.7) {
+    for (const side of [-1, 1])
+      // (from as far out as a phone's side flowers stand, 0.4 of the height, so the door
+      // shows through the same window)
+      for (let x = 0.42; x < aspect + 0.1; x += 0.24)
+        for (let y = -0.58; y < 0.62; y += 0.26) screen(pick(bed), (side * (x + r() * 0.1)) / aspect, y + (r() - 0.5) * 0.14, 7 + r() * 2.2, 0.3 + r() * 0.3);
+  }
   // bougainvillea spilling over the palace wall, and bushes either side of the door
   const wallSpan = Math.max(3.4, Z0 * TAN * aspect * 1.1);
   for (let x = -wallSpan; x < wallSpan; x += 0.32) items.push({ cell: r() < 0.82 ? 'bougainvillea' : 'sprig', x: x + r() * 0.2, y: 2.75 + r() * 0.75, z: 0.08 + r() * 0.3, size: 0.42 + r() * 0.3, rot: (r() - 0.5) * 2, flip: r() < 0.5, phase: r() * 6.28 });

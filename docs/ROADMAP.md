@@ -251,6 +251,15 @@ never change under a customer.
       - On the owner's Motorola: 60 fps, no frame over 50 ms, forward and back.
       - The studio's Replay plays the two steps with a pause between. The checks and
         the film capture jump with `window.__seek(p)`.
+- [x] The engagement invitation's opening flowers fill a computer's screen as they fill
+      a phone's (owner's request, 6 Nov 2026). Spread over a wide screen, the same
+      flowers had left the palace wall showing between the door and the edges.
+      - Wide screens now get flowers in proportion to their width.
+      - The band beside the door is filled, leaving the same window round the door a
+        phone shows.
+      - Phones are unchanged.
+      - Checked from 768×1024 to 2560×1080; the flowers part cleanly with no slow
+        frame.
 - [x] The hero's "Personalise a design" and "View the collection" work on phones
       again (owner's report, 5 Nov 2026). The statement scene, pulled up over the
       hero, lay on top of them and took their taps. The overlapping scenes now let
