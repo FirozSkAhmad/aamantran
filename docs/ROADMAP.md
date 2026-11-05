@@ -243,8 +243,8 @@ never change under a customer.
         plays the rest: the doors open, through them the gate opens, then the card
         and the names. Scrolling up plays the same two steps back (owner's choice).
       - "Scroll to open" shows only while it is at rest, never during an animation. On
-        phones it reads "Swipe up to open", with a finger pushing the screen up in
-        place of the mouse (owner's idea).
+        phones it reads "Swipe up to open", and in place of the mouse a hand holds a
+        phone while its thumb swipes up the screen (owner's idea).
       - A scroll during a step, or a trackpad's leftover momentum, is ignored.
       - The page no longer scrolls, so a phone's address bar stays put and the
         buttons are always on screen.

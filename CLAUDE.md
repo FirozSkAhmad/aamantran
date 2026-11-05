@@ -122,9 +122,9 @@ Drafts and sites are written to `data/` (git-ignored).
   ignored, so a trackpad's momentum never runs on into the next step.
 - "Scroll to open" shows only while the story is at rest. That was the owner's brief:
   a guest should always know when to scroll and when to watch.
-  - On a touch screen (`pointer: coarse`) it reads "Swipe up to open", with a finger
-    pushing the screen up in place of the mouse wheel. A couple's own wording for the
-    hint wins.
+  - On a touch screen (`pointer: coarse`) it reads "Swipe up to open". In place of the
+    mouse wheel, a hand holds a phone and its thumb swipes up the screen (owner's
+    idea). A couple's own wording for the hint wins.
 - With no scrolling the address bar never slides, so the stage is `100svh`.
 - `window.__seek(p)` jumps to any point (0 to 1). The visual checks and the film
   capture use it; the studio uses its `invite:play` and `invite:goto` messages.
