@@ -120,15 +120,15 @@ def engagement(browser):
     rec = Recorder(page)
     rec.tick(2.6, keep=False)  # the flowers settle in
     rec.still("engagement-palace-start")
-    top = page.evaluate("document.documentElement.scrollHeight - innerHeight")
 
+    # (the invitation plays in steps for guests; the film runs through it in one go)
     def scroll(p):
         e = p * p * (3 - 2 * p)
-        page.evaluate(f"scrollTo(0, {e * top})")
+        page.evaluate(f"window.__seek({e})")
 
     rec.tick(0.8)
     rec.tick(7.6, each=scroll)
-    rec.tick(2.2)  # the scrub catches up and the card finishes writing itself
+    rec.tick(2.2)  # the petals settle on the finished card
     rec.still("engagement-palace-card", rec.frames[-1])
     rec.tick(1.6)
     rec.save("engagement-palace")

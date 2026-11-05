@@ -438,3 +438,13 @@ html.night .nav-cta:hover { background: var(--ivory); color: var(--ink); }
   .process { height: 170vh; }
   .address { height: 170vh; }
 }
+
+/* On phones the scenes overlap (measure() pulls each one up under the last, so no
+   half-screen of empty page lies between them). A later scene's empty space then lay
+   over the last one's buttons and took their taps: the hero's "Personalise a design"
+   and "View the collection" did nothing (owner's report). So these scenes let taps
+   through, and only their own links and buttons take them. */
+@media (max-width: 760px) and (max-aspect-ratio: 4/5), (max-width: 560px) {
+  .statement, .collection, .details, .process, .address, .prices { pointer-events: none; }
+  :is(.statement, .collection, .details, .process, .address, .prices) :is(a, button, input, select, textarea, label, [tabindex]) { pointer-events: auto; }
+}

@@ -103,11 +103,11 @@ async function engagement(browser) {
   const rec = new Recorder(page, 'engagement');
   await rec.tick(2.6, { keep: false }); // the flowers settle in
   await rec.still('engagement-palace-start');
-  const top = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-  const scroll = (p) => page.evaluate((y) => scrollTo(0, y), (p * p * (3 - 2 * p)) * top);
+  // (the invitation plays in steps for guests; the film runs through it in one go)
+  const scroll = (p) => page.evaluate((e) => window.__seek(e), p * p * (3 - 2 * p));
   await rec.tick(0.8);
   await rec.tick(7.6, { each: scroll });
-  await rec.tick(2.6); // the scrub catches up and the names finish writing themselves
+  await rec.tick(2.6); // the petals settle on the finished card
   // the card still is the card alone: a falling petal caught mid-air can sit right over
   // the names or the venue, so the petal layer is hidden for this one picture
   await page.evaluate(() => (document.querySelector('#fx').style.visibility = 'hidden'));

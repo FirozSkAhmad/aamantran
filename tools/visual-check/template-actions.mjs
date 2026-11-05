@@ -35,7 +35,7 @@ async function open(venue, { ua, mobile = true } = {}) {
   await ctx.route(/^https:\/\/(www\.google\.com|calendar\.google\.com|maps\.app\.goo\.gl|maps\.google\.com)\//, (r) => r.fulfill({ contentType: 'text/html', body: '<title>outside</title>' }));
   await page.goto(`${BASE}/engagement-palace/?data=__act.json`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 120000 });
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await page.evaluate(() => window.__seek(1));
   await page.waitForFunction(() => document.body.classList.contains('shine'), null, { timeout: 60000 }).catch(() => {});
   await page.waitForTimeout(800);
   return { ctx, page };

@@ -32,7 +32,7 @@ for (const [label, size, query] of RUNS) {
   let worst = 0;
   let end = null;
   for (const at of STOPS) {
-    await page.evaluate((p) => scrollTo(0, p * (document.documentElement.scrollHeight - innerHeight)), at);
+    await page.evaluate((p) => window.__seek(p), at);
     if (at === 1) await page.waitForFunction(() => document.body.classList.contains('shine'), null, { timeout: 120000 }).catch(() => {});
     // sample a few times while the petals fall
     for (let i = 0; i < 6; i++) {
@@ -47,7 +47,7 @@ for (const [label, size, query] of RUNS) {
   }
   // scroll back out from the card: the petals go with it
   if (end) {
-    await page.evaluate(() => scrollTo(0, 0.6 * (document.documentElement.scrollHeight - innerHeight)));
+    await page.evaluate(() => window.__seek(0.6));
     await page.waitForFunction(() => window.__stage.petalCount().card < 0.01, null, { timeout: 120000 }).catch(() => {});
     await page.waitForTimeout(1500);
     const back = await page.evaluate(() => window.__stage.petalCount());

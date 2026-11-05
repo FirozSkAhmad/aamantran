@@ -1,13 +1,8 @@
-// Boots the engagement invitation: loads the details, builds the 3D stage and
-// ties one master timeline to the page's scroll.
+// Boots the engagement invitation: loads the details, builds the 3D stage and plays
+// one master timeline in steps, one step for each scroll.
 import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger.js';
 import { createStage, Z_END } from './stage.js';
 import { loadInvite, listenToStudio, tellStudio } from '/shared/invite-source.js';
-
-gsap.registerPlugin(ScrollTrigger);
-// phones resize the viewport as the address bar slides; don't re-layout for that
-ScrollTrigger.config({ ignoreMobileResize: true });
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -246,13 +241,10 @@ async function boot() {
   const rise = (sel, at, dur = 5) =>
     tl.fromTo(sel, { opacity: 0, y: 18, ...(soft && { filter: 'blur(8px)' }) }, { opacity: 1, y: 0, ...(soft && { filter: 'blur(0px)' }), duration: dur, ease: 'power2.out' }, at);
 
-  // One master timeline, 100 units long, scrubbed by the scroll.
-  const tl = gsap.timeline({
-    defaults: { ease: 'none' },
-    scrollTrigger: { trigger: '#track', start: 'top top', end: 'bottom bottom', scrub: reducedMotion ? true : 1.1 },
-  });
-  tl.to('#hint', { opacity: 0, y: 12, duration: 4 }, 0)
-    .to(S, { camZ: 6.0, duration: 30, ease: 'power1.inOut' }, 0) // the flowers part
+  // One master timeline, 100 units long. The page doesn't scroll: the story plays in
+  // steps (below), each scroll playing the next part through in its own time.
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
+  tl.to(S, { camZ: 6.0, duration: 30, ease: 'power1.inOut' }, 0) // the flowers part
     .to(S, { camZ: 5.1, duration: 20, ease: 'sine.inOut' }, 30)
     .to(S, { doors: 1, duration: 22, ease: 'power2.inOut' }, 30) // the doors open
     .to(S, { glow: 0.6, duration: 10, ease: 'power2.out' }, 32) // sunlight through the gap
@@ -298,21 +290,123 @@ async function boot() {
     raf = requestAnimationFrame(async () => {
       await stage.layout(innerWidth, viewH());
       placeCard();
-      ScrollTrigger.refresh();
     });
   });
 
-  // The studio can replay the opening or jump to the card. A guest's own scroll or
-  // touch always takes over from the autoplay.
-  let auto = null;
-  const scrollMax = () => document.documentElement.scrollHeight - viewH();
-  function glide(from, to, duration) {
-    auto?.kill();
-    const pos = { p: from };
-    scrollTo(0, from * scrollMax());
-    auto = gsap.to(pos, { p: to, duration, delay: from === to ? 0 : 0.3, ease: 'none', onUpdate: () => scrollTo(0, pos.p * scrollMax()) });
+  // --- The story in steps (owner's brief). A long scroll to scrub through it left
+  // guests unsure how far to go. Now each scroll plays one whole step: the flowers part
+  // and the doors open; then through the doors, the gate opens and the card arrives. The
+  // hint to scroll shows only while the story is at rest, so a guest always knows when to
+  // scroll and when to watch. Where it rests, in timeline units, and how each step
+  // plays: legs of [to, seconds, ease], so the walk and the card each take their time.
+  const STOPS = [0, 52, 100];
+  const LEGS = [
+    [[52, 3.4, 'sine.inOut']], // the flowers part and the doors open
+    [[80, 2.8, 'power1.inOut'], [100, 4.4, 'none']], // through the doors as the gate opens, then the card
+  ];
+  const hint = $('#hint');
+  let stop = 0; // where the story rests
+  let playing = null; // the step playing now, if any
+  function showHint(on, now = false) {
+    gsap.to(hint, { opacity: on ? 1 : 0, y: on ? 0 : 12, duration: now ? 0 : on ? 0.7 : 0.25, delay: on && !now ? 0.35 : 0, ease: 'power2.out', overwrite: true });
   }
-  for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, () => auto?.kill(), { passive: true });
+  // the opening's own settle counts as playing: a scroll waits for it, as for any step
+  const settling = gsap.to(S, { lift: 0, intro: 1, duration: reducedMotion ? 0.01 : 2.4, ease: 'power3.out', paused: true });
+  function go(dir, then) {
+    const to = stop + dir;
+    if (playing || settling.isActive() || to < 0 || to >= STOPS.length) return false;
+    showHint(false);
+    const run = gsap.timeline({
+      onComplete: () => {
+        playing = null;
+        stop = to;
+        showHint(to < STOPS.length - 1);
+        then?.();
+      },
+    });
+    if (reducedMotion) run.to(tl, { time: STOPS[to], duration: 0.01 });
+    else if (dir > 0) for (const [t, d, ease] of LEGS[stop]) run.to(tl, { time: t, duration: d, ease });
+    // back a step: the same part in reverse, quicker
+    else run.to(tl, { time: STOPS[to], duration: 0.55 * LEGS[to].reduce((s, leg) => s + leg[1], 0), ease: 'power2.inOut' });
+    playing = run;
+    return true;
+  }
+  // straight to a stop (the studio's buttons, and the visual checks)
+  function jump(to) {
+    playing?.kill();
+    playing = null;
+    stop = to;
+    tl.time(STOPS[to]);
+    showHint(to < STOPS.length - 1, true);
+  }
+
+  // A scroll is a gesture, not a distance: each one plays at most one step, and the
+  // rest of it (a trackpad's long tail of momentum, or a scroll while a step plays) is
+  // spent, so it never runs on into the next step.
+  let lastWheel = 0;
+  let spent = false;
+  let sum = 0;
+  addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastWheel > 240) {
+        spent = false;
+        sum = 0;
+      }
+      lastWheel = now;
+      if (spent) return;
+      sum += e.deltaY;
+      if (Math.abs(sum) < 24) return;
+      spent = true;
+      guest();
+      go(Math.sign(sum));
+    },
+    { passive: false },
+  );
+  // a swipe: one step each, up for the next, down to go back
+  let touchY = null;
+  addEventListener('touchstart', (e) => (touchY = e.touches.length === 1 ? e.touches[0].clientY : null), { passive: true });
+  addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.cancelable) e.preventDefault(); // no page scroll, no pull to refresh
+      if (touchY === null) return;
+      const dy = touchY - e.touches[0].clientY;
+      if (Math.abs(dy) < 36) return;
+      touchY = null;
+      guest();
+      go(Math.sign(dy));
+    },
+    { passive: false },
+  );
+  addEventListener('touchend', () => (touchY = null), { passive: true });
+  addEventListener('keydown', (e) => {
+    if (e.target.closest?.('a, button')) return; // their own keys
+    const dir = ['ArrowDown', 'PageDown', ' '].includes(e.key) ? 1 : ['ArrowUp', 'PageUp'].includes(e.key) ? -1 : 0;
+    if (!dir) return;
+    e.preventDefault();
+    guest();
+    go(dir);
+  });
+
+  // The studio can replay the opening or jump to the card. A guest's own scroll always
+  // takes over from the replay.
+  let auto = null;
+  function guest() {
+    auto?.kill();
+    auto = null;
+  }
+  function replay() {
+    guest();
+    jump(0);
+    const next = () => {
+      auto = null;
+      if (stop < STOPS.length - 1) go(1, () => (auto = gsap.delayedCall(1.2, next)));
+    };
+    auto = gsap.delayedCall(0.9, next);
+  }
   listenToStudio((msg) => {
     if (msg.type === 'invite:data' && msg.data?.couple) {
       data = msg.data;
@@ -320,16 +414,25 @@ async function boot() {
       days = fillCard(data, L);
       showCount();
       placeCard();
-    } else if (msg.type === 'invite:play') glide(0, 1, reducedMotion ? 0.01 : 9);
+    } else if (msg.type === 'invite:play') replay();
     else if (msg.type === 'invite:goto') {
-      const p = msg.to === 'start' ? 0 : 1;
-      glide(p, p, 0);
+      guest();
+      jump(msg.to === 'start' ? 0 : STOPS.length - 1);
     }
   });
+  // For the visual checks and the film capture: any point of the story, 0 to 1.
+  window.__seek = (p) => {
+    guest();
+    playing?.kill();
+    playing = null;
+    tl.time(p * 100);
+    stop = Math.max(0, STOPS.findLastIndex((s) => s <= p * 100 + 1e-6));
+    showHint(STOPS.slice(0, -1).some((s) => Math.abs(s - p * 100) < 0.01), true);
+  };
 
   $('#loader').classList.add('done');
   document.body.classList.add('ready');
-  gsap.to(S, { lift: 0, intro: 1, duration: reducedMotion ? 0.01 : 2.4, ease: 'power3.out' });
+  settling.play();
   tellStudio({ type: 'invite:ready' });
 }
 

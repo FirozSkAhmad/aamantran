@@ -48,7 +48,7 @@ await page.waitForFunction(() => document.body.classList.contains('ready'), null
 const ready = (Date.now() - t0) / 1000;
 const calls = [];
 for (const at of STOPS) {
-  await page.evaluate((p) => scrollTo(0, p * (document.documentElement.scrollHeight - innerHeight)), at);
+  await page.evaluate((p) => window.__seek(p), at);
   await page.waitForTimeout(3000);
   calls.push(await page.evaluate(() => {
     const f = window.__cost.frames.slice(-10);

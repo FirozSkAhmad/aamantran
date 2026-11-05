@@ -89,7 +89,7 @@ for (const [[w, h], name] of plan) {
   await page.route(`${BASE}/engagement-palace/__fit.json`, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(data) }));
   await page.goto(`${BASE}/engagement-palace/?data=__fit.json`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 120000 });
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await page.evaluate(() => window.__seek(1));
   // the card is finished when its sheen starts (a slow renderer takes a while to get there)
   await page.waitForFunction(() => document.body.classList.contains('shine'), null, { timeout: 60000 }).catch(() => {});
   await page.waitForTimeout(1500);

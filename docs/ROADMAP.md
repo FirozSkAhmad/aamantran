@@ -237,6 +237,23 @@ never change under a customer.
       - **Measured on the owner's Motorola (return visit):** no frame over 50 ms while
         the words and the phone rise, and the film starts 1.96 s into the flight.
 
+- [x] The engagement invitation plays in steps (owner's brief, 5 Nov 2026). A long
+      scroll to scrub through it left guests unsure how far to go.
+      - Now one scroll plays the flowers parting and the doors opening, and it rests
+        on the golden gate. The next scroll walks through, opens the gate, and brings
+        the card and the names.
+      - "Scroll to open" shows only while it is at rest, never during an animation.
+      - A scroll during a step, or a trackpad's leftover momentum, is ignored.
+      - The page no longer scrolls, so a phone's address bar stays put and the
+        buttons are always on screen.
+      - On the owner's Motorola: 60 fps, no frame over 50 ms.
+      - The studio's Replay plays the two steps with a pause between. The checks and
+        the film capture jump with `window.__seek(p)`.
+- [x] The hero's "Personalise a design" and "View the collection" work on phones
+      again (owner's report, 5 Nov 2026). The statement scene, pulled up over the
+      hero, lay on top of them and took their taps. The overlapping scenes now let
+      taps through except on their own links and buttons. All 20 of the landing's
+      links and buttons were tap-checked at 412×804, 390×664 and 375×548.
 - [x] The closing and footer on phones no longer glitch (owner's report, 5 Nov 2026).
       Recorded on the Motorola with `adb screenrecord`, two causes showed.
       - **Grey wash:** night faded the whole page's colour over 1.2 s, so mid-scroll

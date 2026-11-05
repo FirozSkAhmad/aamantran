@@ -36,7 +36,7 @@ Drafts and sites are written to `data/` (git-ignored).
 | `site/catalog.json` | Brand, plans and prices, occasions, templates with films and posters |
 | `site/qr.js` | Styled QR codes (landing and studio) |
 | `studio/`, `site/studio.js`, `site/studio.css` | The studio. Per-template forms are in `FORMS` (moving to `template.json`) |
-| `engagement-palace/`, `wedding-gatefold/` | The two templates. Each reads its data via `shared/invite-source.js` |
+| `engagement-palace/`, `wedding-gatefold/` | The two templates. Each reads its data via `shared/invite-source.js`. The engagement one plays its story in steps, one for each scroll (see below) |
 | `api/`, `vercel.json`, `package.json` | The hosted backend on Vercel: drafts, name check, publishing (`invitations.js`) and customer links at `/i/<name>/` (`site.js`). Same contract as `serve.py` |
 | `db/` | Postgres schema for Neon and `migrate.mjs` (`npm run migrate`, after `vercel env pull`) |
 | `serve.py` | Dev server: static files, `/api/drafts`, `/api/invitations`, `/api/names`, customer links |
@@ -60,7 +60,10 @@ Drafts and sites are written to `data/` (git-ignored).
     read as tilted on a phone), scenes hold for less (the phone heights at the end of
     `landing.css`), and `measure()` pulls each scene up
     (a negative top margin) so its words arrive as the last scene's leave. Without
-    that, each hand-over scrolled half a screen of empty page.
+    that, each hand-over scrolled half a screen of empty page. Because they overlap,
+    those scenes let taps through (`pointer-events: none`, except on their links and
+    buttons). Otherwise a scene's empty space covered the buttons of the one before
+    it: the hero's two buttons did nothing on phones.
   - Segments marked `'linear'` move the phone **with the page**: `glue: 1` means the
     scene follows exactly, with no smoothing. `'jump'` switches while the phone is out
     of sight. The scene never sweeps the phone across the window to an off-screen
@@ -102,6 +105,22 @@ Drafts and sites are written to `data/` (git-ignored).
       fades there. Half-faded, the phone hung over the closing like a ghost.
 - **QR codes** (`site/qr.js`) keep a 2-module quiet margin inside the SVG, and draw
   the alignment squares whole. Both are needed for large codes to scan.
+
+## The engagement template plays in steps (`engagement-palace/js/main.js`)
+
+- The page never scrolls. One master timeline (100 units) holds the whole story.
+- Each scroll gesture (a wheel turn, a swipe, an arrow key) plays one step through,
+  in its own time. `STOPS` are where the story rests; `LEGS` say how each step plays.
+  - Step 1: the flowers part and the doors open, ending on the golden gate.
+  - Step 2: through the doors, the gate opens, then the card and the names.
+  - Scrolling up goes back a step.
+- A gesture is spent once it has played a step, and scrolls while a step plays are
+  ignored, so a trackpad's momentum never runs on into the next step.
+- "Scroll to open" shows only while the story is at rest. That was the owner's brief:
+  a guest should always know when to scroll and when to watch.
+- With no scrolling the address bar never slides, so the stage is `100svh`.
+- `window.__seek(p)` jumps to any point (0 to 1). The visual checks and the film
+  capture use it; the studio uses its `invite:play` and `invite:goto` messages.
 
 ## Before pushing a change to the landing page
 

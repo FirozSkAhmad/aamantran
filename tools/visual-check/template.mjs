@@ -26,7 +26,7 @@ await page.waitForTimeout(3000);
 
 const stops = o.at ? String(o.at).split(',').map(Number) : Array.from({ length: o.points }, (_, i) => i / (o.points - 1));
 for (const [i, p] of stops.entries()) {
-  await page.evaluate((p) => scrollTo(0, p * (document.documentElement.scrollHeight - innerHeight)), p);
+  await page.evaluate((p) => window.__seek(p), p);
   await page.waitForTimeout(o.wait);
   await page.screenshot({ path: path.join(dir, `${String(i).padStart(2, '0')}-${Math.round(p * 100)}.png`) });
 }
