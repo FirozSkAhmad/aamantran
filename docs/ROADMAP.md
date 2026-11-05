@@ -261,6 +261,11 @@ never change under a customer.
         the edges (so they part first), with a few below the door.
       - The mix is roses, cosmos, peonies and daisies with sprigs between them, never
         the same bloom twice running.
+      - The owner's screenshot (1907×863) still showed gaps: wall at the sides, floor
+        below the door. Now the layout fills every gap itself. It checks the screen on
+        a fine grid, nearest the door first, and adds a bloom wherever none covers,
+        outside the door's window. Bare wall outside the door is down from 8–13 % to
+        about 1.3 % at every desktop size (a phone shows 3 %).
       - Phones are unchanged.
       - Checked from 768×1024 to 2560×1080; the flowers part cleanly with no slow
         frame.

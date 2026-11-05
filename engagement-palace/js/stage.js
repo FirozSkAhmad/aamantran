@@ -196,9 +196,14 @@ function flowerLayout(aspect, seed = 7) {
     return table[0][0];
   };
   const items = [];
+  // where each opening bloom lies on the screen, in heights of the screen, and how far
+  // round its middle it really covers (a sprig or baby's breath is mostly air)
+  const discs = [];
+  const COVER = { daisy: 0.44, cosmos: 0.42, rose: 0.4, peony: 0.4, bougainvillea: 0.33, sprig: 0.15, babysbreath: 0.2 };
   const screen = (cell, fx, fy, z, size) => {
     const hh = (Z0 - z) * TAN;
     items.push({ cell, x: fx * hh * aspect, y: EYE + fy * hh, z, size: size * hh, rot: (r() - 0.5) * 1.4, flip: r() < 0.5, phase: r() * 6.28 });
+    discs.push({ x: fx * aspect, y: fy, r: size * COVER[cell] });
   };
   const more = Math.max(1, aspect * 0.75);
   const canopy = [['bougainvillea', 0.68], ['daisy', 0.14], ['sprig', 0.18]];
@@ -239,6 +244,33 @@ function flowerLayout(aspect, seed = 7) {
     }
     // below the door, reaching up to its threshold as a phone's do
     for (let i = 0; i < 6; i++) screen(vary(), ((i / 5 - 0.5) * 0.95 + (r() - 0.5) * 0.12) / aspect, -0.64 - r() * 0.24, 7.4 + r() * 1.2, 0.52 + r() * 0.22);
+    // Then every gap still left (random blooms leave a few on a wide screen: the owner's
+    // screenshot showed wall and arches at the sides and floor below the door) gets a
+    // bloom of its own. The screen is checked on a fine grid, nearest the door first,
+    // and each point no bloom covers, outside the door's window, gets one, sized by its
+    // distance from the door like the frame, and never so big that it covers the door.
+    const dense = [['rose', 0.2], ['cosmos', 0.26], ['peony', 0.2], ['daisy', 0.18], ['bougainvillea', 0.16]];
+    const WIN = { x: 0.32, y0: -0.44, y1: 0.66 }; // the door, its carved arch and garland
+    const pts = [];
+    for (let y = -1.02; y <= 1.02; y += 0.07)
+      for (let x = -aspect - 0.02; x <= aspect + 0.02; x += 0.07) {
+        const out = Math.hypot(Math.max(0, Math.abs(x) - WIN.x), Math.max(0, WIN.y0 - y, y - WIN.y1)); // how far outside the window
+        if (out > 0) pts.push({ x, y, out, d: Math.hypot(x, (y - 0.1) * 0.8) });
+      }
+    pts.sort((p, q) => p.d - q.d);
+    for (const p of pts) {
+      if (discs.some((c) => (p.x - c.x) ** 2 + (p.y - c.y) ** 2 < c.r * c.r)) continue;
+      const cell = (() => {
+        let c = pick(dense);
+        if (c === last) c = pick(dense);
+        return (last = c);
+      })();
+      // (below the door a bloom may overlap its foot a little, as a phone's does, rather
+      // than shrinking into a row of tiny ones along the threshold)
+      const reach = p.out + (p.y < WIN.y0 ? 0.14 : 0.06);
+      const size = Math.min(0.42 + Math.max(0, p.d - 0.5) * 0.38, reach / COVER[cell]);
+      screen(cell, (p.x + (r() - 0.5) * 0.05) / aspect, p.y + (r() - 0.5) * 0.05, 7.2 + Math.min(1.8, Math.max(0, p.d - 0.5) * 0.9) + r() * 0.4, Math.max(0.26, size) * (0.94 + r() * 0.12));
+    }
   }
   // bougainvillea spilling over the palace wall, and bushes either side of the door
   const wallSpan = Math.max(3.4, Z0 * TAN * aspect * 1.1);
