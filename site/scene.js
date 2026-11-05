@@ -428,7 +428,7 @@ function cameraBack() {
 
 // films: the invitation films; posters: each film's first frame, shown until the film
 // plays; stills: a card image of each design, used in the chat preview.
-export async function createScene(canvas, { films, posters: posterUrls = {}, stills: stillUrls, domain = 'yourdomain.in', reducedMotion, low }) {
+export async function createScene(canvas, { films, posters: posterUrls = {}, stills: stillUrls, domain = 'yourdomain.in', fontsReady = Promise.resolve(), reducedMotion, low }) {
   const loader = new THREE.TextureLoader();
   const load = async (urls) => {
     const out = {};
@@ -440,7 +440,12 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
     );
     return out;
   };
-  const [stills, posters] = await Promise.all([load(stillUrls), load(posterUrls)]);
+  // Before the curtain lifts the phone shows only the first design, so only its
+  // pictures load now; the others follow once the phone is built (loadTheRest).
+  const FIRST = 'engagement';
+  const only = (urls, first) => Object.fromEntries(Object.entries(urls).filter(([k]) => (k === FIRST) === first));
+  const [stills, posters] = await Promise.all([load(only(stillUrls, true)), load(only(posterUrls, true))]);
+  performance.mark('open:images');
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   // A phone draws this canvas over its whole screen at up to 3 pixels per point, which
@@ -458,6 +463,7 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
+  performance.mark('open:lighting');
   scene.environmentIntensity = 0.95;
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
@@ -511,6 +517,7 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
   scene.add(shadow);
 
   // --- what the screen can show: the films, and a few still cards
+  await fontsReady; // the cards are set in the house fonts
   const screens = {
     engagement: film(films.engagement),
     wedding: film(films.wedding),
@@ -522,7 +529,7 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
     if (!s.video) continue;
     s.ready = false;
     s.video.addEventListener('playing', () => (s.ready = true));
-    s.still = posters[k] || stills[k];
+    s.still = posters[k] || stills[k] || posters[FIRST]; // the first design stands in until a design's own picture arrives
   }
   let showing = '';
   let wanted = 'engagement';
@@ -656,13 +663,29 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
   layout(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
   for (const t of [mask, sheenTex, shadowMat.map, screens.soon.texture, screens.chat.texture, screens.thanks.texture, ...Object.values(stills), ...Object.values(posters)]) renderer.initTexture(t);
   // both kinds of screen shader, so the first film doesn't stall a frame
+  performance.mark('open:textures');
   await renderer.compileAsync(scene, camera);
+  performance.mark('open:compiled');
   const first = screenMat.map;
   screenMat.map = screens.engagement.texture;
   screenMat.needsUpdate = true;
   await renderer.compileAsync(scene, camera);
   screenMat.map = first;
   screenMat.needsUpdate = true;
+
+  // the other designs' pictures, quietly, once the phone is ready
+  (async function loadTheRest() {
+    const [moreStills, morePosters] = await Promise.all([load(only(stillUrls, false)), load(only(posterUrls, false))]);
+    for (const t of [...Object.values(moreStills), ...Object.values(morePosters)]) renderer.initTexture(t);
+    Object.assign(stills, moreStills);
+    Object.assign(posters, morePosters);
+    for (const [k, s] of Object.entries(screens)) {
+      if (!s.video || !(posters[k] || stills[k])) continue;
+      s.still = posters[k] || stills[k];
+      // (the stand-in is the first design's picture, so ask what's showing, not which picture)
+      if (screens[showing] === s && !s.ready) setMap(s.still);
+    }
+  })().catch(() => {}); // a missing picture leaves the first design's in its place
 
   let running = false;
   return {

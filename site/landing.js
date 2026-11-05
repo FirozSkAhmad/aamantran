@@ -166,11 +166,15 @@ async function boot() {
   const mark = $('#curtain-mark');
   mark.replaceChildren(...[...mark.textContent].map((c) => el('span', { text: c })));
   const letters = $$('span', mark);
-  gsap.to(letters, { opacity: 1, y: 0, duration: 1.2, ease: EASE, stagger: 0.05 });
+  // paced so the name has settled (about 1.2 s) just as a phone has built the 3D scene
+  gsap.to(letters, { opacity: 1, y: 0, duration: 0.95, ease: EASE, stagger: 0.035 });
   const fill = $('#curtain-fill');
   let done = 0;
   const step = () => gsap.to(fill, { scaleX: ++done / 3, duration: 0.9, ease: 'power2.out' });
   const started = performance.now();
+  // milestones of the opening, read on a real phone to see what it waits on (README)
+  const milestone = (name) => performance.mark(`open:${name}`);
+  milestone('boot');
 
   // The 3D code downloads while the fonts load: it's the largest wait on a phone.
   const sceneCode = import('./scene.js');
@@ -181,8 +185,20 @@ async function boot() {
     step();
   });
   const cat = await loadCatalog();
+  milestone('catalog');
   step();
+
+  // The 3D phone starts building now, loading its pictures while the fonts arrive; it
+  // waits for the fonts itself, only where it sets words on its cards.
+  const filmKey = (t) => (t.occasion === 'wedding' ? 'wedding' : 'engagement');
+  const urls = (field) => Object.fromEntries(cat.templates.filter((t) => t[field]).map((t) => [filmKey(t), t[field]]));
+  const sceneBuilt = sceneCode.then(({ createScene }) =>
+    createScene($('#stage'), { films: urls('video'), posters: urls('poster'), stills: urls('still'), domain: cat.brand.domain, fontsReady: fonts, reducedMotion, low: lowEnd }),
+  );
+  sceneBuilt.catch(() => {}); // reported below, where the page waits for it
+
   await fonts;
+  milestone('fonts');
 
   const items = renderCollection(cat);
   const itemScreens = cat.templates.map((t) => (!t.video ? 'soon' : t.occasion === 'wedding' ? 'wedding' : 'engagement'));
@@ -206,18 +222,15 @@ async function boot() {
 
   // the 3D phone
   let scene = null;
-  const films = Object.fromEntries(cat.templates.filter((t) => t.video).map((t) => [t.occasion === 'wedding' ? 'wedding' : 'engagement', t.video]));
-  const stills = Object.fromEntries(cat.templates.filter((t) => t.still).map((t) => [t.occasion === 'wedding' ? 'wedding' : 'engagement', t.still]));
-  const posters = Object.fromEntries(cat.templates.filter((t) => t.poster).map((t) => [t.occasion === 'wedding' ? 'wedding' : 'engagement', t.poster]));
   try {
-    const { createScene } = await sceneCode;
-    scene = await createScene($('#stage'), { films, posters, stills, domain: cat.brand.domain, reducedMotion, low: lowEnd });
+    scene = await sceneBuilt;
+    milestone('scene');
   } catch (err) {
     console.warn('The 3D scene is unavailable; the page works without it.', err);
     document.documentElement.classList.add('no-3d');
   }
   step();
-  await new Promise((r) => setTimeout(r, Math.max(0, 1500 - (performance.now() - started))));
+  await new Promise((r) => setTimeout(r, Math.max(0, 1200 - (performance.now() - started))));
 
   // --- measure the page: where each section begins, how long it holds, and where
   // the phone can stand beside the words in each one
@@ -682,16 +695,18 @@ async function boot() {
     },
   });
   open
-    .to(letters, { opacity: 0, y: -16, duration: 0.6, ease: 'power2.in', stagger: 0.025 })
+    .to(letters, { opacity: 0, y: -16, duration: 0.42, ease: 'power2.in', stagger: 0.018 })
     .to('.curtain-line', { opacity: 0, duration: 0.4 }, '<')
-    .to('#curtain', { yPercent: -100, duration: reducedMotion ? 0.01 : 1.4, ease: 'expo.inOut' }, '-=0.1')
+    // (an expo ease barely moved for its first half-second: on a real phone that read as
+    // a blank pause after the name faded, so the curtain now moves from the start)
+    .to('#curtain', { yPercent: -100, duration: reducedMotion ? 0.01 : 1.2, ease: 'power3.inOut', onStart: () => milestone('lift') }, '-=0.3')
     .add(() => {
       introDone = true;
       if (reducedMotion) scene?.playFilms(true);
       else intro.flying = true; // see fly()
       reveal($('#hero-title'));
       rise($$('[data-rise="hero"]'), 0.35);
-    }, '-=0.75');
+    }, '<0.12'); // as the curtain starts to rise, so what it uncovers is already arriving
 }
 
 boot().catch((err) => {

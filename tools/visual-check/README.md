@@ -67,9 +67,14 @@ opening with `performance.mark`s. `adb reverse/forward --remove-all` when done.
 
 Measured on a Motorola Edge 40 Neo (Mali-G610, 8 cores, 90 Hz, Chrome 156; 5 Nov
 2026): 84 fps average while swiping the whole page, 11 of 6,566 frames over 50 ms,
-none over 100 ms. The curtain was gone 5.6 s after a first visit and 3.9 s after a
-cached one (6.7 s and 4.4 s before the opening stopped waiting on the gold line and
-fetched every script at once).
+none over 100 ms.
+
+The opening marks each step as `open:boot`, `open:catalog`, `open:fonts`,
+`open:images`, `open:lighting`, `open:textures`, `open:compiled`, `open:scene` and
+`open:lift` (the curtain starts to rise). Read them with
+`performance.getEntriesByType('mark')`, clearing the cache first for a first visit
+(`Network.clearBrowserCache` over DevTools). On that phone the curtain starts to rise
+2.4 s into a first visit on a good connection and about 2.1 s on a return visit.
 
 ## Things learned the hard way
 

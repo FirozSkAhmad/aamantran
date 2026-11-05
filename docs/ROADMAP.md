@@ -206,9 +206,14 @@ never change under a customer.
       came from it: no empty screen after "How it works" and "Your link", and a faster
       opening (it was waiting on the gold line's animation, and fetching scripts one
       by one). Method in `tools/visual-check/README.md`.
-- [ ] The opening on a first visit still takes about 4 s before the curtain moves on a
-      phone (downloads plus building the 3D phone). Next: load only the first film's
-      poster before lifting, and the rest after.
+- [x] A faster opening on phones (5 Nov 2026, measured on the same phone): the
+      curtain now starts to rise 2.4 s into a first visit on a good connection (3.6 to
+      4.7 s when the phone's network is slow) and 2.1 to 3.0 s on a return visit, from
+      about 4.6 s and 2.5 s. The house fonts are served from this site
+      (`site/fonts.css`), the 3D phone loads its pictures while the fonts arrive and
+      fetches the other designs' after the curtain, the name settles in 1.2 s, and the
+      curtain moves from its first frame with a soft lower edge, as the headline and
+      the phone arrive. `open:*` performance marks time each step.
 
 - [x] A preview of the site on Vercel, so the owner can look without running it
       locally: https://aamantran-five.vercel.app (deployed from `landing-redesign`
