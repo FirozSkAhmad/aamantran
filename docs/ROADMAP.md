@@ -254,9 +254,13 @@ never change under a customer.
 - [x] The engagement invitation's opening flowers fill a computer's screen as they fill
       a phone's (owner's request, 6 Nov 2026). Spread over a wide screen, the same
       flowers had left the palace wall showing between the door and the edges.
-      - Wide screens now get flowers in proportion to their width.
-      - The band beside the door is filled, leaving the same window round the door a
-        phone shows.
+      - A first try filled the gap with a grid of same-sized daisies. The owner said
+        it wasn't looking good: it read as wallpaper.
+      - Now wide screens get what a phone has: a frame of blooms round the door, the
+        size a phone's are beside it, growing larger and nearer the camera towards
+        the edges (so they part first), with a few below the door.
+      - The mix is roses, cosmos, peonies and daisies with sprigs between them, never
+        the same bloom twice running.
       - Phones are unchanged.
       - Checked from 768×1024 to 2560×1080; the flowers part cleanly with no slow
         frame.

@@ -200,10 +200,7 @@ function flowerLayout(aspect, seed = 7) {
     const hh = (Z0 - z) * TAN;
     items.push({ cell, x: fx * hh * aspect, y: EYE + fy * hh, z, size: size * hh, rot: (r() - 0.5) * 1.4, flip: r() < 0.5, phase: r() * 6.28 });
   };
-  // A wide screen gets more flowers in proportion, so they lie as thick as on a phone:
-  // spread over three times the width, the same number left the wall showing through.
-  // (Phones, narrower than 0.7, keep exactly the count and layout they always had.)
-  const more = Math.max(1, aspect / 0.7);
+  const more = Math.max(1, aspect * 0.75);
   const canopy = [['bougainvillea', 0.68], ['daisy', 0.14], ['sprig', 0.18]];
   const bed = [['daisy', 0.3], ['cosmos', 0.22], ['peony', 0.1], ['rose', 0.1], ['sprig', 0.16], ['babysbreath', 0.12]];
   for (let i = 0; i < 26 * more; i++) screen(pick(canopy), (r() * 2 - 1) * 1.15, 0.55 + r() * 0.65, 7 + r() * 2.2, 0.42 + r() * 0.35);
@@ -213,16 +210,35 @@ function flowerLayout(aspect, seed = 7) {
     screen(pick(bed), side * (0.72 + r() * 0.5), -0.5 + r() * 1.1, 7.4 + r() * 1.8, 0.32 + r() * 0.3);
   }
   for (let i = 0; i < 8; i++) screen(pick([['babysbreath', 0.5], ['daisy', 0.5]]), (r() * 2 - 1) * 0.6, i % 2 ? -0.3 - r() * 0.15 : 0.45 + r() * 0.15, 5.4 + r() * 1.2, 0.16 + r() * 0.1);
-  // On a wide screen the side flowers above stand out at its far edges, and the band
-  // between them and the door showed bare wall. Fill it, in heights of the screen (as
-  // the door is), leaving the window round the door that a phone shows. (Last, so the
-  // random sequence, and so the phone layout, is unchanged.)
+  // A wide screen: the flowers above, spread over three times a phone's width, left
+  // bare palace wall either side of the door. A phone's charm is a few large blooms
+  // close up round a large door, so a wide screen gets the same: a frame of blooms
+  // round the door, the size a phone's are beside it, growing larger and nearer the
+  // camera towards the edges (and so parting first), with a few large ones below the
+  // door. Measured in heights of the screen, as the door is. (A grid of same-sized
+  // daisies filling the gap read as wallpaper, owner's feedback.) Last, so the random
+  // sequence, and so the phone layout, is unchanged.
   if (aspect >= 0.7) {
-    for (const side of [-1, 1])
-      // (from as far out as a phone's side flowers stand, 0.4 of the height, so the door
-      // shows through the same window)
-      for (let x = 0.42; x < aspect + 0.1; x += 0.24)
-        for (let y = -0.58; y < 0.62; y += 0.26) screen(pick(bed), (side * (x + r() * 0.1)) / aspect, y + (r() - 0.5) * 0.14, 7 + r() * 2.2, 0.3 + r() * 0.3);
+    const frame = [['rose', 0.16], ['cosmos', 0.22], ['peony', 0.17], ['daisy', 0.17], ['bougainvillea', 0.12], ['sprig', 0.08], ['babysbreath', 0.08]];
+    // (never the same bloom twice running, so no clump of one kind)
+    let last = '';
+    const vary = () => {
+      let c = pick(frame);
+      if (c === last) c = pick(frame);
+      return (last = c);
+    };
+    for (const side of [-1, 1]) {
+      for (let x = 0.48; x < aspect + 0.25; ) {
+        const size = 0.44 + (x - 0.48) * 0.38;
+        for (let y = -1.02 + r() * size * 0.3; y < 0.66; y += size * 0.64) {
+          const z = 7.2 + Math.min(1.8, (x - 0.48) * 0.9) + r() * 0.4;
+          screen(vary(), (side * (x + (r() - 0.5) * size * 0.3)) / aspect, y + (r() - 0.5) * size * 0.25, z, size * (0.85 + r() * 0.3));
+        }
+        x += size * 0.64;
+      }
+    }
+    // below the door, reaching up to its threshold as a phone's do
+    for (let i = 0; i < 6; i++) screen(vary(), ((i / 5 - 0.5) * 0.95 + (r() - 0.5) * 0.12) / aspect, -0.64 - r() * 0.24, 7.4 + r() * 1.2, 0.52 + r() * 0.22);
   }
   // bougainvillea spilling over the palace wall, and bushes either side of the door
   const wallSpan = Math.max(3.4, Z0 * TAN * aspect * 1.1);
