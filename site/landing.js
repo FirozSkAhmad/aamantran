@@ -140,6 +140,9 @@ const SCREENS_IN_DETAILS = ['chat', 'engagement', 'thanks'];
 // these sets off a whole turn that plays out in its own time (TURN_TIME seconds), so a
 // single scroll always ends on the next design's screen, never on the back.
 const COLL_TURNS = [0.3, 0.62];
+// a phone's collection is shorter, so the last design is handed over earlier to keep
+// about the same room as the others
+const COLL_TURNS_NARROW = [0.26, 0.56];
 const TURN_TIME = 1.9;
 // Each half of a turn eases in and out, so the phone slows as it shows its back and
 // carries on round without stopping there.
@@ -496,7 +499,7 @@ async function boot() {
 
     // which design the collection is on, and which fact the details are on
     const cp = span(y, M.co, M.co + M.coLen);
-    const at = y < M.de ? COLL_TURNS.filter((t) => cp >= t).length : items.length - 1;
+    const at = y < M.de ? (narrow ? COLL_TURNS_NARROW : COLL_TURNS).filter((t) => cp >= t).length : items.length - 1;
     const fp = span(y, M.de, M.de + M.deLen);
     const f = Math.min(2, Math.floor(fp * 3));
 
@@ -513,11 +516,15 @@ async function boot() {
     pose = { ...pose, turns: turnClock.v, ry: pose.ry - 0.42 * half };
     if (scene && introDone) {
       scene.setPose(pose);
-      const inCollection = y >= M.co - H * 0.5 && y < M.de - H * 0.5;
+      // On a phone the details arrive while the collection is letting go (the scenes
+      // overlap), so its last design stays on the screen until its words have faded,
+      // rather than half a window before the details begin.
+      const collectionEnds = narrow ? M.co + M.coLen + H * 0.06 : M.de - H * 0.5;
+      const inCollection = y >= M.co - H * 0.5 && y < collectionEnds;
       scene.setScreen(
         y < M.co - H * 0.5 ? 'engagement'
           : inCollection ? itemScreens[at]
-          : y < M.de + M.deLen + H * 0.5 ? SCREENS_IN_DETAILS[f]
+          : y < Math.max(M.de + M.deLen + H * 0.5, collectionEnds) ? SCREENS_IN_DETAILS[f]
           : 'engagement',
         // while the phone is turning between designs, the screen changes only once its back is to us
         inCollection && turnClock.v !== turnClock.to,
