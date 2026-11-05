@@ -242,7 +242,9 @@ never change under a customer.
       - Now one scroll parts the flowers, and it rests at the first door. The next
         plays the rest: the doors open, through them the gate opens, then the card
         and the names. Scrolling up plays the same two steps back (owner's choice).
-      - "Scroll to open" shows only while it is at rest, never during an animation.
+      - "Scroll to open" shows only while it is at rest, never during an animation. On
+        phones it reads "Swipe up to open", with a finger pushing the screen up in
+        place of the mouse (owner's idea).
       - A scroll during a step, or a trackpad's leftover momentum, is ignored.
       - The page no longer scrolls, so a phone's address bar stays put and the
         buttons are always on screen.

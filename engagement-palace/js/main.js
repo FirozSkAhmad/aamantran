@@ -11,6 +11,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 const LABELS = {
   hint: 'Scroll to open',
+  hintTouch: 'Swipe up to open',
   daysToGo: 'days to go',
   dayToGo: 'day to go',
   today: 'Today is the day',
@@ -115,7 +116,9 @@ function fillCard(d, L) {
   $('.t-date .yr').textContent = w.year;
   $('.t-venue .vn').textContent = d.venue?.name || '';
   $('.t-venue .vc').textContent = d.venue?.city || '';
-  $('#hint span').textContent = L.hint;
+  // on a phone you swipe, not scroll (a couple's own wording for the hint wins, though)
+  const touch = matchMedia('(pointer: coarse)').matches;
+  $('#hint span').textContent = touch && !(d.labels?.hint && !d.labels?.hintTouch) ? L.hintTouch : L.hint;
   const dir = $('#dir');
   dir.href = mapsLink(d.venue);
   dir.querySelector('span').textContent = L.directions;
