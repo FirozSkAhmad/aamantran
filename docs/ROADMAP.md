@@ -202,11 +202,15 @@ never change under a customer.
 ### Step 2: before launch
 
 - [x] A preview of the site on Vercel, so the owner can look without running it
-      locally: https://aamantran-five.vercel.app (deployed 5 Nov 2026 from
-      `landing-redesign` with `vercel deploy --prod`; `.vercelignore` keeps out
-      `data/`, the dev server, tools and notes). Static files only: the studio's
-      phone QR (drafts), name check and publishing need `serve.py`, so they fail
-      there until the backend exists.
+      locally: https://aamantran-five.vercel.app (deployed from `landing-redesign`
+      with `vercel deploy --prod`; `.vercelignore` keeps out `data/`, the dev server,
+      tools and notes).
+      - The studio's phone QR works there: `api/drafts` (Vercel functions in Mumbai,
+        `bom1`) keep drafts in the private Blob store `aamantran-drafts`, with the
+        same contract as `serve.py`. Checked 5 Nov 2026: a QR scanned from the live
+        studio opens the edited names on a phone.
+      - Still only in `serve.py`: the name check (`/api/names`) and publishing
+        (`/api/invitations`, customer links). Those belong to the real backend.
 - [ ] Choose the brand domain (owner: try `aamantran.co.in` if it frees up around
       12 Nov), then replace `yourdomain.in` / `hello@yourdomain.in`
       in the catalogue (owner).

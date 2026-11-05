@@ -5,3 +5,5 @@ __pycache__/
 # visual checks: installed packages and output frames
 tools/visual-check/node_modules/
 tools/visual-check/out/
+.vercel
+.env*
