@@ -485,9 +485,7 @@ export function frameGeometry({ hw, floor, spring, band, lobes = 5 }) {
   const arcAll = pointedUp(ow, spring, 0.22, 24);
   const arc = arcAll.slice(0, -1);
   const apexOuter = arcAll[24][1];
-  // a gilded bud on the crown (it was a tall spire, about a tenth of a computer's screen,
-  // and forced the whole arch down to fit it in view)
-  const finial = apexOuter + band * 0.5;
+  const finial = apexOuter + band * 0.9;
   const plinth = band * 0.25;
   const outer = [
     [-ow - plinth, floor], [-ow - plinth, floor + 0.28], [-ow, floor + 0.32],

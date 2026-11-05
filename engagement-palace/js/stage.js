@@ -23,16 +23,14 @@ const POOL_FAR = -17;
 const SKY_Z = -45;
 
 // The freestanding arch is shaped for the screen so it frames the final view. On wide
-// screens it sits a little lower, so open sky shows around its crown. `fit` lowers it,
-// shortening its legs, until its crown is in view (see build()); its width stays, and
-// so the card's.
-function innerArch(aspect, fit = 1) {
+// screens it sits a little lower, so open sky shows around its crown.
+function innerArch(aspect) {
   const halfH = (Z_END - INNER_Z) * TAN;
   const hw = Math.min(halfH * aspect * 0.8, halfH * 0.75);
   const rise = archRise(hw);
-  const apex = FLOOR + (EYE + halfH * (aspect < 1 ? 0.86 : 0.78) - FLOOR) * fit;
+  const apex = EYE + halfH * (aspect < 1 ? 0.86 : 0.78);
   const band = Math.min(Math.max(hw * 0.36, 0.12), 0.22); // wide enough to carry a full garland
-  return { hw, rise, apex, band, spring: apex - rise, jamb: apex - rise - FLOOR, halfH, halfW: halfH * aspect, fit };
+  return { hw, rise, apex, band, spring: apex - rise, jamb: apex - rise - FLOOR, halfH, halfW: halfH * aspect };
 }
 
 const seeded = (seed) => {
@@ -52,9 +50,7 @@ function frameFlowers(arch, geo, frontZ) {
     // sprays on the outer shoulders, clear of the words inside the arch
     for (let i = 0; i < 5; i++) add(pick(['rose', 'peony', 'bougainvillea', 'sprig']), s * (geo.ow + 0.02 + r() * 0.1), arch.spring + (r() - 0.2) * 0.32, frontZ + 0.02 + r() * 0.05, 0.13 + r() * 0.09);
   }
-  // (on the peak, round the finial's foot: set higher they hung in the sky beside it,
-  // unseen while the top of the arch was cut off)
-  for (let i = 0; i < 5; i++) add(pick(['rose', 'peony', 'bougainvillea']), (r() - 0.5) * arch.band * 1.5, geo.apexOuter - 0.05 + r() * 0.04, frontZ + 0.03 + r() * 0.04, 0.09 + r() * 0.05);
+  for (let i = 0; i < 5; i++) add(pick(['rose', 'peony', 'bougainvillea']), (r() - 0.5) * arch.band * 2.4, geo.apexOuter + 0.02 + r() * 0.08, frontZ + 0.03 + r() * 0.04, 0.1 + r() * 0.06);
   return out;
 }
 
@@ -593,20 +589,8 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     const px = h * dpr;
     const top = EYE + Z0 * TAN * 1.12;
     const kFacade = Math.min((px / (2 * 5.2 * TAN)) * 0.9, maxTex / FACADE_W, maxTex / (top - FLOOR));
-    // The arch's crown (its finial and the blooms on it) must sit just inside the top of
-    // the screen at the end. As first shaped, the top of the arch was cut off on phones
-    // and computers (owner's report), so it is lowered until it fits. (Stepping the
-    // camera back instead put it back in the doorway, and the opened doors framed a wide
-    // screen; shrinking the whole arch made the card's words much smaller.)
-    let arch = innerArch(aspect);
-    let geo = frameGeometry({ hw: arch.hw, floor: FLOOR, spring: arch.spring, band: arch.band });
-    const sky = EYE + 0.985 * (Z_END - (INNER_Z + 0.07)) * TAN; // the top of the end view at the arch's face, just inside
-    for (let i = 0; i < 4; i++) {
-      const crown = Math.max(geo.finial + 0.02, geo.apexOuter + 0.06);
-      if (crown <= sky + 0.005) break;
-      arch = innerArch(aspect, arch.fit * ((sky - FLOOR) / (crown - FLOOR)));
-      geo = frameGeometry({ hw: arch.hw, floor: FLOOR, spring: arch.spring, band: arch.band });
-    }
+    const arch = innerArch(aspect);
+    const geo = frameGeometry({ hw: arch.hw, floor: FLOOR, spring: arch.spring, band: arch.band });
     const frameHW = geo.ow + geo.plinth + 0.02;
     const frameTop = geo.finial + 0.05;
     const kIn = Math.min((px / (2 * arch.halfH)) * 0.85, maxTex / (2 * frameHW), maxTex / (frameTop - FLOOR));

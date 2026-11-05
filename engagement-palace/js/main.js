@@ -226,10 +226,8 @@ async function boot() {
     const w = innerWidth;
     const h = viewH();
     const s = document.documentElement.style;
-    // (on wide screens the arch's head is broad enough for the words to start higher;
-    // since the arch was lowered to show its crown, they start a little higher still, so
-    // the card keeps more of its size)
-    const top = (o.apex + (o.spring - o.apex) * (w > h ? 0.1 : 0.3)) * h;
+    // (on wide screens the arch's head is broad enough for the words to start higher)
+    const top = (o.apex + (o.spring - o.apex) * (w > h ? 0.2 : 0.38)) * h;
     // ends a clear gap above the buttons, wherever they sit on this screen
     const bottom = Math.min(h * 0.865, $('#actions').offsetTop - 14);
     const bw = Math.min((o.right - o.left) * w * 0.88, 600);
