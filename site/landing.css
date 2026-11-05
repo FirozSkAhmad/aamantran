@@ -341,6 +341,9 @@ html.night .nav-cta:hover { background: var(--ivory); color: var(--ink); }
 .btn-gold { background: #c9a66b; border-color: #c9a66b; color: var(--ink); }
 .btn-gold:hover { background: #d8b886; border-color: #d8b886; color: var(--ink); }
 @media (max-width: 760px) and (max-aspect-ratio: 4/5), (max-width: 560px) {
+  /* exactly the window's height, as the hero: at 620 px the button sat below the edge of
+     an iPhone SE's 548 px window */
+  .closing { min-height: 0; }
   .closing-copy { position: static; width: auto; padding: 92px var(--gutter) 0; transform: none; }
   .closing .eyebrow { margin-bottom: 16px; font-size: 10.5px; }
   .closing h2 { font-size: clamp(40px, 11.4vw, 58px); }
@@ -375,6 +378,24 @@ html.night .nav-cta:hover { background: var(--ivory); color: var(--ink); }
 .foot-base {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; max-width: 1360px; margin: clamp(56px, 9vh, 90px) auto 0;
   padding-top: 22px; border-top: 1px solid rgba(243, 238, 230, .1); font-size: 12.5px; letter-spacing: .06em; color: rgba(243, 238, 230, .42);
+}
+/* On a phone night doesn't fall over the whole window: fading the page's colour for
+   1.2 s as you scrolled turned everything on screen, the questions too, a muddy grey,
+   which read as a glitch. The closing is its own dark block that scrolls in with a
+   clean edge. The block sits under the 3D phone's canvas and its words above it (the
+   finale makes no layer of its own here), so the phone is drawn on the dark. The page
+   behind turns dark at once, only when the block has reached the top (landing.js). */
+@media (max-width: 760px) and (max-aspect-ratio: 4/5), (max-width: 560px) {
+  body { transition: none; }
+  /* (the bar changes colour at once too, as the dark block's edge passes under it: fading,
+     it went grey for a moment) */
+  .nav { transition: transform .8s var(--ease), height .6s var(--ease), box-shadow .6s var(--ease); }
+  .finale { z-index: auto; background: var(--espresso); color: rgba(243, 238, 230, .72); }
+  .closing-copy > :not(.btn) { position: relative; z-index: 2; }
+  .closing .btn { z-index: 2; }
+  /* The footer is a whole window tall: a sheet that rises over the closing scene and
+     covers all of it, the phone included, so nothing has to fade. */
+  .foot { min-height: 100vh; min-height: 100lvh; display: flex; flex-direction: column; justify-content: center; }
 }
 @media (max-width: 760px) and (max-aspect-ratio: 4/5), (max-width: 560px) {
   .foot { padding-top: 56px; font-size: 14.5px; }

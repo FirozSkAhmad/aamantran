@@ -237,6 +237,19 @@ never change under a customer.
       - **Measured on the owner's Motorola (return visit):** no frame over 50 ms while
         the words and the phone rise, and the film starts 1.96 s into the flight.
 
+- [x] The closing and footer on phones no longer glitch (owner's report, 5 Nov 2026).
+      Recorded on the Motorola with `adb screenrecord`, two causes showed.
+      - **Grey wash:** night faded the whole page's colour over 1.2 s, so mid-scroll
+        everything on screen, the questions too, went a muddy grey.
+      - **Ghost phone:** the 3D phone faded out in the open as the footer rose, and
+        hung there half-transparent.
+      - **Now on phones:** the closing is its own dark block that scrolls in with a
+        clean edge. The bar turns dark as that edge passes under it. The footer is a
+        full-window sheet that slides over the phone and covers it, with no fade.
+      - **Also fixed:** the closing's button sat below the edge of an iPhone SE's 548
+        px window; the closing is now exactly the window's height on phones.
+      - Desktop is unchanged.
+
 - [x] A preview of the site on Vercel, so the owner can look without running it
       locally: https://aamantran-five.vercel.app (deployed from `landing-redesign`
       with `vercel deploy --prod`; `.vercelignore` keeps out `data/`, the dev server,

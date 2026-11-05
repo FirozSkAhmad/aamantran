@@ -92,6 +92,14 @@ Drafts and sites are written to `data/` (git-ignored).
   `landing.js`). On phones the settle is its own GSAP glide, cancelled by a touch.
   The canvas opacity never goes below 0.001, because a fully transparent WebGL canvas
   loses its surface and stalls when it comes back.
+  - **On phones the finale works differently** (owner's report: it glitched on scroll).
+    - Night doesn't fade the whole page. A 1.2 s colour fade turned the screen grey
+      mid-scroll. Instead `.finale` is its own dark block, under the canvas (no layer
+      of its own), with the closing's words lifted above the canvas.
+    - The page and the bar turn dark at once, as the block's edge passes under the bar
+      (`M.bar`).
+    - The footer is a whole window tall, so it covers the phone, and the canvas never
+      fades there. Half-faded, the phone hung over the closing like a ghost.
 - **QR codes** (`site/qr.js`) keep a 2-module quiet margin inside the SVG, and draw
   the alignment squares whole. Both are needed for large codes to scan.
 

@@ -348,6 +348,7 @@ async function boot() {
       ad: top('#address'), adLen: hold('#address'),
       cl: top('.finale'), // the closing scene holds still while the footer rises over it
       foot: $('.foot').offsetHeight,
+      bar: $('#nav').offsetHeight,
     };
     const lastLine = $('.closing-copy p:not(.eyebrow)').getBoundingClientRect().bottom - $('#closing').getBoundingClientRect().top;
     M.copyCut = lastLine > H - M.foot - 12;
@@ -537,13 +538,15 @@ async function boot() {
       glow.style.transform = `translate3d(${((w.x + 1) / 2) * innerWidth}px, ${((1 - w.y) / 2) * M.C}px, 0) scale(${(w.h * M.C * 1.6) / 100})`;
     }
 
-    // as the footer rises over the closing scene, the phone fades into the night
+    // As the footer rises over the closing scene, the phone fades into the night. On a
+    // phone it doesn't fade: the footer is a whole window tall there and simply covers
+    // it (fading in the open, half-faded, it hung over the closing like a ghost).
     const covered = span(y, M.cl + H * 0.04, M.cl + Math.min(M.foot, H) * 0.5);
     // (never quite 0: a fully transparent canvas loses its drawing surface, and getting
     // it back costs a visible stall when the phone fades in again)
-    stage.style.opacity = Math.max(0.001, 1 - covered);
+    stage.style.opacity = narrow ? 1 : Math.max(0.001, 1 - covered);
     // the closing words fade too, but only where the footer would cut through them
-    closingCopy.style.opacity = M.copyCut ? 1 - covered : '';
+    closingCopy.style.opacity = !narrow && M.copyCut ? 1 - covered : '';
     if (!narrow) closingCopy.style.translate = `0 ${-covered * 36}px`;
 
     // the hero's words step back as you leave
@@ -600,8 +603,10 @@ async function boot() {
       shown.days = days;
     }
 
-    // night falls for the closing scene
-    const night = y > M.cl - H * 0.5;
+    // Night falls for the closing scene. On a phone the closing is its own dark block
+    // (landing.css), and the page and the bar turn dark as that block's edge passes under
+    // the bar.
+    const night = y > M.cl - (narrow ? M.bar : H * 0.5);
     if (document.documentElement.classList.contains('night') !== night) {
       document.documentElement.classList.toggle('night', night);
       meta.content = night ? '#1c1714' : '#f3eee6';
