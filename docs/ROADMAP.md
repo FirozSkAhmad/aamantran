@@ -257,6 +257,15 @@ never change under a customer.
         name underlined.
       - On the sample invitation its address had been "#", so a tap went nowhere; it
         now opens the site's home page. (Customer links already had the real address.)
+- [x] The engagement invitation's door knockers redrawn (owner's report, 6 Nov 2026).
+      - The rings hung against the doors' meeting edge, which cut each one into a "C";
+        they were flat circles with a dashed highlight.
+      - Now each ring hangs whole, clear of the edge, from a gilded rosette plate by a
+        staple. It is a shaded torus (light above left, deep below right) with fine
+        dark edges, one line of light and a soft shadow on the wood.
+      - The bolt above has a line of light and two brackets.
+      - The landing's preview film still shows the old rings until it is re-recorded
+        (`tools/capture.py`).
 - [x] The end card zooms out a touch, so more of the arch's top shows (owner's request,
       6 Nov 2026).
       - The view's lens widens 5 % through the walk into the courtyard. That is

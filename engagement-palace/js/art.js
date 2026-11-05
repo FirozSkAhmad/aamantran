@@ -428,16 +428,69 @@ export function doorSVG({ hw, rise, spring, k, side }) {
       panels += `<circle cx="${n1(x + inset * 0.4)}" cy="${n1(y + inset * 0.4)}" r="${n1(0.017 * k)}" fill="url(#gGold)" stroke="#6b4a17" stroke-width="${n1(0.003 * k)}"/>`;
     }
   }
-  const inner = side < 0 ? W - 0.1 * k : 0.1 * k;
-  const ringY = H - 1.55 * k;
+  // The hardware: a gilded bolt across both leaves, and a ring knocker on each, hanging
+  // from a rosette plate. The rings hang clear of the meeting edge: set right against
+  // it, the leaf's edge cut each one into a "C" (owner's report).
+  const u = k; // one world unit, in pixels
+  const ringR = 0.088 * u;
+  const ringW = 0.026 * u;
+  const ringX = side < 0 ? W - 0.2 * u : 0.2 * u;
+  const plateY = H - 1.64 * u; // where the ring hangs from
+  const ringY = plateY + ringR * 0.92;
+  const barY = H - 1.78 * u;
+  const barH = 0.045 * u;
+  const barX0 = side < 0 ? W * 0.35 : 0;
+  const barX1 = side < 0 ? W : W * 0.65;
+  // the arc of a circle from angle a to b (degrees, 0 = right, clockwise on screen)
+  const arc = (cx, cy, rr, a, b) => {
+    const pt = (t) => [cx + rr * Math.cos((t * Math.PI) / 180), cy + rr * Math.sin((t * Math.PI) / 180)];
+    const [x0, y0] = pt(a);
+    const [x1, y1] = pt(b);
+    return `M${n1(x0)} ${n1(y0)}A${n1(rr)} ${n1(rr)} 0 ${b - a > 180 ? 1 : 0} 1 ${n1(x1)} ${n1(y1)}`;
+  };
+  const edge = '#5e4012';
+  const thin = n1(0.0035 * u);
+  let rosette = '';
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    rosette += `<circle cx="${n1(ringX + Math.cos(a) * 0.034 * u)}" cy="${n1(plateY + Math.sin(a) * 0.034 * u)}" r="${n1(0.021 * u)}" fill="url(#plateG)" stroke="${edge}" stroke-width="${thin}"/>`;
+  }
   const hardware =
-    `<rect x="${n1(side < 0 ? W - 0.05 * k : 0)}" y="0" width="${n1(0.05 * k)}" height="${H}" fill="#24130b"/>` +
-    `<rect x="${n1(side < 0 ? W * 0.35 : 0)}" y="${n1(H - 1.78 * k)}" width="${n1(W * 0.65)}" height="${n1(0.045 * k)}" rx="${n1(0.01 * k)}" fill="url(#gGoldV)" stroke="#6b4a17" stroke-width="${n1(0.004 * k)}"/>` +
-    `<circle cx="${n1(inner)}" cy="${n1(ringY - 0.1 * k)}" r="${n1(0.05 * k)}" fill="url(#gGold)" stroke="#6b4a17" stroke-width="${n1(0.004 * k)}"/><circle cx="${n1(inner)}" cy="${n1(ringY - 0.1 * k)}" r="${n1(0.018 * k)}" fill="#8d6119"/>` +
-    `<circle cx="${n1(inner)}" cy="${n1(ringY)}" r="${n1(0.09 * k)}" fill="none" stroke="url(#gGold)" stroke-width="${n1(0.03 * k)}"/><circle cx="${n1(inner)}" cy="${n1(ringY)}" r="${n1(0.09 * k)}" fill="none" stroke="#fff3c0" stroke-width="${n1(0.006 * k)}" stroke-dasharray="${n1(0.08 * k)} ${n1(0.5 * k)}" opacity=".7"/>`;
+    // the meeting stile
+    `<rect x="${n1(side < 0 ? W - 0.05 * u : 0)}" y="0" width="${n1(0.05 * u)}" height="${H}" fill="#24130b"/>` +
+    // the bolt: a shadow on the wood, the gilded bar with a line of light along its top,
+    // and two brackets holding it
+    `<rect x="${n1(barX0)}" y="${n1(barY + 0.012 * u)}" width="${n1(barX1 - barX0)}" height="${n1(barH)}" rx="${n1(0.01 * u)}" fill="#120804" opacity=".45"/>` +
+    `<rect x="${n1(barX0)}" y="${n1(barY)}" width="${n1(barX1 - barX0)}" height="${n1(barH)}" rx="${n1(0.01 * u)}" fill="url(#gGoldV)" stroke="${edge}" stroke-width="${thin}"/>` +
+    `<path d="M${n1(barX0 + 0.012 * u)} ${n1(barY + barH * 0.28)}H${n1(barX1 - 0.012 * u)}" stroke="#fff3c6" stroke-width="${n1(0.006 * u)}" stroke-linecap="round" opacity=".75"/>` +
+    [0.3, 0.75]
+      .map((f) => {
+        const bx = side < 0 ? barX0 + (barX1 - barX0) * f : barX0 + (barX1 - barX0) * (1 - f);
+        return `<rect x="${n1(bx - 0.018 * u)}" y="${n1(barY - 0.014 * u)}" width="${n1(0.036 * u)}" height="${n1(barH + 0.028 * u)}" rx="${n1(0.006 * u)}" fill="url(#gGoldV)" stroke="${edge}" stroke-width="${thin}"/>`;
+      })
+      .join('') +
+    // the knocker's shadow on the wood
+    `<circle cx="${n1(ringX + 0.012 * u)}" cy="${n1(ringY + 0.02 * u)}" r="${n1(ringR)}" fill="none" stroke="#120804" stroke-width="${n1(ringW * 1.15)}" opacity=".4"/>` +
+    // the rosette plate it hangs from
+    rosette +
+    `<circle cx="${n1(ringX)}" cy="${n1(plateY)}" r="${n1(0.03 * u)}" fill="url(#plateG)" stroke="${edge}" stroke-width="${thin}"/>` +
+    // the ring: a gilded torus, light above and left, deep below and right, fine dark
+    // edges, and one line of light along its upper curve
+    `<circle cx="${n1(ringX)}" cy="${n1(ringY)}" r="${n1(ringR)}" fill="none" stroke="url(#ringG)" stroke-width="${n1(ringW)}"/>` +
+    `<circle cx="${n1(ringX)}" cy="${n1(ringY)}" r="${n1(ringR + ringW / 2)}" fill="none" stroke="${edge}" stroke-width="${thin}"/>` +
+    `<circle cx="${n1(ringX)}" cy="${n1(ringY)}" r="${n1(ringR - ringW / 2)}" fill="none" stroke="${edge}" stroke-width="${thin}"/>` +
+    `<path d="${arc(ringX, ringY, ringR + ringW * 0.15, 196, 262)}" fill="none" stroke="#fff6d2" stroke-width="${n1(ringW * 0.28)}" stroke-linecap="round" opacity=".85"/>` +
+    // the staple it hangs by, over the top of the ring, and the plate's boss
+    `<rect x="${n1(ringX - 0.012 * u)}" y="${n1(plateY - 0.006 * u)}" width="${n1(0.024 * u)}" height="${n1(ringY - ringR - plateY + ringW * 0.9)}" rx="${n1(0.008 * u)}" fill="url(#gGoldV)" stroke="${edge}" stroke-width="${thin}"/>` +
+    `<circle cx="${n1(ringX)}" cy="${n1(plateY - 0.004 * u)}" r="${n1(0.013 * u)}" fill="#8d6119" stroke="${edge}" stroke-width="${thin}"/>` +
+    `<circle cx="${n1(ringX - 0.004 * u)}" cy="${n1(plateY - 0.008 * u)}" r="${n1(0.004 * u)}" fill="#fff0bd" opacity=".9"/>`;
+  const ringDefs =
+    `<linearGradient id="ringG" gradientUnits="userSpaceOnUse" x1="${n1(ringX - ringR)}" y1="${n1(ringY - ringR)}" x2="${n1(ringX + ringR)}" y2="${n1(ringY + ringR)}">` +
+    `<stop offset="0" stop-color="#fff0b8"/><stop offset=".32" stop-color="#e7bb58"/><stop offset=".68" stop-color="#ad7b23"/><stop offset="1" stop-color="#6e4a12"/></linearGradient>` +
+    `<radialGradient id="plateG" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="#fdeab0"/><stop offset=".5" stop-color="#cf9b3a"/><stop offset="1" stop-color="#7d5a17"/></radialGradient>`;
   const defs = `<linearGradient id="wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${side < 0 ? '#2a170e' : '#4d2e1d'}"/><stop offset="1" stop-color="${side < 0 ? '#4d2e1d' : '#2a170e'}"/></linearGradient>
 <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a3622"/><stop offset="1" stop-color="#3a2216"/></linearGradient>
-<clipPath id="leaf"><path d="${shape}"/></clipPath>${flora()}`;
+<clipPath id="leaf"><path d="${shape}"/></clipPath>${ringDefs}${flora()}`;
   const body = `<g clip-path="url(#leaf)"><rect width="${W}" height="${H}" fill="url(#wood)"/>${grain}${panels}${hardware}</g><path d="${shape}" fill="none" stroke="#1a0c06" stroke-width="${n1(0.05 * k)}"/><path d="${shape}" fill="none" stroke="url(#gGold)" stroke-width="${n1(0.008 * k)}" opacity=".8"/>`;
   return { svg: doc(W, H, body, defs), w: W, h: H };
 }
