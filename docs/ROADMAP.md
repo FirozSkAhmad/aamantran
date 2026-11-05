@@ -201,6 +201,15 @@ never change under a customer.
 
 ### Step 2: before launch
 
+- [x] Tested on the owner's own phone (Motorola Edge 40 Neo, Chrome 156) over USB, 5
+      Nov 2026: every section fits the 432 px screen and scrolls at 84 fps. Two fixes
+      came from it: no empty screen after "How it works" and "Your link", and a faster
+      opening (it was waiting on the gold line's animation, and fetching scripts one
+      by one). Method in `tools/visual-check/README.md`.
+- [ ] The opening on a first visit still takes about 4 s before the curtain moves on a
+      phone (downloads plus building the 3D phone). Next: load only the first film's
+      poster before lifting, and the rest after.
+
 - [x] A preview of the site on Vercel, so the owner can look without running it
       locally: https://aamantran-five.vercel.app (deployed from `landing-redesign`
       with `vercel deploy --prod`; `.vercelignore` keeps out `data/`, the dev server,

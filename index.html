@@ -25,6 +25,24 @@
     }
   }
   </script>
+  <!-- Every script the opening needs, fetched at once. Without these a phone found
+       each file only after the one importing it arrived: about a second, one by one.
+       They come after the import map, which Chrome ignores if a module preload is first. -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="modulepreload" href="/site/landing.js">
+  <link rel="modulepreload" href="/site/dom.js">
+  <link rel="modulepreload" href="/site/qr.js">
+  <link rel="modulepreload" href="/site/scene.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/gsap-core.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/CSSPlugin.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/Observer.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.mjs">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js">
+  <link rel="preload" href="/site/catalog.json" as="fetch" crossorigin>
 </head>
 <body>
   <!-- the opening: the name settles, a gold line draws, the curtain lifts -->

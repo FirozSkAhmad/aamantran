@@ -48,6 +48,29 @@ without internet access.
 | `node studio.mjs` | The studio at 10 window sizes (320×568 to 1920×1080, including a short 1351×590 laptop): the whole preview phone and its controls show, the QR code isn't covered, the design's name fits the bar, and the design picker opens inside the window, works by keyboard and mouse, and switches designs. |
 | `node capture.mjs engagement` | Re-records a template's preview film and stills for the landing (same recording as `tools/capture.py`, for machines without Python Playwright). |
 
+## On a real Android phone
+
+Emulation is not the phone: its GPU, its network and its real frame rate only show on
+the device. With the phone plugged in by USB and USB debugging on (Developer options):
+
+```bash
+adb forward tcp:9222 localabstract:chrome_devtools_remote   # the phone's Chrome DevTools
+adb reverse tcp:5181 tcp:5181                               # the phone's localhost:5181 is this PC
+python serve.py 5181                                        # a local copy, reached over the cable
+```
+
+Then Playwright's `chromium.connect_over_cdp('http://localhost:9222')` drives the
+phone's own Chrome tab: screenshots come from the phone, and `adb shell input swipe
+540 1750 540 1050 260` scrolls with a real finger-like swipe (momentum included).
+Measure the frame rate in the page with a `requestAnimationFrame` counter, and the
+opening with `performance.mark`s. `adb reverse/forward --remove-all` when done.
+
+Measured on a Motorola Edge 40 Neo (Mali-G610, 8 cores, 90 Hz, Chrome 156; 5 Nov
+2026): 84 fps average while swiping the whole page, 11 of 6,566 frames over 50 ms,
+none over 100 ms. The curtain was gone 5.6 s after a first visit and 3.9 s after a
+cached one (6.7 s and 4.4 s before the opening stopped waiting on the gold line and
+fetched every script at once).
+
 ## Things learned the hard way
 
 - **A software renderer is slow.** It draws a few frames a second, so time-based

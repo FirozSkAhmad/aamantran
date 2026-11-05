@@ -172,7 +172,14 @@ async function boot() {
   const step = () => gsap.to(fill, { scaleX: ++done / 3, duration: 0.9, ease: 'power2.out' });
   const started = performance.now();
 
-  const fonts = Promise.race([Promise.all([document.fonts.load('400 80px "Bodoni Moda"'), document.fonts.load('300 17px "Jost"'), document.fonts.ready]), new Promise((r) => setTimeout(r, 3000))]).then(step);
+  // The 3D code downloads while the fonts load: it's the largest wait on a phone.
+  const sceneCode = import('./scene.js');
+  sceneCode.catch(() => {}); // a failure is reported where the scene is built
+  // (step() returns its GSAP tween, and a tween can be awaited: returning it here made
+  // the page wait for the gold line to finish filling, almost a second, on every visit)
+  const fonts = Promise.race([Promise.all([document.fonts.load('400 80px "Bodoni Moda"'), document.fonts.load('300 17px "Jost"'), document.fonts.ready]), new Promise((r) => setTimeout(r, 3000))]).then(() => {
+    step();
+  });
   const cat = await loadCatalog();
   step();
   await fonts;
@@ -203,7 +210,7 @@ async function boot() {
   const stills = Object.fromEntries(cat.templates.filter((t) => t.still).map((t) => [t.occasion === 'wedding' ? 'wedding' : 'engagement', t.still]));
   const posters = Object.fromEntries(cat.templates.filter((t) => t.poster).map((t) => [t.occasion === 'wedding' ? 'wedding' : 'engagement', t.poster]));
   try {
-    const { createScene } = await import('./scene.js');
+    const { createScene } = await sceneCode;
     scene = await createScene($('#stage'), { films, posters, stills, domain: cat.brand.domain, reducedMotion, low: lowEnd });
   } catch (err) {
     console.warn('The 3D scene is unavailable; the page works without it.', err);
