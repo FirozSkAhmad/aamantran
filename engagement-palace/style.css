@@ -134,10 +134,16 @@ html { overflow: hidden; overscroll-behavior: none; touch-action: none; }
 #actions { pointer-events: none; }
 #actions .pill { pointer-events: auto; }
 
+/* "Crafted with love by" the site: a thumb-sized target round the line (it was 16 px
+   tall, hard to tap on a phone), the words where they always were, the name underlined */
 #brand {
-  position: absolute; left: 0; right: 0; bottom: 2.2%; text-align: center; font-size: 12.5px; font-weight: 600; letter-spacing: .12em;
+  position: absolute; left: 50%; bottom: calc(2.2% - 14px); translate: -50% 0; width: max-content; max-width: 100%; padding: 6px 18px 14px;
+  text-align: center; font-size: 12.5px; font-weight: 600; letter-spacing: .12em;
   color: rgba(18, 63, 58, .78); text-decoration: none; text-shadow: 0 0 6px rgba(255, 250, 240, .95), 0 0 2px rgba(255, 250, 240, .9);
 }
+#brand span { text-decoration: underline; text-decoration-color: rgba(18, 63, 58, .4); text-underline-offset: 3px; }
+#brand:empty { display: none; }
+@media (pointer: coarse) { #brand { font-size: 13.5px; } }
 
 /* Scroll hint, shown only while the story is at rest (main.js) */
 #hint { position: absolute; left: 0; right: 0; bottom: 6%; display: flex; justify-content: center; }

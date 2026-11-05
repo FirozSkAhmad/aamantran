@@ -251,6 +251,23 @@ never change under a customer.
       - On the owner's Motorola: 60 fps, no frame over 50 ms, forward and back.
       - The studio's Replay plays the two steps with a pause between. The checks and
         the film capture jump with `window.__seek(p)`.
+- [x] The engagement invitation's end card shows the whole arch, and its "Crafted with
+      love by" link works on phones (owner's report, 6 Nov 2026).
+      - The arch's pointed top, garland and crown were cut off by the top of the
+        screen, on phones and computers.
+      - Stepping the camera back to fix it put the camera back in the doorway, so the
+        opened doors framed a wide screen. Shrinking the whole arch made the words much
+        smaller.
+      - Now the arch keeps its width and is lowered until its crown fits just inside
+        the top. Its gold finial is a short bud instead of a tall spire, and the crown's
+        blooms sit on its peak (they had hung in the sky beside it, unseen while cut
+        off).
+      - The card starts a little higher inside the arch's head, to keep its size. The
+        words come out at 88 % of their old size on the owner's phone, 81 % on a
+        computer and 78 % on an iPhone SE.
+      - The brand line is a 36 px tap target with the site's name underlined. On the
+        sample invitation its address had been "#", so a tap went nowhere; it now opens
+        the site's home page. (Customer links already had the real address.)
 - [x] The engagement invitation's opening flowers fill a computer's screen as they fill
       a phone's (owner's request, 6 Nov 2026). Spread over a wide screen, the same
       flowers had left the palace wall showing between the door and the edges.
