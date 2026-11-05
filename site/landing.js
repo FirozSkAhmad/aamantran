@@ -217,7 +217,10 @@ async function boot() {
   const viewH = () => $('#probe').offsetHeight || innerHeight;
   const heroCopy = $('.hero-copy');
   const heroActs = $('.hero-acts');
-  const stickies = ['#statement', '#collection', '#details', '#process', '#address'].map((sel) => ({ sel, el: $(`${sel} .sticky`), end: 0 }));
+  // Only the scenes the phone shares fade as they let go. By "how it works" the phone
+  // has flown off, and fading those words just left a screen of empty page before the
+  // next ones arrived (seen on a 412 px Android phone).
+  const stickies = ['#statement', '#collection', '#details'].map((sel) => ({ sel, el: $(`${sel} .sticky`), end: 0 }));
   let M = {};
   let frames = [];
   let load = null;
