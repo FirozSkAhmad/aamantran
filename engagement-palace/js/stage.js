@@ -12,6 +12,11 @@ const FOV = 45;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 export const Z0 = 10; // camera at the start
 export const Z_END = -0.3; // camera at the end
+// The end view zooms out a touch (a wider lens), so more of the arch's top is in view.
+// The camera can't step back: the doorway is right behind it. 1 is no zoom; 1.05 is
+// the owner's pick of five levels shown side by side.
+const END_ZOOM = 1.05;
+const WALK_FROM = 5.1; // where the walk into the courtyard starts (main.js)
 const EYE = 0.1;
 const FLOOR = -1.6;
 const WATER = FLOOR - 0.08;
@@ -720,7 +725,7 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   // spring line of its pointed head, measured at the arch's front face.
   function openingBox() {
     const { arch, aspect, frontZ } = built;
-    const halfH = (Z_END - frontZ) * TAN;
+    const halfH = (Z_END - frontZ) * TAN * END_ZOOM;
     const sx = (x) => 0.5 + x / (2 * halfH * aspect);
     const sy = (y) => 0.5 - (y - EYE) / (2 * halfH);
     return { left: sx(-arch.hw), right: sx(arch.hw), apex: sy(arch.apex), spring: sy(arch.spring) };
@@ -734,6 +739,13 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     const camZ = state.camZ + state.lift;
     // a locked, straight-on view: only the scroll moves the camera
     camera.position.set(0, EYE, camZ);
+    // the lens widens through the walk into the courtyard, to the end view's zoom
+    const walked = Math.min(1, Math.max(0, (WALK_FROM - state.camZ) / (WALK_FROM - Z_END)));
+    const fov = (2 * Math.atan(TAN * (1 + (END_ZOOM - 1) * walked * walked * (3 - 2 * walked))) * 180) / Math.PI;
+    if (Math.abs(camera.fov - fov) > 1e-4) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
     uniforms.uTime.value = t;
     waterTex.offset.set(t * 0.012, Math.sin(t * 0.3) * 0.01); // the pool shimmers gently
     uniforms.uIntro.value = state.intro;

@@ -257,14 +257,17 @@ never change under a customer.
         name underlined.
       - On the sample invitation its address had been "#", so a tap went nowhere; it
         now opens the site's home page. (Customer links already had the real address.)
-- [ ] The end card's arch is cut off at the top of the screen (owner's report, 6 Nov
-      2026). Tried and reverted at the owner's request:
-      - lowering the arch until its crown fitted, with a shorter gold finial and the
-        crown's blooms on its peak, and the card starting higher in the head;
-      - this shrank the card's words to 81–88 % of their size.
-      - Stepping the camera back instead puts it back in the doorway (the doors frame a
-        wide screen), and shrinking the arch makes the words smaller still.
-      - Open: ask the owner what they'd like before trying again.
+- [x] The end card zooms out a touch, so more of the arch's top shows (owner's request,
+      6 Nov 2026).
+      - The view's lens widens 5 % through the walk into the courtyard. That is
+        `END_ZOOM` in `engagement-palace/js/stage.js`, the owner's pick of five levels
+        shown side by side.
+      - The arch, its finial, its flowers and the card's layout are unchanged; the
+        card's words come out at 95–98 % of their size.
+      - Tried before and reverted:
+        - lowering the arch with a shorter finial (the owner didn't like it);
+        - stepping the camera back, which puts it in the doorway, so the doors frame a
+          wide screen.
 - [x] The engagement invitation's opening flowers fill a computer's screen as they fill
       a phone's (owner's request, 6 Nov 2026). Spread over a wide screen, the same
       flowers had left the palace wall showing between the door and the edges.
