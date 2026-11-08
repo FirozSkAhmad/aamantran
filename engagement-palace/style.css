@@ -259,7 +259,7 @@ html { overflow: hidden; overscroll-behavior: none; touch-action: none; }
    then, that it should feel like a fine printed invitation, not a web page). A browser
    plays sound only after the guest's first tap, so the opening is that tap. The names
    are written in gold, as on the card; their line sits between hairlines tipped with
-   diamonds; the date below; then the button. Then the curtain lifts onto the flowers
+   diamonds; then the button (the date waits for the card: owner's choice). Then the curtain lifts onto the flowers
    with the music already playing. */
 .greet { display: none; flex-direction: column; align-items: center; width: 100%; padding: 0 12px; }
 #loader.welcome .greet { display: flex; }
@@ -301,11 +301,9 @@ html { overflow: hidden; overscroll-behavior: none; touch-action: none; }
 #loader.welcome .greet-head { animation: rise .9s ease-out 2s forwards; }
 .greet-head:has(span:empty) { display: none; }
 
-.greet-date { margin-top: 12px; font: 700 clamp(12.5px, .5vw + 10px, 15px)/1.3 var(--serif); letter-spacing: .22em; padding-left: .22em; text-transform: uppercase; color: #3d6e69; opacity: 0; }
-#loader.welcome .greet-date { animation: rise .9s ease-out 2.25s forwards; }
 
 #open {
-  position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; margin-top: 34px; min-height: 52px; padding: 14px 30px 14px calc(30px + .18em);
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; margin-top: 38px; min-height: 52px; padding: 14px 30px 14px calc(30px + .18em);
   border-radius: 999px; cursor: pointer; color: #123f3a;
   font: 700 14px/1 var(--serif); letter-spacing: .18em; text-transform: uppercase;
   background: rgba(255, 252, 245, .7); border: 1px solid rgba(176, 129, 42, .9);
@@ -318,12 +316,12 @@ html { overflow: hidden; overscroll-behavior: none; touch-action: none; }
 #open::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 246, 220, .85) 50%, transparent 60%) 140% 0 / 250% 100% no-repeat; animation: pass 4.5s ease-in-out 4s infinite; pointer-events: none; }
 @keyframes pass { 0%, 70% { background-position: 140% 0; } 100% { background-position: -40% 0; } }
 #open:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
-#loader.welcome #open { animation: rise .9s ease-out 2.55s forwards; }
+#loader.welcome #open { animation: rise .9s ease-out 2.35s forwards; }
 /* a quiet note, not an instruction: says there is music (no surprise in a meeting) and
-   nudges a guest whose phone is on silent. Smaller and softer than the date, still
+   nudges a guest whose phone is on silent. Smaller and softer than their line, still
    readable (4.8:1 on the ivory) */
 .greet-note { margin-top: 12px; font: italic 500 13.5px/1.3 var(--serif); color: #4f736d; opacity: 0; }
-#loader.welcome .greet-note { animation: rise .9s ease-out 2.8s forwards; }
+#loader.welcome .greet-note { animation: rise .9s ease-out 2.6s forwards; }
 
 /* the tap: the words lift a little, then the cover rises off the screen, the flowers
    beneath already parting in */
@@ -334,7 +332,7 @@ html { overflow: hidden; overscroll-behavior: none; touch-action: none; }
   .mouse b, .spark, .thumb .hand, .thumb .trail, #music.nudge, #open::after, #loader.drawn .glint { animation: none; }
   #loader.drawn .glint { opacity: .9; }
   #loader.welcome .g-nm { animation: none; -webkit-mask: none; mask: none; }
-  #loader.welcome .g-amp, #loader.welcome .greet-head, #loader.welcome .greet-date, #loader.welcome #open, #loader.welcome .greet-note { animation: none; opacity: 1; }
+  #loader.welcome .g-amp, #loader.welcome .greet-head, #loader.welcome #open, #loader.welcome .greet-note { animation: none; opacity: 1; }
   #loader.welcome.done { transform: none; opacity: 0; transition: opacity .6s, visibility 0s .6s; }
   #music.on .bars rect { animation: none; transform: scaleY(.8); }
   .shine .t-names .nm { animation: none; }

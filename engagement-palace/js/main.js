@@ -174,7 +174,6 @@ function fillCard(d, L) {
   gn[1].textContent = b;
   // (the longest word sets the size, so a long name still fits a phone's width)
   $('.greet-head span').textContent = headline;
-  $('.greet-date').textContent = `${w.weekday}, ${w.day} ${w.month} ${w.year}`;
   $('#open span').textContent = L.open;
   $('.greet-note').textContent = L.soundOn;
 

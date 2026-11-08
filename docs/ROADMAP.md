@@ -340,8 +340,9 @@ never change under a customer.
         `window.__load`; never faster than 1.8 s), then a brilliant-cut diamond settles
         on each and glints. The names are written in gold, side by side on a wide
         screen, one above the other on a phone, and the rings glide up to make room;
-        "are getting engaged" sits between hairlines tipped with diamonds, the date
-        beneath in spaced capitals, then a slim gold "Open the invitation" button (no
+        "are getting engaged" sits between hairlines tipped with diamonds, then a slim
+        gold "Open the invitation" button (the date, shown here at first, now waits for
+        the card, where it arrives with the venue and the countdown: owner's call; no
         music note on it, owner's choice: it read as a media player's button) and a
         small, quiet "Best with sound on" (kept: it says there is music, so it never
         surprises a guest, and nudges one whose phone is on silent).
