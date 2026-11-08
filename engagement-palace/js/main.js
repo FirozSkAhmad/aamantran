@@ -16,24 +16,26 @@ import { createMusic } from './music.js';
 //   swoosh: "Copyright Free Swoosh", DRAGON-STUDIO (487669): the flowers part
 //   swoosh, deep: the same swoosh five semitones lower and slower: the doors open
 //   swoosh, light: "Thin Swoosh", Universfield (352756): the golden gates open
-//   twinkle: "Magic Twinkle", Universfield (244951), tuned down five semitones into the
-//     music's key (D minor, F major): the names are written (the owner's later pick; a
-//     soft spell there went unnoticed)
+//   twinkles: "Magic Twinkle", Universfield (244951), the owner's pick for the card (a
+//     soft spell there went unnoticed): four of it in a rising cascade, F, A, C and F
+//     again, in the music's key (D minor, F major), so the card sparkles from its first
+//     words to its last (owner's ask: one twinkle, cued with the names, was heard only
+//     between "Kabir" and the line below; the file's first 0.4 s were near silent)
 const here = (f) => new URL(`../music/${f}`, import.meta.url).href;
 const TRACK = here('love-bgm.mp3');
 const SOUNDS = {
   swoosh: { src: here('sound-swoosh.mp3'), level: 0.6 },
   deep: { src: here('sound-swoosh-deep.mp3'), level: 0.6 },
   light: { src: here('sound-swoosh-light.mp3'), level: 0.45 },
-  twinkle: { src: here('sound-twinkle.mp3'), level: 0.55 },
+  twinkles: { src: here('sound-twinkles.mp3'), level: 0.55 },
 };
 // Where in the story (timeline units, 0 to 100) each sound plays: [going forward, going
 // back, its sound forward, its sound back]. Forward, as the flowers start to part, the
-// doors and then the gates start to open, and the first name begins to be written. Back
+// doors and then the gates start to open, and the card's first words appear. Back
 // (owner's request), as each starts to undo: the gates close, the doors close, the
 // flowers close in; the names fade without a sound of their own, so going back is never
 // busier than going forward.
-const CUES = [[1, 29, 'swoosh', 'swoosh'], [30.6, 51, 'deep', 'deep'], [62, 83, 'light', 'light'], [85, 92, 'twinkle', null]];
+const CUES = [[1, 29, 'swoosh', 'swoosh'], [30.6, 51, 'deep', 'deep'], [62, 83, 'light', 'light'], [82.5, 92, 'twinkles', null]];
 import { loadInvite, listenToStudio, tellStudio, inStudio } from '/shared/invite-source.js';
 
 const $ = (s) => document.querySelector(s);

@@ -313,8 +313,14 @@ never change under a customer.
         music (pitched ones tuned into its key, D minor / F major; all at one loudness),
         with "no sound" among them, and the owner chose one family of soft air: the
         flowers' swoosh deeper and slower as the doors open, a light swoosh as the golden
-        gates open, and, as the names are written, the "magic twinkle" from the gates'
-        choices (tuned into the key; a soft spell there first went unnoticed). Scrolling back: the light swoosh as the gates close, the deep one as
+        gates open, and on the card the "magic twinkle" from the gates' choices (a soft
+        spell there first went unnoticed). One twinkle, cued with the names, was heard
+        only between "Kabir" and the line below (its first 0.4 s were near silent), and
+        the owner wanted the card to sound from its first words to its last: now four
+        twinkles in a rising cascade, F, A, C and F again, in the key, from the rings
+        and "Together with their families" to "Crafted with love by".
+      - The card's rings are the cover's (owner's ask): a diamond on each, a larger and
+        a smaller; before, only one ring had a stone. Scrolling back: the light swoosh as the gates close, the deep one as
         the doors close, the swoosh as the flowers close in; the names fade quietly.
         The `ui-sound-design` skill (installed) set the rules: quiet, smooth, under the
         music. Chosen from Pixabay by their
