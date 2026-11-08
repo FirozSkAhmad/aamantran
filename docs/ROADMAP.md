@@ -338,6 +338,10 @@ never change under a customer.
         never auto-translated, the welcome is a modal dialog, the phone's bar is ivory
         until it opens. The `web-design-guidelines` and `better-typography` skills were
         installed for this.
+      - Then, from the owner's eye: the gap drawn where one ring passed over the other
+        (to show them linked) read as a cut, so it is gone; and every number is now in
+        lining figures (Cormorant's default old-style figures dropped the 3 of 13 below
+        the line and shrank the 0 of 2026), on the welcome and the card alike.
       - The studio's preview, and the checks and film capture (a browser driven by
         script), open straight onto the story; `?gate=1` or `?gate=0` overrides. There,
         the music starts with the first touch, click or key, as before.
