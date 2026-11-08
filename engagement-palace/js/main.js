@@ -8,26 +8,30 @@ import { createMusic } from './music.js';
 // License (free for commercial use, no credit needed; not to be sold on their own).
 // The music is "Love BGM" by KamaleshSiddu (flute and piano, pixabay.com/music/13350),
 // the owner's pick: its first 54 seconds (owner's choice), cut where the music rests
-// before its next part, and looped. The sounds were chosen for a soft,
-// warm character (no creaks, no screech) and set to one loudness:
-//   flowers: "Copyright Free Swoosh", DRAGON-STUDIO (487669)
-//   doors: "Open Door Stock SFX", DRAGON-STUDIO (454246), a heavy wooden door
-//   gate: "Mystical Wind Chimes Transition FX" (6327), the golden gates' bells
-//   card: "Sound Effect: Twinkle/Sparkle", ShidenBeatsMusic (115095), as the names are written
+// before its next part, and looped. It is in D minor.
+// The story's sounds are musical, not literal (owner's ear: a real wooden door sounded
+// like a door opened at midnight), and in the music's key, so they sound like part of
+// it: F major, D minor's own major, with the same notes. Each is set to one loudness.
+//   swoosh: "Copyright Free Swoosh", DRAGON-STUDIO (487669): the flowers (the owner liked it)
+//   harp up: "Harp Glissando Up F Major 1", floraphonic (186371): the doors open, light pours in
+//   shimmer: "Fairy Dust Shimmer 1", floraphonic (175611), tuned up two semitones into F: the golden gates
+//   harp down: "Harp Glissando Down F Major 1", floraphonic (186372): the names are written
 const here = (f) => new URL(`../music/${f}`, import.meta.url).href;
 const TRACK = here('love-bgm.mp3');
 const SOUNDS = {
-  flowers: { src: here('sound-flowers.mp3'), level: 0.6 },
-  doors: { src: here('sound-doors.mp3'), level: 1 },
-  gate: { src: here('sound-gate.mp3'), level: 0.45 },
-  card: { src: here('sound-card.mp3'), level: 0.5 },
+  swoosh: { src: here('sound-swoosh.mp3'), level: 0.6 },
+  harpUp: { src: here('sound-harp-up.mp3'), level: 0.6 },
+  shimmer: { src: here('sound-shimmer.mp3'), level: 0.45 },
+  harpDown: { src: here('sound-harp-down.mp3'), level: 0.5 },
 };
 // Where in the story (timeline units, 0 to 100) each sound plays: [going forward, going
-// back, sound]. Forward, as the flowers start to part, the doors and then the gates
-// start to open, and the first name begins to be written. Back (owner's request), as
-// each starts to undo: the names fade, the gates and then the doors start to close,
-// the flowers start to close in.
-const CUES = [[1, 29, 'flowers'], [30.6, 51, 'doors'], [62, 83, 'gate'], [85, 92, 'card']];
+// back, its sound forward, its sound back]. Forward, as the flowers start to part, the
+// doors and then the gates start to open, and the first name begins to be written: the
+// harp rises with the doors and settles with the names. Back (owner's request), as each
+// starts to undo: the gates close, the doors close (the harp falls), the flowers close
+// in; the names fade without a sound of their own, so going back is never busier than
+// going forward.
+const CUES = [[1, 29, 'swoosh', 'swoosh'], [30.6, 51, 'harpUp', 'harpDown'], [62, 83, 'shimmer', 'shimmer'], [85, 92, 'harpDown', null]];
 import { loadInvite, listenToStudio, tellStudio, inStudio } from '/shared/invite-source.js';
 
 const $ = (s) => document.querySelector(s);
@@ -421,8 +425,8 @@ async function boot() {
     const run = gsap.timeline({
       onUpdate: () => {
         const now = tl.time();
-        const passed = dir > 0 ? CUES.filter(([at]) => was < at && now >= at) : CUES.filter(([, at]) => was > at && now <= at).reverse();
-        for (const [, , name] of reducedMotion ? passed.slice(-1) : passed) music.cue(name);
+        const passed = dir > 0 ? CUES.filter(([at]) => was < at && now >= at).map((c) => c[2]) : CUES.filter(([, at]) => was > at && now <= at).reverse().map((c) => c[3]);
+        for (const name of (reducedMotion ? passed.slice(-1) : passed).filter(Boolean)) music.cue(name);
         was = now;
       },
       onComplete: () => {
