@@ -85,7 +85,12 @@
           <legend class="lbl">How long should it stay live?</legend>
           <div id="plan-options"></div>
         </fieldset>
-        <p class="pay-note">Early access: publishing is free while we set up payments.</p>
+        <label class="field" for="email" id="email-field" hidden>
+          <span class="lbl">Your email</span>
+          <input class="input" id="email" name="email" type="email" maxlength="120" autocomplete="email" inputmode="email" spellcheck="false" placeholder="you@example.com">
+          <small>We send your link here, and it is how you come back to edit it. Nothing else.</small>
+        </label>
+        <p class="pay-note" id="pay-note">Early access: publishing is free while we set up payments.</p>
         <p class="err" id="claim-err" role="alert"></p>
         <button class="btn btn-go claim-go" id="publish" type="submit" value="publish">Publish my invitation</button>
       </div>

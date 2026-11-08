@@ -482,6 +482,25 @@ function setupClaim({ cat, tpl, getData, lan }) {
   const err = $('#claim-err');
   const publish = $('#publish');
   let free = false;
+  // Whether this site takes payments yet (Razorpay keys set): then an email is asked and
+  // the button says what it costs. Until then publishing stays free, as in early access.
+  let paying = false;
+  const email = $('#email');
+  const priceNow = () => cat.plans.find((p) => p.id === new FormData($('#claim-form')).get('plan'));
+  const label = () => {
+    const p = priceNow();
+    publish.textContent = paying && p ? `Pay ${cat.currency}${p.price.toLocaleString('en-IN')} and publish` : 'Publish my invitation';
+  };
+  fetch('/api/orders')
+    .then((r) => r.json())
+    .then((o) => {
+      paying = !!o.payments;
+      $('#email-field').hidden = !paying;
+      $('#pay-note').textContent = paying ? 'Pay securely with UPI, a card or net banking. Your link goes live the moment the payment is confirmed.' : 'Early access: publishing is free while we set up payments.';
+      label();
+    })
+    .catch(() => {});
+  $('#claim-form').addEventListener('change', label);
 
   // plans, each with the date the link would close
   const box = $('#plan-options');
@@ -546,6 +565,7 @@ function setupClaim({ cat, tpl, getData, lan }) {
         sub.value = a && b2 ? `${a}-and-${b2}`.slice(0, 40).replace(/-+$/, '') : '';
       }
       drawPlans();
+      label();
       sub.dispatchEvent(new Event('input'));
       dialog.showModal();
       sub.focus();
@@ -561,21 +581,76 @@ function setupClaim({ cat, tpl, getData, lan }) {
       sub.focus();
       return;
     }
+    if (paying && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) {
+      err.textContent = 'Enter your email, so we can send you your link.';
+      email.focus();
+      return;
+    }
     publish.disabled = true;
-    publish.textContent = 'Publishing…';
+    publish.textContent = paying ? 'Starting payment…' : 'Publishing…';
+    const post = async (url, body) => {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || 'Something didn’t work. Try again in a moment.');
+      return out;
+    };
     try {
       const plan = new FormData(e.target).get('plan');
-      const res = await fetch('/api/invitations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: sub.value, plan, template: tpl.id, data: getData() }) });
-      const out = await res.json();
-      if (!res.ok) throw new Error(out.error || 'Publishing didn’t work. Try again in a moment.');
-      published(out);
+      const body = { name: sub.value, plan, template: tpl.id, email: email.value.trim(), data: getData() };
+      const order = paying ? await post('/api/orders', body) : { free: true };
+      if (order.free) published(await post('/api/invitations', body)); // early access: no payment yet
+      else published(await pay(order));
     } catch (x) {
       err.textContent = x.message;
     } finally {
       publish.disabled = false;
-      publish.textContent = 'Publish my invitation';
+      label();
     }
   });
+
+  // Razorpay's own payment window (UPI, cards, net banking). It runs on Razorpay's
+  // page, so no card or bank detail ever passes through us. When it succeeds the server
+  // checks Razorpay's signature before anything goes live.
+  function loadCheckout() {
+    if (window.Razorpay) return Promise.resolve();
+    return new Promise((ok, no) => {
+      const s = el('script', { src: 'https://checkout.razorpay.com/v1/checkout.js' });
+      s.onload = ok;
+      s.onerror = () => no(new Error('The payment window didn’t load. Check your internet and try again.'));
+      document.head.append(s);
+    });
+  }
+  async function pay(order) {
+    await loadCheckout();
+    return new Promise((done, fail) => {
+      let paid = false;
+      const box = new window.Razorpay({
+        key: order.key,
+        order_id: order.razorpayOrderId,
+        amount: order.amount,
+        currency: order.currency,
+        name: cat.brand.name,
+        description: order.description,
+        prefill: { email: order.email },
+        theme: { color: '#5b1a22' },
+        handler: async (r) => {
+          paid = true;
+          publish.textContent = 'Confirming your payment…';
+          try {
+            const res = await fetch('/api/payments/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: order.orderId, ...r }) });
+            const out = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(out.error || 'We couldn’t confirm your payment. If money left your account, write to us.');
+            done(out);
+          } catch (x) {
+            fail(x);
+          }
+        },
+        modal: { ondismiss: () => !paid && fail(new Error('The payment wasn’t completed, and nothing was charged. Your details are kept; try again when you’re ready.')) },
+      });
+      box.on('payment.failed', (r) => fail(new Error(r?.error?.description || 'The payment didn’t go through. Try another way to pay.')));
+      box.open();
+    });
+  }
 
   function published(out) {
     const d = getData();

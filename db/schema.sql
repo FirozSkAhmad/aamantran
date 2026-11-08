@@ -38,3 +38,26 @@ create table if not exists payments (
 
 -- Old drafts are cleared out by age.
 create index if not exists drafts_updated_at on drafts (updated_at);
+
+-- An order: someone chose a link and a plan and is about to pay. The invitation is
+-- kept here, not in `sites`, until Razorpay confirms the payment, so a link never
+-- goes live unpaid. `status`: created (waiting for payment), paid (live), or
+-- needs_refund (paid, but the link was taken in the meantime).
+create table if not exists orders (
+  id            text primary key,
+  rzp_order_id  text unique,                 -- Razorpay's own id for this order
+  name          text not null,               -- the link they chose
+  template_id   text not null,
+  plan          text not null,
+  email         text not null,               -- also how they get back in to edit
+  amount        integer not null,            -- in paise
+  data          jsonb not null,
+  status        text not null default 'created',
+  payment_id    text,                        -- Razorpay's payment id once paid
+  created_at    timestamptz not null default now(),
+  paid_at       timestamptz
+);
+create index if not exists orders_name_created on orders (name, created_at);
+
+-- Who owns a site: the email given at payment.
+alter table sites add column if not exists email text;

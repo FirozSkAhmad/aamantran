@@ -37,7 +37,7 @@ Drafts and sites are written to `data/` (git-ignored).
 | `site/qr.js` | Styled QR codes (landing and studio) |
 | `studio/`, `site/studio.js`, `site/studio.css` | The studio. Per-template forms are in `FORMS` (moving to `template.json`) |
 | `engagement-palace/`, `wedding-gatefold/` | The two templates. Each reads its data via `shared/invite-source.js`. The engagement one plays its story in steps, one for each scroll (see below) |
-| `api/`, `vercel.json`, `package.json` | The hosted backend on Vercel: drafts, name check, publishing (`invitations.js`) and customer links at `/i/<name>/` (`site.js`). Same contract as `serve.py` |
+| `api/`, `vercel.json`, `package.json` | The hosted backend on Vercel: drafts, name check, payment (`orders.js`, `payments/verify.js`, `razorpay-webhook.js`, helpers in `_pay.js`), free early-access publishing (`invitations.js`, closed once Razorpay keys are set) and customer links at `/i/<name>/` (`site.js`). Same contract as `serve.py`, which has no Razorpay and publishes free |
 | `db/` | Postgres schema for Neon and `migrate.mjs` (`npm run migrate`, after `vercel env pull`) |
 | `serve.py` | Dev server: static files, `/api/drafts`, `/api/invitations`, `/api/names`, customer links |
 | `tools/capture.py` | Records each template as the landing's preview film and stills (`tools/visual-check/capture.mjs` does the same, and works in the cloud) |

@@ -154,6 +154,8 @@ p{{margin:0 0 8px}} a{{color:#141210;text-underline-offset:5px}}</style></head>
             if m.group(2) is None:  # keep a trailing slash so the page's relative links resolve
                 return self.send(301, b"", "text/plain", {"Location": f"/i/{m.group(1)}/"})
             return self.serve_site(m.group(1), m.group(2))
+        if path == "/api/orders":
+            return self.json(200, {"payments": False})  # no Razorpay on this computer
         if path == "/api/origin":
             ip = lan_ip() if LAN else None
             return self.json(200, {"lan": f"http://{ip}:{PORT}" if ip else None})
@@ -250,6 +252,9 @@ p{{margin:0 0 8px}} a{{color:#141210;text-underline-offset:5px}}</style></head>
             record = {"template": body["template"], "data": body["data"], "key": secret, "createdAt": stamp.isoformat()}
             (DATA / "drafts" / f"{draft_id}.json").write_text(json.dumps(record, ensure_ascii=False), "utf-8")
             return self.json(201, {"id": draft_id, "key": secret, "path": f"/{body['template']}/?draft={draft_id}"})
+        if path == "/api/orders":
+            # no Razorpay here: publishing stays free on this computer, as in early access
+            return self.json(200, {"free": True})
         if path == "/api/invitations":
             name = str(body.get("name", "")).lower()
             plan = next((p for p in cat["plans"] if p["id"] == body.get("plan")), None)

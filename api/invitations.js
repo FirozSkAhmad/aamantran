@@ -1,10 +1,13 @@
 // POST /api/invitations: publish an invitation at its own link, live until its plan
 // ends. The site goes into the database, and a copy into Blob storage for guests'
-// visits to read. Payment stays "pending" until Razorpay is wired in; for now
-// (early access) the link goes live straight away.
+// visits to read. This is the free early-access path, used only while no Razorpay
+// keys are set; with keys, publishing goes through api/orders.js and a payment.
 import { catalog, json, knownTemplate, liveUrl, nameProblem, readBody, saveSiteFile, sql } from './_lib.js';
+import { paymentsOn } from './_pay.js';
 
 export async function POST(request) {
+  // once Razorpay keys are set, a link goes live only by paying (api/orders.js)
+  if (paymentsOn()) return json(402, { error: 'Payment is needed to publish. Reload the studio and use Pay.' });
   const body = await readBody(request);
   if (!body || !knownTemplate(body.template)) {
     return json(400, { error: "Something in the details didn't come through. Reload the studio and try again." });

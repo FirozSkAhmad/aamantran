@@ -358,8 +358,40 @@ never change under a customer.
       `data/`.
 - [ ] Cloudflare Worker for `*.domain`: read the site JSON from R2/KV, serve the
       frozen release with the details inlined, the WhatsApp tags and the expiry note.
-- [ ] Razorpay checkout. The site goes live only after payment succeeds (payment is
-      `pending` today).
+- [x] Razorpay checkout, built (6 Nov 2026) and waiting for the owner's test keys.
+      - **How it works:** the studio's "Get your link" asks for an email and shows the
+        price on its button ("Pay ₹999 and publish"). `POST /api/orders` checks the
+        name, plan and email, takes the price from the catalogue (never from the
+        browser), creates the order at Razorpay, and keeps the invitation in the new
+        `orders` table. Razorpay's own window takes the payment (UPI, cards, net
+        banking), so no card detail touches us. `POST /api/payments/verify` checks
+        Razorpay's signature, and only then does the link go live. A webhook
+        (`/api/razorpay-webhook`) does the same if the customer closes the page first.
+      - **Safe by design:** a forged or other-order signature publishes nothing; a
+        double click or the webhook plus the checkout publish once; the link is held
+        15 minutes for whoever is paying; if a link was taken while someone paid, the
+        order is marked `needs_refund` (and logged) rather than published twice.
+      - **Until keys are set the site behaves as before** (free early access, no
+        email asked). Once `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set, the free
+        path is closed (`/api/invitations` answers 402) and payment is required.
+      - **Tested:** 24 checks of the server against the real database with a pretend
+        Razorpay (forged signatures, double verify, webhook, name holds, price), and
+        the studio dialog with a stand-in payment window. Not yet tested against
+        Razorpay itself: that needs the keys below.
+      - **Still to build:** emailing the link and the edit access (needs the domain and a
+        mail service), and re-opening an invitation to edit it by email.
+      - **Setting it up (owner):**
+        1. Razorpay dashboard, switch to **Test Mode**; Account & Settings, API Keys,
+           Generate Test Key. This gives a Key ID (`rzp_test_…`) and a Key Secret.
+        2. In Vercel (project `aamantran`, Settings, Environment Variables) add
+           `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`. Never paste the secret in chat
+           or commit it.
+        3. Settings, Webhooks, Add: URL `https://aamantran-five.vercel.app/api/razorpay-webhook`,
+           events `payment.captured` and `order.paid`, and a secret of your choosing, which
+           goes in Vercel as `RAZORPAY_WEBHOOK_SECRET`.
+        4. Redeploy. Pay with Razorpay's test UPI id `success@razorpay` or test card
+           `4111 1111 1111 1111` (any future date, any CVV).
+        5. To go live: finish Razorpay KYC, generate Live keys, and swap the three values.
 - [ ] Customer photos upload to R2, with size and type limits.
 - [ ] Legal pages: terms, privacy and refunds.
 - [ ] Move Workers to the $5/month plan on launch day (HOSTING-AND-COSTS.md decision 3).
