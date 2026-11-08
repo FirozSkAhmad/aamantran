@@ -212,58 +212,126 @@ html { overflow: hidden; overscroll-behavior: none; touch-action: none; }
 }
 
 
+/* The curtain is the invitation's cover: ivory with a faint jali and a soft warm
+   vignette, a gold double rule round the screen with a lozenge at each corner, and the
+   emblem, two rings that draw as the invitation loads (the script in index.html). */
 #loader {
   position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 24px; text-align: center;
-  background: radial-gradient(120% 80% at 50% 45%, #fcf3e6 0%, #f7ead9 55%, #efdcc4 100%);
+  background:
+    radial-gradient(130% 90% at 50% 42%, rgba(255, 251, 242, .92) 0%, rgba(251, 243, 230, .6) 46%, rgba(236, 216, 190, .9) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23b0812a' stroke-opacity='.075' stroke-width='1'%3E%3Ccircle cx='0' cy='0' r='14'/%3E%3Ccircle cx='56' cy='0' r='14'/%3E%3Ccircle cx='0' cy='56' r='14'/%3E%3Ccircle cx='56' cy='56' r='14'/%3E%3Ccircle cx='28' cy='28' r='14'/%3E%3Cpath d='M28 6l4 4-4 4-4-4zM28 42l4 4-4 4-4-4zM6 28l4-4 4 4-4 4zM42 28l4-4 4 4-4 4z'/%3E%3C/g%3E%3C/svg%3E") center / 56px 56px,
+    #f6e9d6;
   color: var(--ink); font-size: 18px; transition: opacity .9s ease, visibility .9s;
 }
 #loader.done { opacity: 0; visibility: hidden; }
-.loader-in { display: flex; flex-direction: column; align-items: center; }
+/* (clear of a notch and the home bar: the page reaches under them) */
+.frame { position: absolute; inset: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border: 1px solid rgba(176, 129, 42, .55); pointer-events: none; }
+.frame::before { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(176, 129, 42, .28); }
+.frame i { position: absolute; width: 9px; height: 9px; background: #c99a3d; transform: rotate(45deg); box-shadow: 0 0 0 3px #f3e4cf; }
+.frame i:nth-child(1) { left: -5px; top: -5px; }
+.frame i:nth-child(2) { right: -5px; top: -5px; }
+.frame i:nth-child(3) { left: -5px; bottom: -5px; }
+.frame i:nth-child(4) { right: -5px; bottom: -5px; }
+@media (min-width: 700px) { .frame { inset: max(26px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right)) max(26px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left)); } }
+.loader-in { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 980px; }
 
-/* The welcome (owner's brief, 8 Nov 2026: the invitation opens with its music). A
-   browser plays sound only after the guest's first tap, so the opening is that tap:
-   the names, the couple's own line, and a button. Then the curtain lifts onto the
-   flowers with the music already playing. */
-.greet { display: none; flex-direction: column; align-items: center; max-width: 30em; }
-#loader.welcome .greet { display: flex; animation: greet 1.1s cubic-bezier(.2, .7, .2, 1) both; }
-@keyframes greet { from { opacity: 0; transform: translateY(14px); } }
-#loader.welcome .loader-rings { width: 76px; margin-bottom: 14px; }
-#loader.welcome .loader-rings circle { animation: none; stroke-dashoffset: 0; transition: stroke-dashoffset 1s; }
+/* the emblem: a faint outline of both rings, each drawn over it in gold as the
+   invitation loads; the diamonds and the link between the rings come once both are whole */
+.emblem { width: clamp(104px, 28vw, 136px); height: auto; overflow: visible; }
+@media (min-width: 700px) { .emblem { width: clamp(136px, 12vw, 168px); } }
+.emblem circle { fill: none; }
+.emblem .track { stroke: #b0812a; stroke-opacity: .16; stroke-width: 3.4; }
+.emblem .ring { stroke: url(#ringGold); stroke-width: 3.4; stroke-linecap: round; }
+.emblem .lock path { fill: none; stroke-linecap: round; }
+.emblem .lock, .emblem .gem, .emblem .glint { opacity: 0; }
+.emblem .glint { transform-box: fill-box; transform-origin: center; }
+#loader.drawn .lock { opacity: 1; transition: opacity .4s; }
+#loader.drawn .gem { opacity: 1; animation: settle .7s cubic-bezier(.2, .9, .3, 1.2) both; }
+#loader.drawn .g2 { animation-delay: .12s; }
+#loader.drawn .glint { animation: glint 1.1s ease-out .55s both, twinkle 3.6s ease-in-out 2.2s infinite; }
+@keyframes settle { from { opacity: 0; translate: 0 -7px; } }
+@keyframes glint { 0% { opacity: 0; transform: scale(.2) rotate(0); } 45% { opacity: 1; transform: scale(1.25) rotate(45deg); } 100% { opacity: .85; transform: scale(.9) rotate(90deg); } }
+@keyframes twinkle { 0%, 100% { opacity: .5; transform: scale(.75) rotate(90deg); } 50% { opacity: 1; transform: scale(1.1) rotate(135deg); } }
+
+/* The welcome (owner's brief, 8 Nov 2026: the invitation opens with its music; and
+   then, that it should feel like a fine printed invitation, not a web page). A browser
+   plays sound only after the guest's first tap, so the opening is that tap. The names
+   are written in gold, as on the card; their line sits between hairlines tipped with
+   diamonds; the date below; then the button. Then the curtain lifts onto the flowers
+   with the music already playing. */
+.greet { display: none; flex-direction: column; align-items: center; width: 100%; padding: 0 12px; }
+#loader.welcome .greet { display: flex; }
 .greet-names {
-  display: flex; flex-direction: column; align-items: center; line-height: 1.04;
-  font: 400 clamp(28px, min(13vw, 200vw / var(--len, 6)), 78px)/1.08 "Great Vibes", var(--indic), "Cormorant Garamond", Georgia, serif;
+  --size: 52px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 100%; margin-top: 10px;
+  font: 400 var(--size)/1.12 "Great Vibes", var(--indic), "Cormorant Garamond", Georgia, serif;
 }
+.greet-names.one { flex-direction: row; align-items: baseline; gap: .18em; white-space: nowrap; }
 .g-nm {
-  padding: 0 .12em .06em; text-wrap: balance;
-  background-image: linear-gradient(176deg, #9c7022 0%, #d9b257 20%, #a87a24 38%, #7a5614 66%, #94691f 100%);
+  padding: 0 .14em .08em; text-wrap: balance;
+  background-image: linear-gradient(105deg, transparent 42%, rgba(255, 244, 210, .95) 50%, transparent 58%), linear-gradient(176deg, #9c7022 0%, #d9b257 22%, #a87a24 40%, #7a5614 68%, #94691f 100%);
+  background-size: 260% 100%, 100% 100%; background-position: 130% 0, 0 0; background-repeat: no-repeat;
   -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 .6px 0 rgba(18, 63, 58, .45));
+  filter: drop-shadow(0 .6px 0 rgba(18, 63, 58, .4));
+  /* written left to right, a soft edge like ink still flowing */
+  -webkit-mask-image: linear-gradient(90deg, #000 46%, transparent 54%); mask-image: linear-gradient(90deg, #000 46%, transparent 54%);
+  -webkit-mask-size: 230% 100%; mask-size: 230% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: 100% 0; mask-position: 100% 0;
 }
-.g-amp { margin: .06em 0 .1em; font: italic 500 .4em/1 "Cormorant Garamond", Georgia, serif; color: #b0812a; }
-.greet-head { margin-top: 10px; font: italic 600 clamp(18px, 4.8vw, 23px)/1.25 var(--serif); color: #123f3a; text-wrap: balance; }
-.greet-head:empty { display: none; }
+.g-amp { margin: .02em 0 .06em; font: italic 500 .44em/1 "Cormorant Garamond", Georgia, serif; color: #b0812a; opacity: 0; }
+#loader.welcome .g-nm { animation: write 1.25s cubic-bezier(.45, .05, .35, 1) .35s forwards, sheen 2.4s ease-in-out 2.6s forwards; }
+#loader.welcome .g-nm:last-child { animation-delay: 1.15s, 3s; }
+#loader.welcome .g-amp { animation: rise .8s ease-out .95s forwards; }
+@keyframes write { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes sheen { to { background-position: -30% 0, 0 0; } }
+@keyframes rise { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+
+/* their line between two hairlines, each tipped with a small diamond */
+.greet-head { display: flex; align-items: center; justify-content: center; gap: 14px; max-width: 100%; margin-top: 16px; opacity: 0; }
+.greet-head span { min-width: 0; font: italic 600 clamp(19px, 1.2vw + 13px, 30px)/1.25 var(--serif); color: #123f3a; text-wrap: balance; }
+.greet-head::before, .greet-head::after {
+  content: ""; flex: none; width: clamp(30px, 9vw, 104px); height: 11px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .8L9.2 5 5 9.2.8 5z' fill='%23c99a3d'/%3E%3Cpath d='M5 3L7 5 5 7 3 5z' fill='%23fff3d6'/%3E%3C/svg%3E") right center / 11px 11px no-repeat,
+    linear-gradient(90deg, rgba(176, 129, 42, 0), #b0812a) left center / calc(100% - 13px) 1px no-repeat;
+}
+.greet-head::after { transform: scaleX(-1); }
+#loader.welcome .greet-head { animation: rise .9s ease-out 2s forwards; }
+.greet-head:has(span:empty) { display: none; }
+
+.greet-date { margin-top: 12px; font: 700 clamp(12.5px, .5vw + 10px, 15px)/1.3 var(--serif); letter-spacing: .22em; padding-left: .22em; text-transform: uppercase; color: #3d6e69; opacity: 0; }
+#loader.welcome .greet-date { animation: rise .9s ease-out 2.25s forwards; }
+
 #open {
-  display: inline-flex; align-items: center; gap: 10px; margin-top: 30px; min-height: 52px; padding: 14px 26px 14px 22px;
-  border-radius: 999px; cursor: pointer; color: var(--ink);
-  font: 600 15px/1 var(--serif); letter-spacing: .14em; text-transform: uppercase;
-  background: rgba(255, 252, 245, .95); border: 1px solid rgba(200, 146, 46, .85);
-  box-shadow: inset 0 0 0 3px rgba(255, 252, 245, .95), inset 0 0 0 4px rgba(200, 146, 46, .4), 0 10px 26px -12px rgba(60, 40, 10, .55);
-  animation: beckon 2.6s ease-in-out 1.4s infinite;
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 11px; margin-top: 34px; min-height: 52px; padding: 14px 28px 14px 24px;
+  border-radius: 999px; cursor: pointer; color: #123f3a;
+  font: 700 14px/1 var(--serif); letter-spacing: .18em; text-transform: uppercase;
+  background: rgba(255, 252, 245, .7); border: 1px solid rgba(176, 129, 42, .9);
+  box-shadow: inset 0 0 0 3px rgba(255, 252, 245, .9), inset 0 0 0 4px rgba(176, 129, 42, .35), 0 12px 28px -16px rgba(60, 40, 10, .6);
+  opacity: 0; transition: background-color .25s, transform .25s;
 }
+#open:hover { background-color: rgba(255, 248, 232, .95); }
+#open:active { transform: scale(.98); }
+/* a band of light crosses the button now and then, as it does the names */
+#open::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 246, 220, .85) 50%, transparent 60%) 140% 0 / 250% 100% no-repeat; animation: pass 4.5s ease-in-out 4s infinite; pointer-events: none; }
+@keyframes pass { 0%, 70% { background-position: 140% 0; } 100% { background-position: -40% 0; } }
 #open svg { width: 19px; height: 19px; fill: none; stroke: #b5832b; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 #open svg circle { fill: #b5832b; stroke: none; }
 #open:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
-@keyframes beckon { 50% { box-shadow: inset 0 0 0 3px rgba(255, 252, 245, .95), inset 0 0 0 4px rgba(200, 146, 46, .4), 0 0 0 8px rgba(200, 146, 46, .16), 0 10px 26px -12px rgba(60, 40, 10, .55); } }
-.greet-note { margin-top: 14px; font-size: 14px; font-style: italic; font-weight: 500; color: #3d6e69; }
-/* the tap: the curtain rises off the screen, the flowers beneath already parting in */
-#loader.welcome.done { opacity: 1; visibility: hidden; transform: translateY(-100%); transition: transform 1.15s cubic-bezier(.66, 0, .24, 1), visibility 0s 1.15s; }
-.loader-rings { width: 96px; }
-.loader-rings circle { fill: none; stroke: var(--gold); stroke-width: 2; stroke-dasharray: 76; stroke-dashoffset: 76; animation: draw 2s ease-in-out infinite; }
-.loader-rings circle + circle { animation-delay: .3s; }
-@keyframes draw { 50% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -76; } }
+#loader.welcome #open { animation: rise .9s ease-out 2.55s forwards; }
+.greet-note { margin-top: 14px; font: italic 500 14.5px/1.3 var(--serif); color: #3d6e69; opacity: 0; }
+#loader.welcome .greet-note { animation: rise .9s ease-out 2.8s forwards; }
+
+/* the tap: the words lift a little, then the cover rises off the screen, the flowers
+   beneath already parting in */
+#loader.welcome.done .loader-in { opacity: 0; translate: 0 -10px; transition: opacity .45s, translate .45s; }
+#loader.welcome.done { opacity: 1; visibility: hidden; transform: translateY(-100%); transition: transform 1.15s cubic-bezier(.66, 0, .24, 1) .18s, visibility 0s 1.35s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .mouse b, .loader-rings circle, .spark, .thumb .hand, .thumb .trail, #music.nudge, #open { animation: none; }
+  .mouse b, .spark, .thumb .hand, .thumb .trail, #music.nudge, #open::after, #loader.drawn .glint { animation: none; }
+  #loader.drawn .glint { opacity: .9; }
+  #loader.welcome .g-nm { animation: none; -webkit-mask: none; mask: none; }
+  #loader.welcome .g-amp, #loader.welcome .greet-head, #loader.welcome .greet-date, #loader.welcome #open, #loader.welcome .greet-note { animation: none; opacity: 1; }
   #loader.welcome.done { transform: none; opacity: 0; transition: opacity .6s, visibility 0s .6s; }
   #music.on .bars rect { animation: none; transform: scaleY(.8); }
   .shine .t-names .nm { animation: none; }

@@ -323,6 +323,21 @@ never change under a customer.
         the flowers; then swiping works as before. A swipe or scroll on the welcome
         waits for the tap. Long names scale to fit (checked to the 24-letter maximum,
         three-word and Telugu names, down to 320 px).
+      - **The cover, redesigned** (owner's feedback, the same day: the rings' loading
+        animation looked hurried, the rings needed diamonds, the names should sit side by
+        side on a computer, and the welcome felt childish). Now it is the cover of a
+        printed palace invitation: ivory with a faint gold jali, a gold double rule round
+        the screen with a lozenge at each corner (clear of a phone's notch). The two
+        rings draw with the real loading, one then the other (main.js reports each part,
+        `window.__load`; never faster than 1.8 s), then a brilliant-cut diamond settles
+        on each and glints. The names are written in gold, side by side on a wide
+        screen, one above the other on a phone, and the rings glide up to make room;
+        "are getting engaged" sits between hairlines tipped with diamonds, the date
+        beneath in spaced capitals, then a slim gold "Open the invitation" button.
+        Reviewed against Vercel's Web Interface Guidelines (skill installed): names are
+        never auto-translated, the welcome is a modal dialog, the phone's bar is ivory
+        until it opens. The `web-design-guidelines` and `better-typography` skills were
+        installed for this.
       - The studio's preview, and the checks and film capture (a browser driven by
         script), open straight onto the story; `?gate=1` or `?gate=0` overrides. There,
         the music starts with the first touch, click or key, as before.

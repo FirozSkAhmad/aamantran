@@ -167,8 +167,8 @@ function fillCard(d, L) {
   gn[0].textContent = a;
   gn[1].textContent = b;
   // (the longest word sets the size, so a long name still fits a phone's width)
-  $('.greet-names').style.setProperty('--len', Math.max(6, ...`${a} ${b}`.split(/\s+/).map((w) => [...w].length)));
-  $('.greet-head').textContent = headline;
+  $('.greet-head span').textContent = headline;
+  $('.greet-date').textContent = `${w.weekday}, ${w.day} ${w.month} ${w.year}`;
   $('#open span').textContent = L.open;
   $('.greet-note').textContent = L.soundOn;
 
@@ -222,10 +222,33 @@ function fitNames() {
   }
 }
 
+// The names on the welcome: side by side on a wide screen (owner's request), one above
+// the other on a phone, as large as the screen allows; a long name shrinks to fit.
+function fitGreet() {
+  const box = document.querySelector('.greet-names');
+  const room = Math.min(innerWidth - 64, 940);
+  const wide = innerWidth >= 700 || innerWidth > innerHeight;
+  const base = wide ? clamp(Math.min(innerWidth * 0.07, innerHeight * 0.11), 56, 104) : clamp(Math.min(innerWidth * 0.15, innerHeight * 0.075), 42, 84);
+  box.style.setProperty('--size', `${base}px`);
+  box.classList.toggle('one', wide);
+  if (wide) {
+    const w = box.scrollWidth;
+    if (w <= room) return;
+    // a little smaller still reads well on one line; much smaller, and two lines read better
+    if ((base * room) / w >= base * 0.72) return box.style.setProperty('--size', `${(base * room) / w}px`);
+    box.classList.remove('one');
+  }
+  const words = [...box.querySelectorAll('.g-nm')].flatMap((nm) => nm.textContent.trim().split(/\s+/).map((word) => wordWidth(nm, word)));
+  const widest = Math.max(...words);
+  if (widest > room) box.style.setProperty('--size', `${Math.max(28, (base * room) / widest)}px`);
+}
+
 async function boot() {
   history.scrollRestoration = 'manual';
   scrollTo(0, 0);
+  const loaded = (p) => window.__load?.(p); // the rings on the curtain draw as each part is ready
   let data = await loadInvite();
+  loaded(0.16);
   let L = { ...LABELS, ...data.labels };
   let days = fillCard(data, L);
   document.documentElement.classList.toggle('low', deviceTier() === 'low');
@@ -254,10 +277,12 @@ async function boot() {
   });
   addEventListener('click', () => (sheet.hidden = true));
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]);
+  loaded(0.3);
 
   const tier = deviceTier();
   const viewH = () => $('#probe').offsetHeight || innerHeight;
   const stage = await createStage($('#gl'), { tier, reducedMotion, size: { w: innerWidth, h: viewH() }, front: $('#fx') });
+  loaded(0.9);
   const S = stage.state;
   if (window.__checks) window.__stage = stage; // the visual checks read the petals
 
@@ -527,13 +552,31 @@ async function boot() {
     gated = false;
     if (byGuest) music.wake(); // inside the guest's own tap, click or key
     loader.classList.add('done');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#b3dbef');
     settling.play();
   };
   const welcome = params.get('gate') === '1' || (params.get('gate') !== '0' && !inStudio && !navigator.webdriver);
-  if (!welcome) return open(false);
+  loaded(1);
+  if (!welcome) {
+    loader.classList.add('drawn');
+    return open(false);
+  }
   gated = true;
+  // the rings finish drawing (never faster than they can be seen to), the diamonds
+  // settle on them, and the welcome is written in
+  await Promise.race([window.__drawn, new Promise((r) => setTimeout(r, 4000))]);
+  loader.classList.add('drawn');
+  await new Promise((r) => setTimeout(r, reducedMotion ? 0 : 450));
+  // the rings glide up to make room as the names are written beneath them
+  const emblem = $('.emblem');
+  const from = emblem.getBoundingClientRect().top;
   loader.classList.add('welcome');
+  fitGreet();
+  addEventListener('resize', fitGreet);
+  const by = from - emblem.getBoundingClientRect().top;
+  if (by && !reducedMotion) emblem.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 950, easing: 'cubic-bezier(.3, .7, .2, 1)' });
   loader.setAttribute('role', 'dialog');
+  loader.setAttribute('aria-modal', 'true');
   loader.setAttribute('aria-label', document.title);
   // a tap anywhere on the welcome opens it, the button or not; so does Enter, Space or
   // an arrow down (a scroll can't: a browser won't start sound for one)
