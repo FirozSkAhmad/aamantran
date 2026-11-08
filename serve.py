@@ -29,7 +29,7 @@ DRAFT_ID = re.compile(r"^[\w-]{4,32}$")
 RESERVED = {"www", "app", "api", "admin", "mail", "studio", "help", "support", "blog", "static", "assets", "cdn", "dev", "test", "demo", "shop", "pay"}
 MAX_BODY = 200_000
 TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".html": "text/html",
-         ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".mp4": "video/mp4", ".webm": "video/webm",
+         ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg", ".m4a": "audio/mp4",
          ".ico": "image/x-icon", ".txt": "text/plain"}
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 5180

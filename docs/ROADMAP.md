@@ -299,6 +299,32 @@ never change under a customer.
       - Phones are unchanged.
       - Checked from 768×1024 to 2560×1080; the flowers part cleanly with no slow
         frame.
+- [x] The engagement invitation has music and sound (owner's brief, 8 Nov 2026: an
+      immersive experience, sound as the flowers, doors and gates open, easy for
+      guests). The owner chose free stock music, picked by ear, with no studio option.
+      - **The music** is "Love BGM" (flute and piano) from Pixabay: free for commercial
+        use, no credit needed, not to be sold on its own. Its trailing silence is
+        trimmed; it loops with a soft breath at the end. 2.4 MB, streamed.
+      - **The story's sounds**, each at its moment going forward: a soft swoosh as the
+        flowers part, a heavy wooden door (no creak), wind chimes as the golden gates
+        open, a sparkle as the first name is written. Chosen from Pixabay by their
+        measured sound (no creak or screech), set to one loudness, 190 KB in all.
+      - **Behind the closed doors** the music is heard softly, muffled as if inside the
+        palace, and opens out as the doors open.
+      - **Starting it:** a browser allows sound only after a touch, click or key. On a
+        phone the first swipe starts the music with the story. On a computer a scroll
+        can't, so after the first step the sound button glows twice; a click or key
+        anywhere starts it.
+      - **The sound button**, top right, reads "Music" until it plays, then shows moving
+        bars. It turns music and sounds off, and that is remembered. The music pauses
+        while the page is hidden, waits for the button on "data saver", and on an
+        iPhone keeps to the silent switch.
+      - Research: the browsers' autoplay rules, WCAG 1.4.2 (a way to stop audio), and
+        Pixabay's licence. No skill was needed: the one good music skill (ElevenLabs)
+        composes new music, which the owner didn't choose.
+      - To change the track or a sound, see the list at the top of
+        `engagement-palace/js/main.js` and `js/music.js`.
+      - Not tested on an iPhone (no iPhone here).
 - [x] The engagement invitation's detail pass, frame by frame (owner's brief, 8 Nov
       2026: nothing added, every frame refined, and every letter of the card readable,
       on a computer and a phone). Reviewed at full resolution on the owner's Motorola

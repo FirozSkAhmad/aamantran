@@ -2,6 +2,29 @@
 // one master timeline in steps, one step for each scroll.
 import { gsap } from 'gsap';
 import { createStage, Z_END } from './stage.js';
+import { createMusic } from './music.js';
+
+// The template's music and the story's sounds, all from Pixabay under its Content
+// License (free for commercial use, no credit needed; not to be sold on their own).
+// The music is "Love BGM" by KamaleshSiddu (flute and piano, pixabay.com/music/13350),
+// the owner's pick, its trailing silence trimmed. The sounds were chosen for a soft,
+// warm character (no creaks, no screech) and set to one loudness:
+//   flowers: "Copyright Free Swoosh", DRAGON-STUDIO (487669)
+//   doors: "Open Door Stock SFX", DRAGON-STUDIO (454246), a heavy wooden door
+//   gate: "Mystical Wind Chimes Transition FX" (6327), the golden gates' bells
+//   card: "Sound Effect: Twinkle/Sparkle", ShidenBeatsMusic (115095), as the names are written
+const here = (f) => new URL(`../music/${f}`, import.meta.url).href;
+const TRACK = here('love-bgm.mp3');
+const SOUNDS = {
+  flowers: { src: here('sound-flowers.mp3'), level: 0.6 },
+  doors: { src: here('sound-doors.mp3'), level: 1 },
+  gate: { src: here('sound-gate.mp3'), level: 0.45 },
+  card: { src: here('sound-card.mp3'), level: 0.5 },
+};
+// Where in the story (timeline units, 0 to 100) each sound plays, going forward: the
+// flowers start to part, the doors start to open, the gates start to open, the first
+// name begins to be written.
+const CUES = [[1, 'flowers'], [30.6, 'doors'], [62, 'gate'], [85, 'card']];
 import { loadInvite, listenToStudio, tellStudio } from '/shared/invite-source.js';
 
 const $ = (s) => document.querySelector(s);
@@ -223,6 +246,14 @@ async function boot() {
   const S = stage.state;
   if (window.__checks) window.__stage = stage; // the visual checks read the petals
 
+  // The music starts with the guest's first touch, click or key (a browser allows sound
+  // no sooner); on a phone that is the first swipe, so it begins with the story.
+  const music = createMusic({ src: TRACK, sounds: SOUNDS, button: $('#music'), story: () => S });
+  addEventListener('touchend', (e) => music.wake(e), { capture: true, passive: true });
+  addEventListener('pointerdown', (e) => e.pointerType === 'mouse' && music.wake(e), { capture: true, passive: true });
+  addEventListener('keydown', (e) => music.wake(e), { capture: true, passive: true });
+  if (window.__checks) window.__music = music;
+
   // The words sit on the ivory that fills the arch: between its pillars, from inside
   // the pointed head down to just above the buttons, centred, so the names fall near the
   // middle of the screen.
@@ -342,11 +373,21 @@ async function boot() {
     const to = stop + dir;
     if (playing || settling.isActive() || to < 0 || to >= STOPS.length) return false;
     showHint(false);
+    // each moment's sound as the story passes it, going forward (with reduced motion a
+    // step jumps straight to its end, so only its last moment sounds)
+    let was = tl.time();
     const run = gsap.timeline({
+      onUpdate: () => {
+        const now = tl.time();
+        const passed = dir > 0 ? CUES.filter(([at]) => was < at && now >= at) : [];
+        for (const [, name] of reducedMotion ? passed.slice(-1) : passed) music.cue(name);
+        was = now;
+      },
       onComplete: () => {
         playing = null;
         stop = to;
         showHint(to < STOPS.length - 1);
+        music.nudge(); // (a computer's guest who only scrolls hasn't heard it yet)
         then?.();
       },
     });
