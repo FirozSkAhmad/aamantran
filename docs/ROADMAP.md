@@ -319,12 +319,13 @@ never change under a customer.
         the owner wanted the card to sound from its first words to its last: now four
         twinkles in a rising cascade, F, A, C and F again, in the key, from the rings
         and "Together with their families" to "Crafted with love by".
+        Scrolling back: the light swoosh as the gates close, the deep one as the doors
+        close, the swoosh as the flowers close in; the names fade quietly. The
+        `ui-sound-design` skill (installed) set the rules: quiet, smooth, under the
+        music. Chosen from Pixabay by their measured sound (no creak or screech), set to
+        one loudness, 190 KB in all.
       - The card's rings are the cover's (owner's ask): a diamond on each, a larger and
-        a smaller; before, only one ring had a stone. Scrolling back: the light swoosh as the gates close, the deep one as
-        the doors close, the swoosh as the flowers close in; the names fade quietly.
-        The `ui-sound-design` skill (installed) set the rules: quiet, smooth, under the
-        music. Chosen from Pixabay by their
-        measured sound (no creak or screech), set to one loudness, 190 KB in all.
+        a smaller; before, only one ring had a stone.
       - **Behind the closed doors** the music is heard softly, muffled as if inside the
         palace, and opens out as the doors open.
       - **It opens with the music** (owner's request, the same day: "it has to start
@@ -332,7 +333,7 @@ never change under a customer.
         Safari, WhatsApp's browser alike), and on an iPhone a swipe doesn't count. So
         the curtain, once the invitation is ready, becomes a welcome: the rings, the
         couple's names in gold, their own line ("are getting engaged"), an "Open the
-        invitation" button with a music note, and "Best with sound on". A tap anywhere
+        invitation" button, and "Best with sound on". A tap anywhere
         on it (or Enter, Space, arrow down) starts the music and lifts the curtain onto
         the flowers; then swiping works as before. A swipe or scroll on the welcome
         waits for the tap. Long names scale to fit (checked to the 24-letter maximum,
@@ -372,7 +373,12 @@ never change under a customer.
         composes new music, which the owner didn't choose.
       - To change the track or a sound, see the list at the top of
         `engagement-palace/js/main.js` and `js/music.js`.
+      - **Live** at https://aamantran-studio.vercel.app/engagement-palace/ (all of the
+        above, deployed 9 Nov 2026 from `backend`).
       - Not tested on an iPhone (no iPhone here).
+      - [ ] Re-record the landing's preview film of this template
+        (`python tools/capture.py engagement`): it still shows the card before the
+        welcome, the new rings and the lining figures.
 - [x] The engagement invitation's detail pass, frame by frame (owner's brief, 8 Nov
       2026: nothing added, every frame refined, and every letter of the card readable,
       on a computer and a phone). Reviewed at full resolution on the owner's Motorola
