@@ -318,7 +318,8 @@ never change under a customer.
       - Desktop is unchanged.
 
 - [x] A preview of the site on Vercel, so the owner can look without running it
-      locally: https://aamantran-five.vercel.app (deployed from `landing-redesign`
+      locally: https://aamantran-studio.vercel.app (it was aamantran-five until 6 Nov 2026,
+      when the project's address changed; deployed from `landing-redesign`
       with `vercel deploy --prod`; `.vercelignore` keeps out `data/`, the dev server,
       tools and notes).
       - **A real backend there (5 Nov 2026, branch `backend`):** `api/` (Vercel
@@ -386,7 +387,7 @@ never change under a customer.
         2. In Vercel (project `aamantran`, Settings, Environment Variables) add
            `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`. Never paste the secret in chat
            or commit it.
-        3. Settings, Webhooks, Add: URL `https://aamantran-five.vercel.app/api/razorpay-webhook`,
+        3. Settings, Webhooks, Add: URL `https://aamantran-studio.vercel.app/api/razorpay-webhook`,
            events `payment.captured` and `order.paid`, and a secret of your choosing, which
            goes in Vercel as `RAZORPAY_WEBHOOK_SECRET`.
         4. Redeploy. Pay with Razorpay's test UPI id `success@razorpay` or test card
