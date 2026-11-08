@@ -341,7 +341,10 @@ never change under a customer.
         on each and glints. The names are written in gold, side by side on a wide
         screen, one above the other on a phone, and the rings glide up to make room;
         "are getting engaged" sits between hairlines tipped with diamonds, the date
-        beneath in spaced capitals, then a slim gold "Open the invitation" button.
+        beneath in spaced capitals, then a slim gold "Open the invitation" button (no
+        music note on it, owner's choice: it read as a media player's button) and a
+        small, quiet "Best with sound on" (kept: it says there is music, so it never
+        surprises a guest, and nudges one whose phone is on silent).
         Reviewed against Vercel's Web Interface Guidelines (skill installed): names are
         never auto-translated, the welcome is a modal dialog, the phone's bar is ivory
         until it opens. The `web-design-guidelines` and `better-typography` skills were
