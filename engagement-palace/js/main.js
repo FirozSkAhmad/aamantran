@@ -7,7 +7,8 @@ import { createMusic } from './music.js';
 // The template's music and the story's sounds, all from Pixabay under its Content
 // License (free for commercial use, no credit needed; not to be sold on their own).
 // The music is "Love BGM" by KamaleshSiddu (flute and piano, pixabay.com/music/13350),
-// the owner's pick, its trailing silence trimmed. The sounds were chosen for a soft,
+// the owner's pick: its first 54 seconds (owner's choice), cut where the music rests
+// before its next part, and looped. The sounds were chosen for a soft,
 // warm character (no creaks, no screech) and set to one loudness:
 //   flowers: "Copyright Free Swoosh", DRAGON-STUDIO (487669)
 //   doors: "Open Door Stock SFX", DRAGON-STUDIO (454246), a heavy wooden door
@@ -21,10 +22,12 @@ const SOUNDS = {
   gate: { src: here('sound-gate.mp3'), level: 0.45 },
   card: { src: here('sound-card.mp3'), level: 0.5 },
 };
-// Where in the story (timeline units, 0 to 100) each sound plays, going forward: the
-// flowers start to part, the doors start to open, the gates start to open, the first
-// name begins to be written.
-const CUES = [[1, 'flowers'], [30.6, 'doors'], [62, 'gate'], [85, 'card']];
+// Where in the story (timeline units, 0 to 100) each sound plays: [going forward, going
+// back, sound]. Forward, as the flowers start to part, the doors and then the gates
+// start to open, and the first name begins to be written. Back (owner's request), as
+// each starts to undo: the names fade, the gates and then the doors start to close,
+// the flowers start to close in.
+const CUES = [[1, 29, 'flowers'], [30.6, 51, 'doors'], [62, 83, 'gate'], [85, 92, 'card']];
 import { loadInvite, listenToStudio, tellStudio } from '/shared/invite-source.js';
 
 const $ = (s) => document.querySelector(s);
@@ -373,14 +376,14 @@ async function boot() {
     const to = stop + dir;
     if (playing || settling.isActive() || to < 0 || to >= STOPS.length) return false;
     showHint(false);
-    // each moment's sound as the story passes it, going forward (with reduced motion a
-    // step jumps straight to its end, so only its last moment sounds)
+    // each moment's sound as the story passes it, either way (with reduced motion a step
+    // jumps straight to its end, so only its last moment sounds)
     let was = tl.time();
     const run = gsap.timeline({
       onUpdate: () => {
         const now = tl.time();
-        const passed = dir > 0 ? CUES.filter(([at]) => was < at && now >= at) : [];
-        for (const [, name] of reducedMotion ? passed.slice(-1) : passed) music.cue(name);
+        const passed = dir > 0 ? CUES.filter(([at]) => was < at && now >= at) : CUES.filter(([, at]) => was > at && now <= at).reverse();
+        for (const [, , name] of reducedMotion ? passed.slice(-1) : passed) music.cue(name);
         was = now;
       },
       onComplete: () => {

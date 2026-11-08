@@ -115,15 +115,15 @@ export function createMusic({ src, sounds = {}, button, story }) {
   }
 
   // Each frame while it plays: how open the doors are sets how clearly it is heard, and
-  // at the end of the track it breathes out and back in, so the loop is a pause, not a
-  // cut.
+  // at the end of the track it breathes out and back in. (The track is cut where the
+  // music itself rests, so the breath is short: just enough that the loop never clicks.)
   function tick() {
     raf = requestAnimationFrame(tick);
     const { doors = 1, card = 0 } = story?.() || {};
     const open = Math.min(1, Math.max(doors, card));
     const t = el.currentTime;
     const d = el.duration;
-    const breath = Number.isFinite(d) && d > 8 ? Math.min(1, t / 1.2, (d - t) / 2.5) : 1;
+    const breath = Number.isFinite(d) && d > 8 ? Math.min(1, t / 0.25, (d - t) / 0.5) : 1;
     const now = ctx.currentTime;
     shape.gain.setTargetAtTime((0.72 + 0.28 * open) * Math.max(0, breath), now, 0.08);
     filter.frequency.setTargetAtTime(MUFFLED * (OPEN / MUFFLED) ** open, now, 0.15);
@@ -237,7 +237,7 @@ export function createMusic({ src, sounds = {}, button, story }) {
     },
     // for the checks: what is playing, how loud, how open
     probe() {
-      return { on, played, ctx: ctx?.state || null, time: el ? +el.currentTime.toFixed(2) : 0, paused: el ? el.paused : true, gain: gain ? +gain.gain.value.toFixed(3) : 0, cutoff: filter ? Math.round(filter.frequency.value) : 0, nudge: button.classList.contains('nudge'), heard: [...heard] };
+      return { on, played, ctx: ctx?.state || null, time: el ? +el.currentTime.toFixed(2) : 0, length: el && Number.isFinite(el.duration) ? +el.duration.toFixed(1) : 0, paused: el ? el.paused : true, gain: gain ? +gain.gain.value.toFixed(3) : 0, cutoff: filter ? Math.round(filter.frequency.value) : 0, nudge: button.classList.contains('nudge'), heard: [...heard] };
     },
   };
 }

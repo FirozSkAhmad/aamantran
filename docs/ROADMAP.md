@@ -303,11 +303,13 @@ never change under a customer.
       immersive experience, sound as the flowers, doors and gates open, easy for
       guests). The owner chose free stock music, picked by ear, with no studio option.
       - **The music** is "Love BGM" (flute and piano) from Pixabay: free for commercial
-        use, no credit needed, not to be sold on its own. Its trailing silence is
-        trimmed; it loops with a soft breath at the end. 2.4 MB, streamed.
-      - **The story's sounds**, each at its moment going forward: a soft swoosh as the
-        flowers part, a heavy wooden door (no creak), wind chimes as the golden gates
-        open, a sparkle as the first name is written. Chosen from Pixabay by their
+        use, no credit needed, not to be sold on its own. Only its first 54 seconds
+        (owner's choice, the same day), cut from the original where the music itself
+        rests before its next part, and looped. 1.3 MB, streamed.
+      - **The story's sounds**, each at its moment: a soft swoosh as the flowers part,
+        a heavy wooden door (no creak), wind chimes as the golden gates open, a sparkle
+        as the first name is written. Scrolling back plays them too, as each moment
+        starts to undo (owner's request): the names, the gates, the doors, the flowers. Chosen from Pixabay by their
         measured sound (no creak or screech), set to one loudness, 190 KB in all.
       - **Behind the closed doors** the music is heard softly, muffled as if inside the
         palace, and opens out as the doors open.
