@@ -133,6 +133,9 @@ Drafts and sites are written to `data/` (git-ignored).
 - Music and sound (`js/music.js`): the track starts with the guest's first touch,
   click or key (a scroll can't start sound), and each moment's sound plays as the story
   passes it, forward or back (`CUES` in `main.js`). The sound button turns both off.
+- A guest first sees the welcome on the curtain (names, "Open the invitation"); its tap
+  starts the music and opens the story (owner's brief). The studio, and any browser
+  driven by script (`navigator.webdriver`), skip it; `?gate=1` shows it for a check.
 - `window.__seek(p)` jumps to any point (0 to 1). The visual checks and the film
   capture use it; the studio uses its `invite:play` and `invite:goto` messages.
 

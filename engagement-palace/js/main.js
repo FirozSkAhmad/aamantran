@@ -28,7 +28,7 @@ const SOUNDS = {
 // each starts to undo: the names fade, the gates and then the doors start to close,
 // the flowers start to close in.
 const CUES = [[1, 29, 'flowers'], [30.6, 51, 'doors'], [62, 83, 'gate'], [85, 92, 'card']];
-import { loadInvite, listenToStudio, tellStudio } from '/shared/invite-source.js';
+import { loadInvite, listenToStudio, tellStudio, inStudio } from '/shared/invite-source.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -47,6 +47,8 @@ const LABELS = {
   appleCalendar: 'Apple Calendar',
   googleCalendar: 'Google Calendar',
   notNow: 'Not now',
+  open: 'Open the invitation',
+  soundOn: 'Best with sound on',
 };
 // Lines the couple can change or clear in the studio; an empty line is hidden.
 const DEFAULTS = {
@@ -160,6 +162,16 @@ function fillCard(d, L) {
   if (d.brand?.name) brand.append(`${L.madeBy} `, Object.assign(document.createElement('span'), { textContent: d.brand.name }));
   brand.href = d.brand?.url || new URL('/', location.href).href;
 
+  // the welcome on the curtain: the names, the couple's own line, the button
+  const gn = document.querySelectorAll('.g-nm');
+  gn[0].textContent = a;
+  gn[1].textContent = b;
+  // (the longest word sets the size, so a long name still fits a phone's width)
+  $('.greet-names').style.setProperty('--len', Math.max(6, ...`${a} ${b}`.split(/\s+/).map((w) => [...w].length)));
+  $('.greet-head').textContent = headline;
+  $('#open span').textContent = L.open;
+  $('.greet-note').textContent = L.soundOn;
+
   // the seal: whole days left, today, or gone once the day has passed
   const days = Math.floor((w.date - Date.now()) / 864e5);
   const label = $('#days-label');
@@ -252,9 +264,11 @@ async function boot() {
   // The music starts with the guest's first touch, click or key (a browser allows sound
   // no sooner); on a phone that is the first swipe, so it begins with the story.
   const music = createMusic({ src: TRACK, sounds: SOUNDS, button: $('#music'), story: () => S });
-  addEventListener('touchend', (e) => music.wake(e), { capture: true, passive: true });
-  addEventListener('pointerdown', (e) => e.pointerType === 'mouse' && music.wake(e), { capture: true, passive: true });
-  addEventListener('keydown', (e) => music.wake(e), { capture: true, passive: true });
+  let gated = false; // the welcome is up: the story waits for the guest's tap
+  // (while the welcome is up, it alone starts the music: with its tap, which opens it)
+  addEventListener('touchend', (e) => !gated && music.wake(e), { capture: true, passive: true });
+  addEventListener('pointerdown', (e) => !gated && e.pointerType === 'mouse' && music.wake(e), { capture: true, passive: true });
+  addEventListener('keydown', (e) => !gated && music.wake(e), { capture: true, passive: true });
   if (window.__checks) window.__music = music;
 
   // The words sit on the ivory that fills the arch: between its pillars, from inside
@@ -374,7 +388,7 @@ async function boot() {
   const settling = gsap.to(S, { lift: 0, intro: 1, duration: reducedMotion ? 0.01 : 2.4, ease: 'power3.out', paused: true });
   function go(dir, then) {
     const to = stop + dir;
-    if (playing || settling.isActive() || to < 0 || to >= STOPS.length) return false;
+    if (gated || playing || settling.isActive() || to < 0 || to >= STOPS.length) return false;
     showHint(false);
     // each moment's sound as the story passes it, either way (with reduced motion a step
     // jumps straight to its end, so only its last moment sounds)
@@ -502,10 +516,34 @@ async function boot() {
     showHint(STOPS.slice(0, -1).some((s) => Math.abs(s - p * 100) < 0.01), true);
   };
 
-  $('#loader').classList.add('done');
   document.body.classList.add('ready');
-  settling.play();
   tellStudio({ type: 'invite:ready' });
+  // A guest is welcomed and opens the invitation with a tap, which starts the music with
+  // it (owner's brief). The studio's preview, and the checks and film capture that drive
+  // a browser by script, open straight onto the story. ?gate=1 or 0 says which to do.
+  const loader = $('#loader');
+  const open = (byGuest) => {
+    if (!gated && loader.classList.contains('done')) return;
+    gated = false;
+    if (byGuest) music.wake(); // inside the guest's own tap, click or key
+    loader.classList.add('done');
+    settling.play();
+  };
+  const welcome = params.get('gate') === '1' || (params.get('gate') !== '0' && !inStudio && !navigator.webdriver);
+  if (!welcome) return open(false);
+  gated = true;
+  loader.classList.add('welcome');
+  loader.setAttribute('role', 'dialog');
+  loader.setAttribute('aria-label', document.title);
+  // a tap anywhere on the welcome opens it, the button or not; so does Enter, Space or
+  // an arrow down (a scroll can't: a browser won't start sound for one)
+  loader.addEventListener('click', () => open(true));
+  addEventListener('keydown', (e) => {
+    if (gated && ['Enter', ' ', 'ArrowDown', 'PageDown'].includes(e.key)) {
+      e.preventDefault();
+      open(true);
+    }
+  });
 }
 
 boot().catch((err) => {

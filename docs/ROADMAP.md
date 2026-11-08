@@ -313,10 +313,19 @@ never change under a customer.
         measured sound (no creak or screech), set to one loudness, 190 KB in all.
       - **Behind the closed doors** the music is heard softly, muffled as if inside the
         palace, and opens out as the doors open.
-      - **Starting it:** a browser allows sound only after a touch, click or key. On a
-        phone the first swipe starts the music with the story. On a computer a scroll
-        can't, so after the first step the sound button glows twice; a click or key
-        anywhere starts it.
+      - **It opens with the music** (owner's request, the same day: "it has to start
+        with music"). No browser plays sound before the guest's first tap (Chrome,
+        Safari, WhatsApp's browser alike), and on an iPhone a swipe doesn't count. So
+        the curtain, once the invitation is ready, becomes a welcome: the rings, the
+        couple's names in gold, their own line ("are getting engaged"), an "Open the
+        invitation" button with a music note, and "Best with sound on". A tap anywhere
+        on it (or Enter, Space, arrow down) starts the music and lifts the curtain onto
+        the flowers; then swiping works as before. A swipe or scroll on the welcome
+        waits for the tap. Long names scale to fit (checked to the 24-letter maximum,
+        three-word and Telugu names, down to 320 px).
+      - The studio's preview, and the checks and film capture (a browser driven by
+        script), open straight onto the story; `?gate=1` or `?gate=0` overrides. There,
+        the music starts with the first touch, click or key, as before.
       - **The sound button**, top right, reads "Music" until it plays, then shows moving
         bars. It turns music and sounds off, and that is remembered. The music pauses
         while the page is hidden, waits for the button on "data saver", and on an
