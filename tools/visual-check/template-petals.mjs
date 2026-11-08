@@ -5,8 +5,8 @@
 //     guest scrolls back out
 //   - no petal of the scene is ever behind the arch's front face
 //   - at the end card the shower is falling over the arch, not across the open sky
-//     beside it, and with the front layer every petal in sight is on it (so in front of
-//     the words as well as the frame)
+//     beside it; with the front layer, petals fall in front of the card only beside the
+//     words, never across a letter, and behind the words over them
 // It saves the end frame of each run to out/petals/.
 //
 //   node template-petals.mjs
@@ -42,6 +42,7 @@ for (const [label, size, query] of RUNS) {
       if (c.behind) problems.push(`${c.behind} petal(s) behind the arch at ${Math.round(at * 100)}%`);
       if (c.card < 0.01 && c.scene + c.front) problems.push(`${c.scene + c.front} petal(s) in sight before the card, at ${Math.round(at * 100)}%`);
       if (c.outside) problems.push(`${c.outside} petal(s) out over the sky beside the arch at ${Math.round(at * 100)}%`);
+      if (c.overWords) problems.push(`${c.overWords} petal(s) in front of the words at ${Math.round(at * 100)}%`);
       if (at === 1) end = c;
     }
   }
@@ -55,12 +56,12 @@ for (const [label, size, query] of RUNS) {
   }
   const low = query.includes('low');
   if (!end || end.card < 0.99) problems.push(`the card never finished (${end?.card})`);
-  else if (low ? end.scene < 10 : end.front < 10) problems.push(`no shower at the end (${JSON.stringify(end)})`);
-  else if (!low && end.scene) problems.push(`${end.scene} scene petal(s) still in sight at the end, under the words`);
+  else if (end.scene + end.front < 10) problems.push(`no shower at the end (${JSON.stringify(end)})`);
+  else if (!low && !end.front) problems.push(`no petals in front of the card, beside the words (${JSON.stringify(end)})`);
   await page.screenshot({ path: path.join(dir, `${label.replace(' ', '-')}.png`), timeout: 300000 });
   if (page.errors.length) problems.push(`page errors: ${page.errors.join(' | ')}`);
   failures += problems.length ? 1 : 0;
-  console.log(`${problems.length ? 'FAIL' : 'ok  '} ${label.padEnd(12)} end: ${end ? `${end.front} in front of the words, ${end.scene} in the scene` : '?'}; most behind the arch at once: ${worst}${problems.length ? '\n     ' + [...new Set(problems)].join('\n     ') : ''}`);
+  console.log(`${problems.length ? 'FAIL' : 'ok  '} ${label.padEnd(12)} end: ${end ? `${end.front} in front beside the words, ${end.scene} behind them` : '?'}; most behind the arch at once: ${worst}${problems.length ? '\n     ' + [...new Set(problems)].join('\n     ') : ''}`);
   await page.context().close();
 }
 await browser.close();

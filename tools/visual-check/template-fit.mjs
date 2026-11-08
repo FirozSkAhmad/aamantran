@@ -26,10 +26,12 @@ const CASES = {
   // the script's tallest capital swashes and deepest descenders, next to the ampersand
   'descenders-swashes': { couple: ['Pooja', 'Kabir'] },
   'swash-capitals': { couple: ['Jahnavi', 'Lakshmi'] },
+  // the longest weekday, and a time with two digits of hours, in the date row's boxes
+  wednesday: { date: '2026-12-16T11:30:00+05:30' },
 };
 const PHONES = [[320, 568], [360, 740], [390, 844], [430, 932]];
 const OTHERS = [[375, 667], [412, 915], [768, 1024], [1024, 768], [1291, 588], [1440, 900], [1920, 1080]];
-const HARD = ['default', 'max-24-one-word', 'max-24-three-words', 'telugu', 'descenders-swashes'];
+const HARD = ['default', 'max-24-one-word', 'max-24-three-words', 'telugu', 'descenders-swashes', 'wednesday'];
 // --sizes 390x844,1440x900 and --cases default,tamil narrow the run
 const only = (list, arg) => (arg ? list.filter((x) => String(arg).split(',').includes(x)) : list);
 let plan = [

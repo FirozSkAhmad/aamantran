@@ -8,7 +8,7 @@
 import path from 'node:path';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { launch, BASE, HERE } from './lib.mjs';
+import { launch, BASE, HERE, PY } from './lib.mjs';
 import { routeAssets } from './lib.mjs';
 
 const OUT = path.resolve(HERE, '..', '..', 'site', 'media');
@@ -71,7 +71,7 @@ class Recorder {
   async still(name, fromLastFrame = false) {
     const src = fromLastFrame ? path.join(this.dir, `${String(this.n - 1).padStart(4, '0')}.jpg`) : path.join(this.dir, '_still.jpg');
     if (!fromLastFrame) await this.page.screenshot({ path: src, type: 'jpeg', quality: 93, timeout: 180000 });
-    execFileSync('python3', ['-c', `
+    execFileSync(PY, ['-c', `
 import sys
 from PIL import Image
 im = Image.open(sys.argv[1]).convert('RGB')
@@ -80,7 +80,7 @@ im.save(sys.argv[2], quality=84, optimize=True, progressive=True)`, src, path.jo
   }
   // fade the end into the first frame so the loop has no seam, then encode
   save(name, loopBlend = 0.6) {
-    execFileSync('python3', ['-c', `
+    execFileSync(PY, ['-c', `
 import sys, glob
 from PIL import Image
 fs = sorted(glob.glob(sys.argv[1] + '/[0-9]*.jpg'))

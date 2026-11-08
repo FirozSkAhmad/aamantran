@@ -299,6 +299,41 @@ never change under a customer.
       - Phones are unchanged.
       - Checked from 768×1024 to 2560×1080; the flowers part cleanly with no slow
         frame.
+- [x] The engagement invitation's detail pass, frame by frame (owner's brief, 8 Nov
+      2026: nothing added, every frame refined, and every letter of the card readable,
+      on a computer and a phone). Reviewed at full resolution on the owner's Motorola
+      (432×862 at 2.5×) and at 360 to 1440 wide.
+      - **No petal covers a letter.** The front layer had dropped petals across the
+        names, the date, "Jaipur", the seal and the buttons. Now over the words they
+        fall behind them, and in front of the card only beside them, over the garland
+        and the pillars. `main.js` measures how far the words reach (`keepClear`); the
+        petals sway about their own line, never more than `SWAY`, so they stay on their
+        side. The card's lines carry a faint halo the colour of the paper, invisible on
+        the card, so a dark petal passing behind never dims a letter.
+      - **Petals look like petals.** Near the eye one was a flat polygon of one colour.
+        Now the outline is finely divided and each petal is shaded: deeper at its
+        base, bright across the middle, a velvety edge, faint veins.
+      - **Carved stone, not folded card.** The doorway you walk through and the arch
+        round the card showed flat facets on their curves: six straight pieces to a
+        lobe, each flat-shaded. Now 18 pieces to a lobe, 64 for the outer arch, and
+        smooth shading along the curves with the sharp edges kept (`creased()`).
+      - **Every line readable on the smallest phone.** On short screens the quieter
+        lines came out 8 to 11 px. Each now has a floor: the intro 13.5 px, the
+        closing and the city 13 px, the date's capitals and "days to go" 10.5 px. When
+        the card runs out of room, the space between lines closes up first (to half,
+        `--tight`), and only then do the names shrink. At 375×548 the names are about as
+        large as before (32 px); on most phones larger than before.
+      - The date row's two boxes are always the same width and wide enough for
+        "Wednesday", which ran past its rules.
+      - The buttons and "Crafted with love by" now finish arriving: their fade ran past
+        the story's end, so they rested at 99 % opacity, half a pixel low. That line is
+        now a solid colour (see-through, a petal showed through its letters), and its
+        tap area stops at the screen's edge.
+      - Checks: `template-petals.mjs` now fails on any petal in front of the words;
+        `template-fit.mjs` has a Wednesday case. The visual checks run on Windows with
+        just the Playwright library, using Edge (`lib.mjs`).
+      - The landing's preview film still shows the old card. Re-record it when the owner
+        is happy with this (`python tools/capture.py engagement`).
 - [x] The hero's "Personalise a design" and "View the collection" work on phones
       again (owner's report, 5 Nov 2026). The statement scene, pulled up over the
       hero, lay on top of them and took their taps. The overlapping scenes now let

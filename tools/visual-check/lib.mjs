@@ -59,7 +59,15 @@ export async function launch() {
     throw new Error(`Nothing answers at ${BASE}. Start the dev server first: python serve.py 5180 (from the repo root)`);
   }
   const { chromium } = playwright();
-  return chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  const flags = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
+  try {
+    return await chromium.launch({ args: flags });
+  } catch (err) {
+    // No Playwright Chromium downloaded (a Windows machine with the library alone): use
+    // the Edge every Windows computer has, on its real graphics card.
+    if (!/Executable doesn't exist/.test(err.message)) throw err;
+    return chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  }
 }
 
 export async function newPage(browser, { w = 390, h = 844, mobile = false } = {}) {
@@ -161,9 +169,12 @@ export const measure = (page) =>
     };
   });
 
+// Python with Pillow: "python3" on Linux and macOS, "python" on Windows
+export const PY = process.platform === 'win32' ? 'python' : 'python3';
+
 // A contact sheet of every PNG in a folder (needs python3 with Pillow)
 export function contactSheet(dir, { cols = 4, scale = 0.3 } = {}) {
-  execFileSync('python3', ['-c', `
+  execFileSync(PY, ['-c', `
 import sys, glob
 from PIL import Image, ImageDraw
 fs = sorted(f for f in glob.glob(sys.argv[1] + '/*.png') if not f.endswith('sheet.png'))

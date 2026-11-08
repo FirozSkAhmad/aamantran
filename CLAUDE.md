@@ -126,6 +126,10 @@ Drafts and sites are written to `data/` (git-ignored).
     mouse wheel, a hand holds a phone and its thumb swipes up the screen (owner's
     idea). A couple's own wording for the hint wins.
 - With no scrolling the address bar never slides, so the stage is `100svh`.
+- Every letter of the end card stays readable (owner's brief). Petals fall behind the
+  words and in front of the card only beside them (`keepClear`, `bands()`); the small
+  lines have size floors, and a short card closes its line spacing (`--tight`) before
+  the names shrink. `template-petals.mjs` and `template-fit.mjs` hold both.
 - `window.__seek(p)` jumps to any point (0 to 1). The visual checks and the film
   capture use it; the studio uses its `invite:play` and `invite:goto` messages.
 

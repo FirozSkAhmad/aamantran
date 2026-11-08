@@ -528,16 +528,19 @@ const pointedUp = (hw, spring, point, n) => {
 
 // The arch frame's silhouette as one solid inverted U: plinths, pillars, a pointed
 // outer arch with a finial, and a cusped opening down to the floor. World units, y up.
+// The curves are finely divided: the doorway and the arch are built in 3D from these
+// points, and up close (walking through the doorway, or the arch round the card on a
+// phone) six straight pieces to a lobe showed as flat facets, like folded card.
 export function frameGeometry({ hw, floor, spring, band, lobes = 5 }) {
   const left = pointedUp(hw, spring, 0.18, lobes);
   const ridge = left.concat(left.map(([x, y]) => [-x, y]).reverse().slice(1));
   const opening = [[-hw, floor], ridge[0]];
-  for (let i = 1; i < ridge.length; i++) lobe(ridge[i - 1], ridge[i], 0.62, 6, opening);
+  for (let i = 1; i < ridge.length; i++) lobe(ridge[i - 1], ridge[i], 0.62, 18, opening);
   opening.push([hw, floor]);
   const ow = hw + band;
-  const arcAll = pointedUp(ow, spring, 0.22, 24);
+  const arcAll = pointedUp(ow, spring, 0.22, 64);
   const arc = arcAll.slice(0, -1);
-  const apexOuter = arcAll[24][1];
+  const apexOuter = arcAll.at(-1)[1];
   const finial = apexOuter + band * 0.9;
   const plinth = band * 0.25;
   const outer = [

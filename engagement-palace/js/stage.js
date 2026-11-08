@@ -135,6 +135,43 @@ function ivoryTexture() {
   return texture(c);
 }
 
+// Carved stone, shaded smooth along its curves and sharp at its edges: each corner of a
+// triangle takes the average of the faces meeting there that turn by less than the
+// crease angle (as three's toCreasedNormals does). With one flat normal per strip, the
+// curved sides of the doorway and the arch read as facets of folded card up close.
+function creased(geometry, crease = Math.PI / 5) {
+  const g = geometry.index ? geometry.toNonIndexed() : geometry;
+  const pos = g.attributes.position;
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const faces = [];
+  for (let i = 0; i < pos.count; i += 3) {
+    a.fromBufferAttribute(pos, i);
+    b.fromBufferAttribute(pos, i + 1);
+    c.fromBufferAttribute(pos, i + 2);
+    faces.push(new THREE.Vector3().subVectors(c, b).cross(a.sub(b)).normalize());
+  }
+  const key = (i) => `${pos.getX(i).toFixed(4)},${pos.getY(i).toFixed(4)},${pos.getZ(i).toFixed(4)}`;
+  const at = new Map();
+  for (let i = 0; i < pos.count; i++) {
+    const k = key(i);
+    if (!at.has(k)) at.set(k, []);
+    at.get(k).push(Math.floor(i / 3));
+  }
+  const limit = Math.cos(crease);
+  const normals = new Float32Array(pos.count * 3);
+  const n = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    const own = faces[Math.floor(i / 3)];
+    n.set(0, 0, 0);
+    for (const f of at.get(key(i))) if (faces[f].dot(own) >= limit) n.add(faces[f]);
+    n.normalize().toArray(normals, i * 3);
+  }
+  g.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  return g;
+}
+
 // A cut-out painted plane: crisp edges with MSAA, no sorting needed.
 const cutout = (map, extra = {}) => new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, ...extra });
 
@@ -343,6 +380,9 @@ function flicker(mesh, t) {
   c.needsUpdate = true;
 }
 
+// How far a petal sways either side of its line, as a share of the screen's half-width.
+const SWAY = 0.06;
+
 // Three white doves crossing the sky: a body, a tail and two wings that beat and glide.
 // Drawn as three instanced meshes (bodies, left wings, right wings): three draw calls for
 // the whole flock.
@@ -408,8 +448,47 @@ function flyDoves(flock, t) {
   for (const p of parts) p.instanceMatrix.needsUpdate = true;
 }
 
+// The shading of a rose petal, multiplied into each petal's colour: deeper where it
+// cups at its base, brightest across its middle, a velvety edge at the top, and faint
+// veins fanning out from the base. Without it, a petal near the eye was one flat colour,
+// a cut-out polygon.
+let petalMap = null;
+function petalTexture() {
+  if (petalMap) return petalMap;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  // (the base, where the petal joins the flower, is at the bottom of the picture)
+  const along = g.createLinearGradient(0, 128, 0, 0);
+  along.addColorStop(0, '#b9b2b0');
+  along.addColorStop(0.28, '#f2eeec');
+  along.addColorStop(0.62, '#ffffff');
+  along.addColorStop(0.9, '#ebe6e5');
+  along.addColorStop(1, '#d6d0cf');
+  g.fillStyle = along;
+  g.fillRect(0, 0, 128, 128);
+  const across = g.createLinearGradient(0, 0, 128, 0);
+  across.addColorStop(0, 'rgba(120,110,110,.22)');
+  across.addColorStop(0.22, 'rgba(120,110,110,0)');
+  across.addColorStop(0.78, 'rgba(120,110,110,0)');
+  across.addColorStop(1, 'rgba(120,110,110,.22)');
+  g.fillStyle = across;
+  g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = 'rgba(90,70,70,.1)';
+  g.lineWidth = 1.2;
+  for (let i = -3; i <= 3; i++) {
+    g.beginPath();
+    g.moveTo(64, 126);
+    g.quadraticCurveTo(64 + i * 9, 70, 64 + i * 15, 8);
+    g.stroke();
+  }
+  petalMap = texture(c);
+  return petalMap;
+}
+
 // Rose petals tumbling down. `near` and `far` set how far in front of the camera they
-// fall; `scale` their size.
+// fall; `scale` their size; `from` and `spread` the band of the screen they fall in, as
+// shares of its half-width either side of the middle.
 class Petals {
   constructor(count, { near = 1.3, far = 4.2, scale = 1 } = {}) {
     this.near = near;
@@ -417,17 +496,23 @@ class Petals {
     this.scale = scale;
     this.minZ = -Infinity; // petals further away than this are let go
     this.fade = 1;
-    this.spread = 1.1; // how far across the screen they fall, as a share of its half-width
+    this.from = 0;
+    this.spread = 1.1;
     const s = new THREE.Shape();
     s.moveTo(0, -0.5);
     s.bezierCurveTo(0.45, -0.32, 0.52, 0.28, 0.1, 0.5);
     s.quadraticCurveTo(0, 0.4, -0.1, 0.5);
     s.bezierCurveTo(-0.52, 0.28, -0.45, -0.32, 0, -0.5);
-    const geo = new THREE.ShapeGeometry(s, 5);
+    // finely divided: a petal falling close to the eye is a hundred pixels tall on a phone
+    const geo = new THREE.ShapeGeometry(s, 14);
     const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) pos.setZ(i, pos.getX(i) ** 2 * 0.9);
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      pos.setZ(i, pos.getX(i) ** 2 * 0.9);
+      uv.setXY(i, pos.getX(i) + 0.5, pos.getY(i) + 0.5);
+    }
     geo.computeVertexNormals();
-    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), count);
+    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: petalTexture() }), count);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     const colors = ['#d8213f', '#b8132f', '#f08aa1', '#f7b6c6', '#e8455f'];
@@ -435,7 +520,7 @@ class Petals {
     this.items = [];
     for (let i = 0; i < count; i++) {
       this.mesh.setColorAt(i, c.set(colors[i % colors.length]));
-      this.items.push({ live: false, shown: true, pos: new THREE.Vector3(), rot: new THREE.Euler(), spin: new THREE.Vector3(), vy: 0, phase: 0, size: 0 });
+      this.items.push({ live: false, shown: true, pos: new THREE.Vector3(), x0: 0, rot: new THREE.Euler(), spin: new THREE.Vector3(), vy: 0, phase: 0, size: 0 });
     }
     this.o = new THREE.Object3D();
     this.active = 8;
@@ -444,7 +529,11 @@ class Petals {
   spawn(p, camZ, aspect, top) {
     p.pos.z = camZ - (this.near + Math.random() * this.far); // never right against the lens
     const hh = (camZ - p.pos.z) * TAN;
-    p.pos.x = (Math.random() * 2 - 1) * hh * aspect * this.spread;
+    // anywhere in the band, either side; it sways about where it starts by SWAY at most,
+    // so a petal kept off the words stays off them
+    const from = Math.min(this.spread, this.from > 0 ? this.from + SWAY : 0);
+    p.x0 = (Math.random() < 0.5 ? -1 : 1) * (from + Math.random() * (this.spread - from)) * hh * aspect;
+    p.pos.x = p.x0;
     p.pos.y = EYE + hh * (top ? 1.05 + Math.random() * 0.3 : Math.random() * 2 - 1);
     p.vy = 0.22 + Math.random() * 0.34;
     p.phase = Math.random() * 6.28;
@@ -477,7 +566,7 @@ class Petals {
       p.pos.y -= p.vy * dt;
       // a gentle sideways sway, the same on screen at every depth, so a petal close to the
       // eye doesn't wander off the arch it is falling over
-      p.pos.x += Math.sin(t * 1.1 + p.phase) * 0.07 * hh * aspect * dt;
+      p.pos.x = p.x0 + Math.sin(t * 1.1 + p.phase) * SWAY * hh * aspect;
       p.rot.x += p.spin.x * dt;
       p.rot.y += p.spin.y * dt;
       p.rot.z += p.spin.z * dt;
@@ -560,14 +649,14 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   const flock = reducedMotion ? null : doves();
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 5.5), new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
   glow.position.set(0, 0.2, -0.75); // behind the doors, which stand at the far end of the doorway
-  const petals = new Petals(50); // a few on the way in; on older phones, the whole shower
+  const petals = new Petals(50); // over the words; on older phones, the whole shower
   scene.add(skyMesh, floorMesh, water, rim, glow, petals.mesh, pond, pondGlow);
   if (flock) scene.add(flock);
   petals.mesh.renderOrder = 4; // petals drift in front of the ivory, not behind it
 
-  // The petals nearest the guest fall in front of the words: a second, see-through layer
-  // above the card draws only them, with the same camera and light, so far petals pass
-  // behind the card and near ones across it.
+  // Beside the words, the petals fall in front of the card: a second, see-through layer
+  // above it draws only them, with the same camera and light. (Over the words they fall
+  // in the scene, under the words: see bands().)
   let fx = null;
   // (older phones keep to one 3D layer: their petals all fall behind the card)
   if (frontCanvas && !reducedMotion && !low) {
@@ -576,7 +665,7 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     r.setClearColor(0x000000, 0);
     const s = new THREE.Scene();
     s.add(new THREE.HemisphereLight(0xffffff, 0xd9b38c, 1.7), sun.clone());
-    // every petal of the finale's shower falls here, between the guest and the card
+    // the finale's petals either side of the words, between the guest and the card
     const near = new Petals(44, { near: 0.55, far: 1.25, scale: 0.75 });
     s.add(near.mesh);
     fx = { r, s, near, drawn: false };
@@ -655,12 +744,12 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
       new THREE.Vector2(DOOR.hw + 0.5, FLOOR + DOOR.jamb + doorRise + 0.5), new THREE.Vector2(-DOOR.hw - 0.5, FLOOR + DOOR.jamb + doorRise + 0.5),
     ]);
     reveal.holes.push(new THREE.Path(way.map(([x, y]) => new THREE.Vector2(x, y))));
-    const passage = new THREE.Mesh(new THREE.ExtrudeGeometry(reveal, { depth: WALL, bevelEnabled: false, curveSegments: 4 }), new THREE.MeshLambertMaterial({ color: '#e2b386' }));
+    const passage = new THREE.Mesh(creased(new THREE.ExtrudeGeometry(reveal, { depth: WALL, bevelEnabled: false, curveSegments: 4 })), new THREE.MeshLambertMaterial({ color: '#e2b386' }));
     passage.position.z = -WALL - 0.01;
 
     // The freestanding arch: a carved frame with real depth, standing in the open courtyard.
     const depth = 0.14;
-    const frameGeo = new THREE.ExtrudeGeometry(new THREE.Shape(geo.outline.map(([x, y]) => new THREE.Vector2(x, y))), { depth, bevelEnabled: false });
+    const frameGeo = creased(new THREE.ExtrudeGeometry(new THREE.Shape(geo.outline.map(([x, y]) => new THREE.Vector2(x, y))), { depth, bevelEnabled: false }));
     const uv = frameGeo.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + frameHW) / (2 * frameHW), (uv.getY(i) - FLOOR) / (frameTop - FLOOR));
     const frame = new THREE.Mesh(frameGeo, [new THREE.MeshBasicMaterial({ map: inner }), new THREE.MeshLambertMaterial({ color: '#d4a377' })]);
@@ -701,11 +790,28 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     // as a share of the screen's half-width, the card's edge plus half the carved band
     // (on phones that is about the whole width, which the arch fills anyway).
     const spread = Math.min(1.1, (arch.hw + arch.band * 0.6) / ((Z_END - frontZ) * TAN * aspect));
-    petals.spread = spread;
-    if (fx) fx.near.spread = spread;
     built.spread = spread;
+    bands();
     // upload every picture now, so nothing hitches the first time it comes into view
     scene.traverse((o) => [o.material].flat().forEach((m) => m?.map && renderer.initTexture(m.map)));
+  }
+
+  // Every letter of the invitation stays readable: over the words the petals fall
+  // behind them (the scene's petals, drawn under the words), and only to either side of
+  // the words, over the garland and the pillars, in front (the front layer). `words` is
+  // how far the words reach from the middle, as a share of the screen's half-width; the
+  // petals' own shares are of the unzoomed lens, so wider by the end view's zoom.
+  let words = 0.6;
+  function bands() {
+    const clear = Math.min(built.spread, words * END_ZOOM);
+    petals.from = 0;
+    petals.spread = fx ? clear : built.spread;
+    if (fx) {
+      fx.near.from = clear;
+      // (when long names reach the garland, the band moves out past it rather than vanish)
+      fx.near.spread = Math.max(built.spread, clear + 3 * SWAY);
+    }
+    built.clear = clear;
   }
 
   function resize(w, h) {
@@ -767,10 +873,8 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     }
     // Petals only ever fall between the guest and the arch, never behind its frame: a
     // petal is born in that space (however close the arch has come) and let go if it
-    // ends up past it. A few drift on the way in. For the finale's shower, the front
-    // layer takes over and the scene's petals shrink away, so every petal of the
-    // shower falls in front of the words too; without that layer (older phones) the
-    // shower falls here, still in front of the arch.
+    // ends up past it. With the front layer, the scene's petals are the ones over the
+    // words (drawn under them); without it (older phones) the whole shower falls here.
     const room = camZ - built.frontZ - 0.15;
     petals.minZ = built.frontZ + 0.05;
     petals.near = Math.min(state.card > 0.5 ? 0.55 : 1.3, room * 0.4);
@@ -778,14 +882,16 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     petals.scale = state.card > 0.5 ? 0.75 : 1; // close to the eye, as small as the front layer's
     // Petals belong to the card: none fall on the way in, the shower starts as the card
     // appears, and if the guest scrolls back out the petals in the air shrink away with
-    // the card. With the front layer the whole shower falls there; without it (older
-    // phones) it falls here, in front of the arch.
-    if (reducedMotion || fx) petals.active = 0;
-    else petals.active = Math.round(state.shower * 36);
-    petals.update(dt, t, camZ, built.aspect, fx ? 0 : state.card);
+    // the card.
+    // Each layer's share of the shower follows the width of its band, so the shower is as
+    // dense across the words as beside them.
+    const middle = fx ? built.clear / built.spread : 1;
+    if (reducedMotion) petals.active = 0;
+    else petals.active = Math.round(state.shower * (fx ? 44 * middle : 36));
+    petals.update(dt, t, camZ, built.aspect, state.card);
     renderer.render(scene, camera);
     if (fx) {
-      fx.near.active = Math.round(state.shower * fx.near.items.length);
+      fx.near.active = Math.round(state.shower * fx.near.items.length * (1 - middle));
       fx.near.update(dt, t, camZ, built.aspect, state.card);
       const live = fx.near.items.some((p) => p.live);
       if (live || fx.drawn) fx.r.render(fx.s, camera); // once more after the last, to clear
@@ -831,8 +937,15 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
         front: fx ? seen(fx.near).length : 0,
         spread: built.spread,
         outside: all.filter((p) => across(p) > built.spread + 0.3).length,
+        // petals of the front layer in front of the words (always 0)
+        overWords: fx ? seen(fx.near).filter((p) => p.pos.y < EYE + (camera.position.z - p.pos.z) * TAN && across(p) < built.clear - 0.005).length : 0,
         card: state.card,
       };
+    },
+    // how far the words reach from the middle, as a share of the screen's half-width
+    keepClear(share) {
+      words = share;
+      bands();
     },
     async layout(w, h) {
       if (Math.abs(w / h - built.aspect) / built.aspect > 0.08) await build(w, h);

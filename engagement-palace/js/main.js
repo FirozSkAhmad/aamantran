@@ -174,6 +174,11 @@ function fitNames() {
   // the two names are set at one size, as a pair
   const pair = Math.min(...names.map((nm) => parseFloat(nm.style.getPropertyValue('--fit'))));
   for (const nm of names) nm.style.setProperty('--fit', pair.toFixed(3));
+  // Too tall for the card (a short screen, where every line keeps a readable size): the
+  // space between the lines closes up first, to half, and only then do the names shrink.
+  const tight = (v) => card.style.setProperty('--tight', v);
+  tight(1);
+  for (let i = 1; i <= 5 && inner.offsetHeight > card.clientHeight; i++) tight(1 - i * 0.1);
   for (let i = 0; i < 8 && inner.offsetHeight > card.clientHeight; i++) {
     for (const nm of names) nm.style.setProperty('--fit', (parseFloat(nm.style.getPropertyValue('--fit')) * 0.92).toFixed(3));
   }
@@ -226,8 +231,10 @@ async function boot() {
     const w = innerWidth;
     const h = viewH();
     const s = document.documentElement.style;
-    // (on wide screens the arch's head is broad enough for the words to start higher)
-    const top = (o.apex + (o.spring - o.apex) * (w > h ? 0.2 : 0.38)) * h;
+    // (on wide screens the arch's head is broad enough for the words to start higher; on
+    // a phone the rings, small, sit a little way up into it, and on a short phone further,
+    // so the lines below keep a readable size)
+    const top = (o.apex + (o.spring - o.apex) * (w > h ? 0.2 : h < 620 ? 0.27 : 0.33)) * h;
     // ends a clear gap above the buttons, wherever they sit on this screen
     const bottom = Math.min(h * 0.865, $('#actions').offsetTop - 14);
     const bw = Math.min((o.right - o.left) * w * 0.88, 600);
@@ -238,6 +245,14 @@ async function boot() {
     s.setProperty('--bh', `${bh}px`);
     s.setProperty('--u', `${clamp(Math.min(bw / 60, bh / 112), 2.4, 7.4)}px`);
     fitNames();
+    // How far the words reach either side of the middle (every line of the card, the
+    // buttons' labels and the "Crafted with love" line), so the petals in front of the
+    // card fall only beside them, and never across a letter.
+    const reach = [...document.querySelectorAll('.card-in > :not(.t-orn), #actions .pill span, #brand')].reduce((m, el) => {
+      const r = el.getBoundingClientRect();
+      return r.width ? Math.max(m, w / 2 - r.left, r.right - w / 2) : m;
+    }, 0);
+    stage.keepClear((reach + 6) / (w / 2));
   }
   placeCard();
 
@@ -280,8 +295,10 @@ async function boot() {
   tl.fromTo('.t-seal', { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 3, ease: 'back.out(1.6)' }, 93.5);
   const showCount = () => (daysEl.textContent = Math.round(count.n * days));
   tl.fromTo(count, { n: 0 }, { n: 1, duration: 4, ease: 'power1.out', onUpdate: showCount }, 93.5);
-  rise('#actions', 95.5);
-  rise('#brand', 96.5);
+  // (both end exactly as the story does: they used to run past its end and stopped just
+  // short, a shade see-through and half a pixel low)
+  rise('#actions', 95.5, 4.5);
+  rise('#brand', 96.5, 3.5);
   // at rest on the finished card, a slow band of light crosses the gold names
   tl.call(() => document.body.classList.remove('shine'), null, 97.9);
   tl.call(() => document.body.classList.add('shine'), null, 98);
