@@ -102,8 +102,11 @@ export function createMusic({ src, sounds = {}, button, story }) {
   }
 
   function play(name) {
+    // (a sound still arriving over a slow connection is let go if it would come more
+    // than a moment late: out of step with its moment, silence is better)
+    const cued = ctx.currentTime;
     buffers[name]?.then((buf) => {
-      if (!buf || !on) return;
+      if (!buf || !on || ctx.currentTime - cued > 1.2) return;
       const s = ctx.createBufferSource();
       s.buffer = buf;
       const g = ctx.createGain();
