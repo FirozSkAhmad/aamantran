@@ -332,8 +332,9 @@ never change under a customer.
       - Checks: `template-petals.mjs` now fails on any petal in front of the words;
         `template-fit.mjs` has a Wednesday case. The visual checks run on Windows with
         just the Playwright library, using Edge (`lib.mjs`).
-      - The landing's preview film still shows the old card. Re-record it when the owner
-        is happy with this (`python tools/capture.py engagement`).
+      - The landing's preview film, poster and card still were re-recorded the same day
+        with the new card (H.264, BT.709, limited range, 12.2 s at 30 fps; the first
+        frame matches the poster), and the site was deployed.
 - [x] The hero's "Personalise a design" and "View the collection" work on phones
       again (owner's report, 5 Nov 2026). The statement scene, pulled up over the
       hero, lay on top of them and took their taps. The overlapping scenes now let
