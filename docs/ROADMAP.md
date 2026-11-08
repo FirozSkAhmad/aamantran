@@ -377,8 +377,24 @@ never change under a customer.
         path is closed (`/api/invitations` answers 402) and payment is required.
       - **Tested:** 24 checks of the server against the real database with a pretend
         Razorpay (forged signatures, double verify, webhook, name holds, price), and
-        the studio dialog with a stand-in payment window. Not yet tested against
-        Razorpay itself: that needs the keys below.
+        the studio dialog with a stand-in payment window.
+      - **Tested against Razorpay's test mode on the live site (6 Nov 2026):** a full
+        payment through Razorpay's own window with the domestic test card
+        5267 3181 8797 5449 (any future expiry and CVV, any OTP). The order was
+        created, the signature verified, the link went live and opened for a guest.
+        Findings:
+        - The studio's panel is a modal dialog, which the browser draws above
+          everything, Razorpay's window included: it hid the payment window. The panel
+          now closes while Razorpay is open and comes back after.
+        - Razorpay's own card 4111 1111 1111 1111 counts as international and is
+          refused ("International cards are not supported"), as international payments
+          are not enabled. Use the domestic test card above.
+        - UPI isn't offered in a desktop or headless browser (cards, net banking and
+          wallets are), so test UPI on a real phone.
+        - The webhook was not exercised against Razorpay itself (the keys' webhook
+          secret is set; the signature check is covered by the 24 checks).
+      - **Test data:** each test order leaves a row in `orders` and the paid one a
+        `paytest-…` site; clear them when done (they are harmless).
       - **Still to build:** emailing the link and the edit access (needs the domain and a
         mail service), and re-opening an invitation to edit it by email.
       - **Setting it up (owner):**

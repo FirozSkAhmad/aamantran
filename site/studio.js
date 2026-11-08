@@ -603,6 +603,8 @@ function setupClaim({ cat, tpl, getData, lan }) {
     } catch (x) {
       err.textContent = x.message;
     } finally {
+      // (back on screen after Razorpay's window, whatever happened there)
+      if (!dialog.open) dialog.showModal();
       publish.disabled = false;
       label();
     }
@@ -622,6 +624,10 @@ function setupClaim({ cat, tpl, getData, lan }) {
   }
   async function pay(order) {
     await loadCheckout();
+    // This panel is a modal dialog, which the browser draws above everything else,
+    // Razorpay's window included: left open, it hid the payment window and the customer
+    // saw "Starting payment…" and nothing more. So it steps aside while Razorpay is open.
+    dialog.close();
     return new Promise((done, fail) => {
       let paid = false;
       const box = new window.Razorpay({
