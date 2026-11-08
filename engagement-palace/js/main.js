@@ -9,29 +9,30 @@ import { createMusic } from './music.js';
 // The music is "Love BGM" by KamaleshSiddu (flute and piano, pixabay.com/music/13350),
 // the owner's pick: its first 54 seconds (owner's choice), cut where the music rests
 // before its next part, and looped. It is in D minor.
-// The story's sounds are musical, not literal (owner's ear: a real wooden door sounded
-// like a door opened at midnight), and in the music's key, so they sound like part of
-// it: F major, D minor's own major, with the same notes. Each is set to one loudness.
-//   swoosh: "Copyright Free Swoosh", DRAGON-STUDIO (487669): the flowers (the owner liked it)
-//   harp up: "Harp Glissando Up F Major 1", floraphonic (186371): the doors open, light pours in
-//   shimmer: "Fairy Dust Shimmer 1", floraphonic (175611), tuned up two semitones into F: the golden gates
-//   harp down: "Harp Glissando Down F Major 1", floraphonic (186372): the names are written
+// The story's sounds were picked by the owner, by ear, from a listening page of choices
+// played over the music (a real wooden door had sounded "like a door opened at
+// midnight", and harps and shimmers weren't liked either). They are one family of soft
+// air, the flowers' swoosh the owner liked first, and each is set to one loudness.
+//   swoosh: "Copyright Free Swoosh", DRAGON-STUDIO (487669): the flowers part
+//   swoosh, deep: the same swoosh five semitones lower and slower: the doors open
+//   swoosh, light: "Thin Swoosh", Universfield (352756): the golden gates open
+//   spell: "Magic Spell 02", Universfield (250240), tuned down a semitone into the
+//     music's key (D minor, F major): the names are written
 const here = (f) => new URL(`../music/${f}`, import.meta.url).href;
 const TRACK = here('love-bgm.mp3');
 const SOUNDS = {
   swoosh: { src: here('sound-swoosh.mp3'), level: 0.6 },
-  harpUp: { src: here('sound-harp-up.mp3'), level: 0.6 },
-  shimmer: { src: here('sound-shimmer.mp3'), level: 0.45 },
-  harpDown: { src: here('sound-harp-down.mp3'), level: 0.5 },
+  deep: { src: here('sound-swoosh-deep.mp3'), level: 0.6 },
+  light: { src: here('sound-swoosh-light.mp3'), level: 0.45 },
+  spell: { src: here('sound-spell.mp3'), level: 0.5 },
 };
 // Where in the story (timeline units, 0 to 100) each sound plays: [going forward, going
 // back, its sound forward, its sound back]. Forward, as the flowers start to part, the
-// doors and then the gates start to open, and the first name begins to be written: the
-// harp rises with the doors and settles with the names. Back (owner's request), as each
-// starts to undo: the gates close, the doors close (the harp falls), the flowers close
-// in; the names fade without a sound of their own, so going back is never busier than
-// going forward.
-const CUES = [[1, 29, 'swoosh', 'swoosh'], [30.6, 51, 'harpUp', 'harpDown'], [62, 83, 'shimmer', 'shimmer'], [85, 92, 'harpDown', null]];
+// doors and then the gates start to open, and the first name begins to be written. Back
+// (owner's request), as each starts to undo: the gates close, the doors close, the
+// flowers close in; the names fade without a sound of their own, so going back is never
+// busier than going forward.
+const CUES = [[1, 29, 'swoosh', 'swoosh'], [30.6, 51, 'deep', 'deep'], [62, 83, 'light', 'light'], [85, 92, 'spell', null]];
 import { loadInvite, listenToStudio, tellStudio, inStudio } from '/shared/invite-source.js';
 
 const $ = (s) => document.querySelector(s);

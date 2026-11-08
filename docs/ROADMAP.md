@@ -306,17 +306,18 @@ never change under a customer.
         use, no credit needed, not to be sold on its own. Only its first 54 seconds
         (owner's choice, the same day), cut from the original where the music itself
         rests before its next part, and looped. 1.3 MB, streamed.
-      - **The story's sounds**, each at its moment. The owner liked the soft swoosh as
-        the flowers part, but not the rest: the wooden door "sounded like a door opened
-        at midnight", and the chimes and sparkle didn't feel premium either. Now they are
-        musical, not literal, and in the music's key (Love BGM is in D minor, measured
-        from its notes; F major has the same notes): a harp rising in F major as the
-        doors open and the light pours in, a fairy-dust shimmer tuned up two semitones
-        into F as the golden gates open, and the harp settling down in F as the names
-        are written. Scrolling back: the shimmer as the gates close, the harp falling
-        as the doors close, the swoosh as the flowers close in (the names fade quietly).
-        Installed the `ui-sound-design` skill for its rules (quiet, smooth envelopes,
-        complement the music, never dominate). Chosen from Pixabay by their
+      - **The story's sounds**, each at its moment, picked by the owner by ear. The soft
+        swoosh as the flowers part was liked from the start. A real wooden door "sounded
+        like a door opened at midnight"; harps and a shimmer in the music's key weren't
+        liked either. So a listening page played 4 to 6 choices for each moment over the
+        music (pitched ones tuned into its key, D minor / F major; all at one loudness),
+        with "no sound" among them, and the owner chose one family of soft air: the
+        flowers' swoosh deeper and slower as the doors open, a light swoosh as the golden
+        gates open, and a soft magic spell (tuned a semitone into the key) as the names
+        are written. Scrolling back: the light swoosh as the gates close, the deep one as
+        the doors close, the swoosh as the flowers close in; the names fade quietly.
+        The `ui-sound-design` skill (installed) set the rules: quiet, smooth, under the
+        music. Chosen from Pixabay by their
         measured sound (no creak or screech), set to one loudness, 190 KB in all.
       - **Behind the closed doors** the music is heard softly, muffled as if inside the
         palace, and opens out as the doors open.

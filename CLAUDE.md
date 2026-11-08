@@ -132,9 +132,9 @@ Drafts and sites are written to `data/` (git-ignored).
   the names shrink. `template-petals.mjs` and `template-fit.mjs` hold both.
 - Music and sound (`js/music.js`): the track starts with the guest's first touch,
   click or key (a scroll can't start sound), and each moment's sound plays as the story
-  passes it, forward or back (`CUES` in `main.js`: a sound for each way). The sounds
-  are musical and in the music's key (D minor / F major), never literal foley. The
-  sound button turns both off.
+  passes it, forward or back (`CUES` in `main.js`: a sound for each way). The owner
+  picked them by ear (soft swooshes and a spell; never literal foley, which sounded
+  like a door at midnight). The sound button turns both off.
 - A guest first sees the welcome on the curtain (names, "Open the invitation"); its tap
   starts the music and opens the story (owner's brief). The studio, and any browser
   driven by script (`navigator.webdriver`), skip it; `?gate=1` shows it for a check.
