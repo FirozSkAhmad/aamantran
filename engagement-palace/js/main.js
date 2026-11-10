@@ -36,7 +36,7 @@ const SOUNDS = {
 // flowers close in; the names fade without a sound of their own, so going back is never
 // busier than going forward.
 const CUES = [[1, 29, 'swoosh', 'swoosh'], [30.6, 51, 'deep', 'deep'], [62, 83, 'light', 'light'], [82.5, 92, 'twinkles', null]];
-import { loadInvite, listenToStudio, tellStudio, inStudio } from '/shared/invite-source.js';
+import { loadInvite, listenToStudio, tellStudio } from '/shared/invite-source.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -532,8 +532,13 @@ async function boot() {
       days = fillCard(data, L);
       showCount();
       placeCard();
-    } else if (msg.type === 'invite:play') replay();
-    else if (msg.type === 'invite:goto') {
+      // new names on the welcome may need a new size
+      if (gated && loader.classList.contains('welcome')) fitGreet();
+    } else if (msg.type === 'invite:play') {
+      open(false);
+      replay();
+    } else if (msg.type === 'invite:goto') {
+      open(false); // asking for a place in the story lifts the welcome off it
       guest();
       jump(msg.to === 'start' ? 0 : STOPS.length - 1);
     }
@@ -551,8 +556,10 @@ async function boot() {
   document.body.classList.add('ready');
   tellStudio({ type: 'invite:ready' });
   // A guest is welcomed and opens the invitation with a tap, which starts the music with
-  // it (owner's brief). The studio's preview, and the checks and film capture that drive
-  // a browser by script, open straight onto the story. ?gate=1 or 0 says which to do.
+  // it (owner's brief). The studio's preview welcomes too (owner's report: it skipped the
+  // rings and the welcome that the same page shows in its own tab), so what a customer
+  // checks is what their guests see. Only the checks and film capture, which drive a
+  // browser by script, open straight onto the story. ?gate=1 or 0 says which to do.
   const loader = $('#loader');
   const open = (byGuest) => {
     if (!gated && loader.classList.contains('done')) return;
@@ -562,7 +569,7 @@ async function boot() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#b3dbef');
     settling.play();
   };
-  const welcome = params.get('gate') === '1' || (params.get('gate') !== '0' && !inStudio && !navigator.webdriver);
+  const welcome = params.get('gate') === '1' || (params.get('gate') !== '0' && !navigator.webdriver);
   loaded(1);
   if (!welcome) {
     loader.classList.add('drawn');

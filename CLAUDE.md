@@ -136,10 +136,11 @@ Drafts and sites are written to `data/` (git-ignored).
   picked them by ear (soft swooshes, and twinkles across the card; never literal foley, which sounded
   like a door at midnight). The sound button turns both off.
 - A guest first sees the welcome on the curtain (names, "Open the invitation"); its tap
-  starts the music and opens the story (owner's brief). The studio, and any browser
-  driven by script (`navigator.webdriver`), skip it; `?gate=1` shows it for a check.
+  starts the music and opens the story (owner's brief). The studio's preview shows it too
+  (owner's report: it had skipped it); only a browser driven by script
+  (`navigator.webdriver`) skips it, and `?gate=1` shows it for a check.
 - `window.__seek(p)` jumps to any point (0 to 1). The visual checks and the film
-  capture use it; the studio uses its `invite:play` and `invite:goto` messages.
+  capture use it; the studio uses its `invite:goto` message (it lifts the welcome) and reloads the frame to replay.
 
 ## Before pushing a change to the landing page
 

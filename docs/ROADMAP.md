@@ -361,9 +361,14 @@ never change under a customer.
         (to show them linked) read as a cut, so it is gone; and every number is now in
         lining figures (Cormorant's default old-style figures dropped the 3 of 13 below
         the line and shrank the 0 of 2026), on the welcome and the card alike.
-      - The studio's preview, and the checks and film capture (a browser driven by
-        script), open straight onto the story; `?gate=1` or `?gate=0` overrides. There,
-        the music starts with the first touch, click or key, as before.
+      - The checks and film capture (a browser driven by script) open straight onto the
+        story; `?gate=1` or `?gate=0` overrides.
+      - **The studio's preview shows the welcome too** (owner's report, 10 Nov 2026: the
+        preview beside the form skipped the rings and welcome that its own tab showed;
+        the same on a phone). Now the preview opens on the welcome and waits for the tap.
+        "Replay the opening" reloads it to the rings. Typing the names keeps the welcome
+        up (and resizes it); a detail that lives on the card (date, venue, closing)
+        lifts it, and "Show the card" lifts it too. The QR/draft preview already did.
       - **The sound button**, top right, reads "Music" until it plays, then shows moving
         bars. It turns music and sounds off, and that is remembered. The music pauses
         while the page is hidden, waits for the button on "data saver", and on an

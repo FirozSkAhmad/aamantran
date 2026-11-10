@@ -40,6 +40,7 @@ const FORMS = {
   'engagement-palace': [
     {
       legend: 'Your names',
+      page: 'welcome', // the names are on the welcome too, so it stays up while they're typed
       items: [
         field('intro', 'Line above your names', { max: 50, hint: 'Optional. For example: Together with their families' }),
         { row: [field('couple.0', 'First name', { max: 24, required: true }), field('couple.1', 'Second name', { max: 24, required: true })], amp: true },
@@ -209,7 +210,6 @@ async function boot() {
   const frame = $('#preview');
   const send = (msg) => frame.contentWindow?.postMessage(msg, location.origin);
   let shown = 'names';
-  let firstLoad = true;
 
   // Tell the preview. A live design takes every keystroke; the others rebuild their
   // pages, so they get a breath between updates.
@@ -224,8 +224,10 @@ async function boot() {
     remember();
   }
   function show(page) {
-    if (tpl.live) send({ type: 'invite:goto', to: 'end' });
-    else if (page && page !== shown) send({ type: 'invite:show', page });
+    if (tpl.live) {
+      // the other details live on the card, so the welcome lifts to show them
+      if (page !== 'welcome') send({ type: 'invite:goto', to: 'end' });
+    } else if (page && page !== shown) send({ type: 'invite:show', page });
     if (page) shown = page;
     $$('.page-chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.page === shown)));
   }
@@ -385,7 +387,8 @@ async function boot() {
     acts.append(b);
     return b;
   };
-  chip('Replay the opening', ICON.replay, () => (tpl.live ? send({ type: 'invite:play' }) : frame.contentWindow?.location.reload()), {}, 'Replay');
+  // Replaying starts over from the loading rings and the welcome, as a guest meets them
+  chip('Replay the opening', ICON.replay, () => frame.contentWindow?.location.reload(), {}, 'Replay');
   if (tpl.live) chip('Show the card', ICON.card, () => send({ type: 'invite:goto', to: 'end' }), {}, 'Card');
   else for (const [page, label] of PAGES) chip(label, null, () => show(page), { class: 'chip page-chip', 'data-page': page, 'aria-pressed': String(page === shown) });
 
@@ -393,9 +396,8 @@ async function boot() {
     if (e.source !== frame.contentWindow || e.origin !== location.origin) return;
     if (e.data?.type === 'invite:hello') send({ type: 'invite:data', data });
     if (e.data?.type === 'invite:ready') {
-      if (tpl.live && firstLoad) send({ type: 'invite:play' });
-      else if (!tpl.live && shown !== 'names') setTimeout(() => send({ type: 'invite:show', page: shown }), 400);
-      firstLoad = false;
+      // a live design opens on its own welcome now, and waits there for the tap
+      if (!tpl.live && shown !== 'names') setTimeout(() => send({ type: 'invite:show', page: shown }), 400);
     }
   });
   const loadPreview = () => {
