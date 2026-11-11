@@ -438,6 +438,10 @@ never change under a customer.
         px window; the closing is now exactly the window's height on phones.
       - Desktop is unchanged.
 
+- [x] The landing's phone no longer leans towards the cursor (owner's report, 11 Nov 2026:
+      it shook as the cursor moved across the window; it turned up to about 9 degrees
+      across the whole screen). It keeps its slow idle sway and bob. Checked with the
+      cursor at opposite corners: no difference beyond the idle sway.
 - [x] A preview of the site on Vercel, so the owner can look without running it
       locally: https://aamantran-studio.vercel.app (it was aamantran-five until 6 Nov 2026,
       when the project's address changed; deployed from `landing-redesign`

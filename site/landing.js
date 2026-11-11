@@ -641,11 +641,8 @@ async function boot() {
     if (intro.t >= 1) scene?.jump(); // (never snap the phone while it is still flying in)
   }, 200));
 
-  // --- the phone leans towards the pointer
-  if (!reducedMotion && matchMedia('(pointer: fine)').matches) {
-    addEventListener('pointermove', (e) => scene?.look((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true });
-    document.addEventListener('pointerleave', () => scene?.look(0, 0));
-  }
+  // (The phone no longer leans towards the pointer: owner's report, it shook as the
+  // cursor moved across the window.)
 
   // --- smooth scrolling on desktop; phones keep their own natural scroll
   let lenis = null;

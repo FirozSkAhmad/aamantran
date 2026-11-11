@@ -569,9 +569,8 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
   const target = { x: 0.4, y: -1.6, h: 0.6, rx: 0, ry: -0.4, rz: 0, turns: 0, dark: 0, shadow: 1, sway: 1 };
   const now = { ...target };
   const offFrame = (p) => Math.abs(p.y) > 1 + p.h * 1.1 || Math.abs(p.x) > 1 + p.h;
-  // the phone leans a little towards the pointer
-  const look = { x: 0, y: 0 };
-  const looking = { x: 0, y: 0 };
+  // (The phone once leaned towards the pointer. Owner's report: it shook as the cursor
+  // moved. It now ignores the pointer; its own slow sway is all the life it has.)
   let size = { w: 1, h: 1 };
 
   function layout(w, h) {
@@ -598,9 +597,6 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
     if ((offFrame(now) && offFrame(target)) || across) Object.assign(now, target);
     else for (const p in target) now[p] += (target[p] - now[p]) * k;
     now.turns = target.turns; // turns arrive already eased from the page
-    const kl = 1 - Math.exp(-dt * 2.5);
-    looking.x += (look.x - looking.x) * kl;
-    looking.y += (look.y - looking.y) * kl;
 
     const halfH = DIST * TAN;
     // while it turns over, the phone draws in a touch and lifts, as a hand would lift it
@@ -610,8 +606,8 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
     const sway = reducedMotion ? 0 : Math.sin(time * 0.45) * 0.03 * now.sway;
     phone.position.set(now.x * halfH * camera.aspect, (now.y + bob + 0.02 * spin) * halfH, 0);
     phone.scale.setScalar(s);
-    phone.rotation.set(now.rx - looking.y * 0.07 + 0.06 * spin, 0, now.rz - 0.02 * spin);
-    turn.rotation.y = now.ry + sway + looking.x * 0.16 + now.turns * Math.PI * 2;
+    phone.rotation.set(now.rx + 0.06 * spin, 0, now.rz - 0.02 * spin);
+    turn.rotation.y = now.ry + sway + now.turns * Math.PI * 2;
 
     // a new screen: swapped unseen while the back is to us, otherwise the screen
     // sleeps for a moment and wakes on the new one
@@ -730,11 +726,6 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
       filmsOn = on;
       playShowing();
       if (on) landed();
-    },
-    // the pointer, -1…1 across the window
-    look(x, y) {
-      look.x = x;
-      look.y = y;
     },
     // where the phone is right now, in pose terms
     where() {
