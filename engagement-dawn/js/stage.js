@@ -114,8 +114,10 @@ vec3 lake(vec2 p) {
     float star = smoothstep(.1, 0., length(f)) * step(.84, h);
     c += vec3(.8, .87, 1.) * star * (.5 + .5 * sin(t * (1. + 3. * h) + h * 40.)) * night * smoothstep(.36, .2, p.y);
   }
-  // the lamps along the railing flicker, and so do their reflections
-  float warm = smoothstep(.1, .38, c.r - c.b) * smoothstep(.5, .85, c.r) * (1. - b);
+  // the lamps along the railing flicker, and so do their reflections (only there, in the
+  // band of the picture that holds them: anything warm and bright flickered at first,
+  // and the gold sky stood in faint pale columns)
+  float warm = smoothstep(.1, .38, c.r - c.b) * smoothstep(.5, .85, c.r) * (1. - b) * smoothstep(.45, .48, p.y) * smoothstep(.74, .7, p.y);
   c += c * warm * .2 * (noise(vec2(t * 2.3, p.x * 30.)) - .5);
 
   // mist lies on the water at the shore and drifts
@@ -130,8 +132,7 @@ vec3 lake(vec2 p) {
     float r = length(s);
     vec2 dir = s / max(r, 1e-4);
     float rays = pow(noise(dir * 3. + t * .05) * .6 + noise(dir * 7. - t * .04) * .4, 3.) * exp(-r * 2.4);
-    // (the rays come last, once the sun is up: early, with no sun to belong to, they
-    // stood in the sky as pale smudges)
+    // (the rays come last, once the sun is up to cast them)
     c += vec3(1., .78, .46) * (exp(-r * 6.) * .3 + rays * .55 * b * b) * b * (.92 + .08 * sin(t * .7));
     // and its path on the water, sparkling
     // (glints lie flat on the water, wider than tall, each in its own place and time,

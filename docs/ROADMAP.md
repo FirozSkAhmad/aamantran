@@ -453,9 +453,18 @@ never change under a customer.
       - Checked: card fit 24 of 24 (`template-fit.mjs --id engagement-dawn --quick`),
         buttons (`template-actions.mjs --id engagement-dawn`), and a guest's walk through
         it on a phone and a computer (32 checks).
-      - **Still to do:** the owner's review on a real phone; `node studio.mjs` (its picker
-        test expects two designs); the landing checks after the `onLanding` filter;
-        a listening page to choose the sounds; CLAUDE.md's map; not deployed.
+      - Also checked: the studio with it on desktop and phone, `node studio.mjs` at every
+        size, a published link (`/i/<name>/`), and the landing's behave, phone-taps and
+        QR checks after the `onLanding` filter. It works without WebGL, on an older
+        phone and with reduced motion.
+      - **Still to do:**
+        - the owner's review on a real phone (never tried on one, nor on an iPhone);
+        - the owner's choice of sounds, by ear: a listening page is at
+          `/engagement-dawn/listen/` on the dev server (not committed, not deployed);
+        - its film and stills for the landing page, then drop `"landing": false`;
+        - wide (16:9) photographs, if the owner wants the desktop view sharper than the
+          mirrored edges;
+        - deploy (needs the owner's go-ahead).
 - [x] The landing's phone no longer leans towards the cursor (owner's report, 11 Nov 2026:
       it shook as the cursor moved across the window; it turned up to about 9 degrees
       across the whole screen). It keeps its slow idle sway and bob. Checked with the
