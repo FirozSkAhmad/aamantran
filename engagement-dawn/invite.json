@@ -1,0 +1,23 @@
+{
+  "template": "engagement-dawn",
+  "intro": "Together with their families",
+  "couple": [
+    "Ishita",
+    "Kabir"
+  ],
+  "headline": "are getting engaged",
+  "date": "2026-12-13T10:30:00+05:30",
+  "hours": 4,
+  "locale": "en-IN",
+  "timezone": "Asia/Kolkata",
+  "venue": {
+    "name": "Taj Lake Palace",
+    "city": "Udaipur",
+    "mapQuery": "Taj Lake Palace, Udaipur"
+  },
+  "closing": "We would be honoured by your presence and blessings",
+  "brand": {
+    "name": "yourdomain.in",
+    "url": ""
+  }
+}

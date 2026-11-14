@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Engagement Invitation</title>
+  <meta name="description" content="You are invited. Open it for the sunrise.">
+  <!-- The platform fills these per invitation so WhatsApp shows a rich preview. -->
+  <meta property="og:title" content="Engagement Invitation">
+  <meta property="og:description" content="You are invited. Open it for the sunrise.">
+  <!-- the browser's bar matches the ivory cover, then the sky at each rest of the story (main.js) -->
+  <meta name="theme-color" content="#f6e9d6">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Tiro+Bangla&family=Tiro+Devanagari+Hindi&family=Tiro+Gurmukhi&family=Tiro+Kannada&family=Tiro+Tamil&family=Tiro+Telugu&display=swap" rel="stylesheet">
+  <!-- The Tiro faces carry names typed in Indian scripts; each downloads only when its
+       script appears on the card. -->
+  <link rel="stylesheet" href="style.css">
+  <!-- the photographs the scene is made of start arriving at once -->
+  <link rel="preload" as="image" href="art/lake-1.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="art/lake-2.webp">
+  <link rel="preload" as="image" href="art/lake-3.webp">
+  <link rel="preload" as="image" href="art/arch.webp">
+  <script type="importmap">
+  {
+    "imports": {
+      "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js",
+      "gsap/": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- the scene (js/stage.js): the lake's photographs, alive; over it the air (birds,
+       dust in the light, petals), then a soft brightness in the haze behind the words -->
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="veil" aria-hidden="true"></div>
+  <div id="probe" aria-hidden="true"></div>
+  <div id="overlay">
+    <!-- The invitation, written on the morning sky seen through the pavilion's arch: the
+         names in gold at its heart, the details beneath, and a small sun holding the
+         countdown. -->
+    <section id="card" aria-label="Invitation">
+      <div class="card-in">
+        <div class="t t-rings">
+          <!-- the cover's rings (owner's ask): a diamond on each, a larger one and a smaller -->
+          <svg viewBox="28 20 104 84" aria-hidden="true">
+            <defs>
+              <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="30" y1="30" x2="130" y2="100"><stop offset="0" stop-color="#f3d98a"/><stop offset=".35" stop-color="#c8922e"/><stop offset=".62" stop-color="#8d6119"/><stop offset="1" stop-color="#e6c46a"/></linearGradient>
+              <linearGradient id="cardGem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#eef6fb"/><stop offset="1" stop-color="#bfd8e6"/></linearGradient>
+              <g id="cardGemShape">
+                <path d="M-6.5 -3.2Q0 4.5 6.5 -3.2" fill="none" stroke="url(#gold)" stroke-width="2.4"/>
+                <path d="M-5 -14H5L8.5 -8.5L0 1L-8.5 -8.5Z" fill="url(#cardGem)" stroke="#9fb7c4" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M-8.5 -8.5H8.5M-5 -14L-3 -8.5L0 -14L3 -8.5L5 -14M-3 -8.5L0 1L3 -8.5" fill="none" stroke="#a9c3d1" stroke-width=".6"/>
+              </g>
+            </defs>
+            <circle cx="64" cy="68" r="30" fill="none" stroke="url(#gold)" stroke-width="4.6"/>
+            <circle cx="96" cy="68" r="30" fill="none" stroke="url(#gold)" stroke-width="4.6"/>
+            <use href="#cardGemShape" transform="translate(64 38) scale(1.15)"/>
+            <use href="#cardGemShape" transform="translate(96 38) scale(.85)"/>
+          </svg>
+          <i class="spark" style="left:-70%;top:5%"></i><i class="spark" style="left:150%;top:-10%;animation-delay:.9s"></i>
+          <i class="spark sm" style="left:125%;top:70%;animation-delay:.4s"></i><i class="spark sm" style="left:-40%;top:80%;animation-delay:1.6s"></i>
+        </div>
+        <p class="t t-intro"></p>
+        <h1 class="t-names" translate="no"><span class="nm"></span><span class="amp t">&amp;</span><span class="nm"></span></h1>
+        <p class="t t-head"></p>
+        <svg class="t t-orn" viewBox="0 0 240 24" aria-hidden="true">
+          <defs><linearGradient id="og" x1="0" x2="1"><stop offset="0" stop-color="#b0812a" stop-opacity="0"/><stop offset=".3" stop-color="#b0812a"/><stop offset=".5" stop-color="#e2bd62"/><stop offset=".7" stop-color="#b0812a"/><stop offset="1" stop-color="#b0812a" stop-opacity="0"/></linearGradient></defs>
+          <path d="M6 12H92M148 12H234" stroke="url(#og)" stroke-width="1.2"/>
+          <path d="M92 12C97 5 106 5 108 11C110 17 102 18 101 13M148 12C143 5 134 5 132 11C130 17 138 18 139 13" fill="none" stroke="#b0812a" stroke-width="1.3" stroke-linecap="round"/>
+          <path d="M120 3l5 9-5 9-5-9z" fill="#c99a3d"/><path d="M120 7l2.6 5-2.6 5-2.6-5z" fill="#fff4d2"/>
+          <circle cx="112" cy="12" r="1.6" fill="#b0812a"/><circle cx="128" cy="12" r="1.6" fill="#b0812a"/>
+        </svg>
+        <!-- the date as invitations set it: the month above, then weekday | day | time, then the year -->
+        <div class="t t-date">
+          <span class="mo"></span>
+          <span class="row"><span class="wd"></span><b class="dn"></b><span class="tm"></span></span>
+          <span class="yr"></span>
+        </div>
+        <p class="t t-venue"><span class="vn"></span><span class="vc"></span></p>
+        <p class="t t-closing"></p>
+        <!-- a small sun holds the countdown: the days until theirs rises -->
+        <div class="t t-seal">
+          <svg class="sun" viewBox="0 0 100 100" aria-hidden="true">
+            <path class="rays" d="M91.50 50.00L98.50 50.00M90.09 60.74L93.85 61.75M85.94 70.75L92.00 74.25M79.34 79.34L82.10 82.10M70.75 85.94L74.25 92.00M60.74 90.09L61.75 93.85M50.00 91.50L50.00 98.50M39.26 90.09L38.25 93.85M29.25 85.94L25.75 92.00M20.66 79.34L17.90 82.10M14.06 70.75L8.00 74.25M9.91 60.74L6.15 61.75M8.50 50.00L1.50 50.00M9.91 39.26L6.15 38.25M14.06 29.25L8.00 25.75M20.66 20.66L17.90 17.90M29.25 14.06L25.75 8.00M39.26 9.91L38.25 6.15M50.00 8.50L50.00 1.50M60.74 9.91L61.75 6.15M70.75 14.06L74.25 8.00M79.34 20.66L82.10 17.90M85.94 29.25L92.00 25.75M90.09 39.26L93.85 38.25" fill="none" stroke="url(#gold)" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="50" cy="50" r="37" fill="#fffaf0" fill-opacity=".72"/>
+            <circle cx="50" cy="50" r="37" fill="none" stroke="url(#gold)" stroke-width="1.7"/>
+            <circle cx="50" cy="50" r="33.4" fill="none" stroke="#b0812a" stroke-opacity=".5" stroke-width=".6"/>
+          </svg>
+          <div class="seal-in"><b id="days">0</b><span id="days-label"></span></div>
+        </div>
+      </div>
+    </section>
+    <div id="actions" class="t">
+      <a id="dir" class="pill" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span></span>
+      </a>
+      <button id="cal" class="pill" type="button" aria-haspopup="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><span></span>
+      </button>
+      <!-- on an iPhone: its own calendar or Google's -->
+      <div id="cal-sheet" class="sheet" role="dialog" aria-label="Add to calendar" hidden>
+        <button type="button" data-cal="apple"></button>
+        <button type="button" data-cal="google"></button>
+        <button type="button" data-cal="close" class="quiet"></button>
+      </div>
+    </div>
+    <a id="brand" class="t" href="#" target="_blank" rel="noopener"></a>
+    <!-- the music (js/music.js): a quiet button in the corner, with the word "Music"
+         until the music has played; the bars move while it plays -->
+    <button id="music" type="button" aria-pressed="false" aria-label="Music off. Turn it on">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><g class="bars"><rect x="4.5" y="5" width="3" height="14" rx="1.5"/><rect x="10.5" y="5" width="3" height="14" rx="1.5"/><rect x="16.5" y="5" width="3" height="14" rx="1.5"/></g><path class="slash" d="M4.5 19.5L19.5 4.5"/></svg><span>Music</span>
+    </button>
+    <!-- the hint: a mouse wheel on a computer; on a phone, a hand holding a phone, its
+         thumb swiping up the screen -->
+    <div id="hint"><div class="hint-in"><span></span><i class="mouse"><b></b></i><i class="thumb" aria-hidden="true"><svg viewBox="0 0 32 36"><rect x="3" y="1.5" width="17" height="31" rx="3.4"/><path d="M9.5 4.6h4"/><path class="trail" d="M10 14V5.5"/><g class="hand"><path class="skin" d="M17 44V37C17.3 33.5 16.8 30.5 15.2 28.3L9.6 21.6A3.4 3.4 0 0 1 13.9 16.4L20.6 22.5C23.2 21.6 25.6 22.4 26.6 24.6C28 27.6 28.6 31.5 28.8 37V44"/><path d="M13.52 22.67L11.98 21.11A1.3 1.3 0 0 1 13.82 19.29L15.36 20.85"/></g></svg></i></div></div>
+  </div>
+  <!-- The curtain, the cover of the invitation: a gold double rule round the screen on
+       ivory with a faint jali, and two rings that draw as the invitation loads, one then
+       the other. Ready, a diamond settles on each and, for a guest, the welcome is
+       written in (main.js): the names, their line, and the button whose tap
+       lets the browser start the music. -->
+  <div id="loader">
+    <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="loader-in">
+      <svg class="emblem" viewBox="0 0 160 112" aria-hidden="true">
+        <defs>
+          <linearGradient id="ringGold" gradientUnits="userSpaceOnUse" x1="30" y1="30" x2="130" y2="100"><stop offset="0" stop-color="#f3d98a"/><stop offset=".35" stop-color="#c8922e"/><stop offset=".62" stop-color="#8d6119"/><stop offset="1" stop-color="#e6c46a"/></linearGradient>
+          <linearGradient id="gemFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#eef6fb"/><stop offset="1" stop-color="#bfd8e6"/></linearGradient>
+          <!-- a brilliant-cut diamond in its gold cup, its tip at (0, 0) on the ring's crown -->
+          <g id="gem">
+            <path d="M-6.5 -3.2Q0 4.5 6.5 -3.2" fill="none" stroke="url(#ringGold)" stroke-width="2"/>
+            <path d="M-5 -14H5L8.5 -8.5L0 1L-8.5 -8.5Z" fill="url(#gemFill)" stroke="#9fb7c4" stroke-width=".6" stroke-linejoin="round"/>
+            <path d="M-8.5 -8.5H8.5M-5 -14L-3 -8.5L0 -14L3 -8.5L5 -14M-3 -8.5L0 1L3 -8.5" fill="none" stroke="#a9c3d1" stroke-width=".45"/>
+            <path d="M-3.6 -12.6L-1.6 -12.6L-3 -9.6Z" fill="#fff" opacity=".9"/>
+          </g>
+        </defs>
+        <circle class="track" cx="64" cy="68" r="30"/><circle class="track" cx="96" cy="68" r="30"/>
+        <circle class="ring r1" cx="64" cy="68" r="30" transform="rotate(-90 64 68)"/>
+        <circle class="ring r2" cx="96" cy="68" r="30" transform="rotate(-90 96 68)"/>
+        <use class="gem g1" href="#gem" transform="translate(64 38)"/>
+        <use class="gem g2" href="#gem" transform="translate(96 38) scale(.74)"/>
+        <path class="glint" d="M76 18l1.3 4.2 4.2 1.3-4.2 1.3-1.3 4.2-1.3-4.2-4.2-1.3 4.2-1.3z" fill="#fff8e1"/>
+      </svg>
+      <div class="greet">
+        <h2 class="greet-names" translate="no"><span class="g-nm"></span><span class="g-amp">&amp;</span><span class="g-nm"></span></h2>
+        <p class="greet-head"><span></span></p>
+        <!-- (no music note: it read as a media player's button, not the card's; the line
+             below says there is music, owner's choice) -->
+        <button id="open" type="button"><span></span></button>
+        <p class="greet-note"></p>
+      </div>
+    </div>
+  </div>
+  <!-- The rings draw with the loading itself, from the moment the page arrives: main.js
+       reports each part as it is ready (window.__load), and in between the line creeps
+       on so it never stands still; it never races either (at least 1.8 s to draw both),
+       so it reads as drawing, not flicker. window.__drawn settles once both are whole. -->
+  <script>
+    (() => {
+      const rings = document.querySelectorAll('#loader .ring');
+      const C = 2 * Math.PI * 30;
+      let target = 0.06, shown = 0, since = performance.now(), last = since, done;
+      window.__drawn = new Promise((r) => (done = r));
+      window.__load = (p) => { if (p > target) { target = p; since = performance.now(); } };
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const frame = (now) => {
+        const dt = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        // between reports, creep a little way towards the next
+        const goal = target >= 1 ? 1 : Math.min(0.95, target + 0.18 * (1 - Math.exp(-(now - since) / 2500)));
+        shown = still ? goal : Math.min(goal, shown + Math.max(0.0005, Math.min(0.55 * dt, (goal - shown) * 3.2 * dt)));
+        rings[0].style.strokeDashoffset = C * (1 - Math.min(1, shown * 2));
+        rings[1].style.strokeDashoffset = C * (1 - Math.max(0, shown * 2 - 1));
+        if (shown >= 0.999) return done();
+        requestAnimationFrame(frame);
+      };
+      for (const r of rings) r.style.strokeDasharray = r.style.strokeDashoffset = C;
+      requestAnimationFrame(frame);
+    })();
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

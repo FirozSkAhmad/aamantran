@@ -56,6 +56,17 @@
       "still": "/site/media/engagement-palace-card.jpg"
     },
     {
+      "id": "engagement-dawn",
+      "name": "First Light",
+      "occasion": "engagement",
+      "ready": true,
+      "live": true,
+      "landing": false,
+      "line": "A lake before sunrise. The sky turns to gold, and your names are written in the morning light.",
+      "poster": "/site/media/engagement-dawn-start.jpg",
+      "still": "/site/media/engagement-dawn-card.jpg"
+    },
+    {
       "id": "wedding-gatefold",
       "name": "Pearl Gate",
       "occasion": "wedding",

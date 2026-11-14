@@ -1,0 +1,356 @@
+:root {
+  --ink: #164b47;
+  --ink-soft: #3d6e69;
+  --gold: #c8922e;
+  --sky: #0d1a36; /* the lake before sunrise: what shows behind the scene as it opens */
+  --u: 4px; /* text unit, set from JS to fit the arch */
+  --indic: "Tiro Devanagari Hindi", "Tiro Telugu", "Tiro Tamil", "Tiro Kannada", "Tiro Bangla", "Tiro Gurmukhi";
+  --serif: "Cormorant Garamond", var(--indic), Georgia, serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+html { background: var(--sky); scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+/* Lining figures throughout: Cormorant's default old-style figures rise and fall (the 3
+   of 13 dropped below the line, the 0 of 2026 sat small), and in the spaced capitals of
+   a date they looked broken (owner's eye). */
+body { font-variant-numeric: lining-nums; color: var(--ink); font-family: var(--serif); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow: hidden; }
+/* The page never scrolls: each scroll or swipe plays a step of the story (main.js).
+   Touches go to the story, never to panning the page or pulling it to refresh. */
+html { overflow: hidden; overscroll-behavior: none; touch-action: none; }
+
+/* The scene fills the window. With no scrolling a phone's address bar never slides
+   away, so the stage is the small viewport's height: all of it, the buttons too, on
+   screen. From the back: the scene, the air over it (birds, dust, petals), the haze
+   behind the words, the words. */
+#gl, #overlay, #fx, #still { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100svh; }
+#gl, #fx { display: block; pointer-events: none; }
+#probe { position: fixed; left: 0; top: 0; width: 0; height: 100vh; height: 100svh; pointer-events: none; visibility: hidden; }
+#overlay { z-index: 1; pointer-events: none; }
+#overlay a, #overlay button { pointer-events: auto; }
+/* (without WebGL: the photographs themselves, placed by stage.js) */
+#still { overflow: hidden; background: var(--sky); }
+#still img { position: absolute; left: 0; top: 0; max-width: none; height: auto; transform-origin: 0 0; }
+/* The words are written on the sky. Behind them the morning haze is a little brighter,
+   so every letter is clear over the hills and the water too (owner's standing brief:
+   every letter readable). It follows the words' box. */
+#veil {
+  position: fixed; left: calc(var(--bx) - var(--bw) * .07); top: calc(var(--by) - var(--bh) * .1); width: calc(var(--bw) * 1.14); height: calc(var(--bh) * 1.2);
+  background: radial-gradient(ellipse closest-side, rgba(255, 250, 240, .9) 0%, rgba(255, 249, 238, .8) 48%, rgba(255, 247, 234, .42) 76%, rgba(255, 246, 232, 0) 100%);
+  opacity: 0; pointer-events: none;
+}
+
+/* The words in the arch. The box (--bx, --by, --bw, --bh) and the unit --u are set from
+   JS so they fill the arch's opening on any screen. */
+#card {
+  --gold: #b0812a; --gold-hi: #f2d68c; --gold-lo: #7d5a17; --emerald: #123f3a; --emerald-2: #2c5a54;
+  position: absolute; left: var(--bx); top: var(--by); width: var(--bw); height: var(--bh);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+}
+.card-in { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.9 * var(--tight, 1)); width: 100%; padding: 0 calc(var(--u) * 2); }
+.t { opacity: 0; }
+.t-rings { position: relative; width: calc(var(--u) * 10); }
+.t-rings svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 3px rgba(120, 80, 20, .3)); }
+.spark {
+  position: absolute; width: calc(var(--u) * 2); height: calc(var(--u) * 2); background: var(--gold-hi);
+  clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
+  animation: twinkle 2.6s ease-in-out infinite;
+}
+.spark.sm { width: calc(var(--u) * 1.3); height: calc(var(--u) * 1.3); }
+@keyframes twinkle { 0%, 100% { opacity: .1; transform: scale(.5) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+
+/* Every line stays readable on the smallest phone: the card is sized to the arch, and on
+   a short screen that left the quieter lines 8 to 11 px tall. Each has a floor (the
+   max()), and the names, the one large thing, give up the room it takes (fitNames). */
+.t-intro { font-size: max(13.5px, calc(var(--u) * 3.5)); font-style: italic; font-weight: 500; color: var(--emerald-2); line-height: 1.25; }
+
+/* the names: the one bold thing, written in gold */
+.t-names { display: flex; flex-direction: column; align-items: center; margin: calc(var(--u) * -.4) 0 calc(var(--u) * -.8); font-weight: 400; line-height: 1; }
+.t-names .nm {
+  --fit: 1;
+  display: block; max-width: 100%; padding: 0 .12em .06em; white-space: nowrap;
+  font: 400 calc(var(--u) * 12.6 * var(--fit))/1.18 "Great Vibes", var(--indic), "Cormorant Garamond", Georgia, serif;
+  /* deep antique gold with one narrow band of light, like foil catching a lamp; the
+     first layer is the sheen that crosses the names once they're written */
+  background-image: linear-gradient(105deg, transparent 42%, rgba(255, 244, 210, .95) 50%, transparent 58%), linear-gradient(176deg, #9c7022 0%, #d9b257 20%, #a87a24 38%, #7a5614 66%, #94691f 100%);
+  background-size: 260% 100%, 100% 100%; background-position: 130% 0, 0 0; background-repeat: no-repeat;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  /* written left to right: --write runs 0 → 1, a soft edge like ink still flowing */
+  --write: 1;
+  -webkit-mask-image: linear-gradient(90deg, #000 46%, transparent 54%); mask-image: linear-gradient(90deg, #000 46%, transparent 54%);
+  -webkit-mask-size: 230% 100%; mask-size: 230% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: calc((1 - var(--write)) * 100%) 0; mask-position: calc((1 - var(--write)) * 100%) 0;
+  filter: drop-shadow(0 .6px 0 rgba(18, 63, 58, .6)) drop-shadow(0 calc(var(--u) * .5) calc(var(--u) * 1.2) rgba(125, 90, 23, .22));
+}
+.t-names .nm.wrap { white-space: normal; text-wrap: balance; line-height: 1.02; }
+.shine .t-names .nm { animation: sheen 7s ease-in-out 1s infinite; }
+.shine .t-names .nm + .amp + .nm { animation-delay: 1.35s; }
+@keyframes sheen { 0% { background-position: 130% 0, 0 0; } 24%, 100% { background-position: -30% 0, 0 0; } }
+.t-names .amp {
+  display: flex; align-items: center; gap: calc(var(--u) * 1.8); margin: calc(var(--u) * .7 * var(--tight, 1)) 0 calc(var(--u) * 1.4 * var(--tight, 1));
+  font: italic 500 calc(var(--u) * 5.6)/1 "Cormorant Garamond", Georgia, serif; color: var(--gold);
+}
+.t-names .amp::before, .t-names .amp::after { content: ""; width: calc(var(--u) * 6); height: 1px; background: linear-gradient(90deg, rgba(176, 129, 42, 0), var(--gold)); }
+.t-names .amp::after { transform: scaleX(-1); }
+
+.t-head { font-size: max(15px, calc(var(--u) * 4.1)); font-style: italic; font-weight: 600; color: var(--emerald); line-height: 1.2; }
+.t-orn { width: calc(var(--u) * 40); height: auto; margin: calc(var(--u) * -.8) 0; }
+
+.t-date { display: flex; flex-direction: column; align-items: center; color: var(--emerald); line-height: 1; }
+.t-date .mo, .t-date .yr { font-size: max(10.5px, calc(var(--u) * 2.7)); font-weight: 700; letter-spacing: .32em; padding-left: .32em; text-transform: uppercase; }
+/* weekday | day | time: the two sides always the same width, so the day stays in the
+   middle, and wide enough for the longest weekday ("Wednesday" ran past its rules) */
+.t-date .row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: max-content; margin: calc(var(--u) * 1.1 * var(--tight, 1)) 0; }
+.t-date .wd, .t-date .tm { min-width: calc(var(--u) * 15); padding: calc(var(--u) * .9) .5em calc(var(--u) * .9) .68em; font-size: max(10.5px, calc(var(--u) * 2.7)); font-weight: 700; letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; border-block: 1px solid rgba(176, 129, 42, .55); }
+.t-date .dn { padding: 0 calc(var(--u) * 2.4); font-size: calc(var(--u) * 8.2); font-weight: 600; line-height: .9; font-variant-numeric: lining-nums; color: var(--emerald); }
+
+.t-venue { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .4); color: var(--emerald); line-height: 1.15; }
+.t-venue .vn { font-size: max(15px, calc(var(--u) * 3.8)); font-weight: 700; }
+.t-venue .vc { font-size: max(13px, calc(var(--u) * 3.1)); font-style: italic; font-weight: 500; color: var(--emerald-2); }
+.t-intro, .t-closing { text-wrap: balance; }
+/* A faint halo the colour of the haze keeps each letter clear over the photograph, and
+   as a petal or a mote of dust drifts behind it. */
+.t-intro, .t-head, .t-date, .t-venue, .t-closing, .t-names .amp { text-shadow: 0 0 1px rgba(255, 251, 242, .95), 0 0 3px rgba(255, 251, 242, .9), 0 0 7px rgba(255, 251, 242, .8), 0 0 16px rgba(255, 250, 240, .75); }
+.t-closing { max-width: 22em; font-size: max(13px, calc(var(--u) * 3)); font-style: italic; font-weight: 500; line-height: 1.3; color: var(--emerald-2); }
+.t-intro:empty, .t-head:empty, .t-closing:empty, .t-venue .vc:empty { display: none; }
+
+/* a small sun holds the countdown: a gold ring with fine rays that turn very slowly */
+.t-seal { position: relative; width: max(62px, calc(var(--u) * 15.5)); aspect-ratio: 1; margin-top: calc(var(--u) * .2); }
+.sun { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 calc(var(--u) * .5) calc(var(--u) * 1.2) rgba(125, 90, 23, .25)); }
+.sun .rays { transform-origin: 50px 50px; animation: turn 90s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.seal-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--emerald); }
+.seal-in b { font-size: max(18px, calc(var(--u) * 5)); font-weight: 700; line-height: .95; font-variant-numeric: lining-nums tabular-nums; }
+#days-label { font-size: max(10.5px, calc(var(--u) * 2.05)); font-style: italic; font-weight: 600; line-height: 1.1; max-width: 62%; color: var(--emerald-2); }
+
+#actions { position: absolute; left: 0; right: 0; bottom: 6.2%; display: flex; justify-content: center; gap: 10px; padding: 0 16px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 7px; padding: 11px 16px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  font: 600 14px/1 var(--serif); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; color: var(--ink);
+  background: rgba(255, 252, 245, .9); border: 1px solid rgba(200, 146, 46, .8);
+  box-shadow: inset 0 0 0 3px rgba(255, 252, 245, .95), inset 0 0 0 4px rgba(200, 146, 46, .4), 0 8px 24px -10px rgba(60, 40, 10, .5);
+}
+.pill svg { width: 18px; height: 18px; fill: none; stroke: #b5832b; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* the smallest phones: the two buttons stay side by side and on screen */
+@media (max-width: 370px) {
+  #actions { gap: 6px; padding: 0 8px; }
+  .pill { gap: 5px; padding: 10px 12px; font-size: 12.5px; letter-spacing: .05em; }
+  .pill svg { width: 15px; height: 15px; }
+}
+
+/* the calendar choice on iPhones, rising above the buttons */
+.sheet {
+  position: absolute; left: 50%; bottom: calc(100% + 12px); translate: -50% 0; z-index: 2; pointer-events: auto;
+  display: grid; gap: 6px; min-width: 230px; padding: 10px; border-radius: 18px;
+  background: rgba(255, 252, 245, .97); border: 1px solid rgba(176, 129, 42, .6);
+  box-shadow: 0 18px 40px -16px rgba(60, 40, 10, .55);
+}
+.sheet button {
+  padding: 13px 16px; border: 1px solid rgba(176, 129, 42, .45); border-radius: 999px; background: #fffaf0; cursor: pointer;
+  font: 600 15px/1 var(--serif); letter-spacing: .06em; color: var(--ink);
+}
+.sheet button.quiet { border-color: transparent; background: none; font-weight: 500; color: var(--ink-soft); }
+#actions { pointer-events: none; }
+#actions .pill { pointer-events: auto; }
+
+/* "Crafted with love by" the site: a thumb-sized target round the line (it was 16 px
+   tall, hard to tap on a phone), the words where they always were, the name underlined.
+   (The target stops at the screen's edge: on the shortest phones it ran just past it.) */
+#brand {
+  position: absolute; left: 50%; bottom: max(0px, calc(2.2% - 14px)); translate: -50% 0; width: max-content; max-width: 100%; padding: 6px 18px 14px;
+  text-align: center; font-size: 12.5px; font-weight: 600; letter-spacing: .12em;
+  /* (dark and solid: it lies on the marble ledge, a mid tone, where a soft shade was hard to read) */
+  color: #24443f; text-decoration: none; text-shadow: 0 0 1px rgba(255, 251, 242, .95), 0 0 3px rgba(255, 251, 242, .9), 0 0 7px rgba(255, 251, 242, .85);
+}
+#brand span { text-decoration: underline; text-decoration-color: rgba(18, 63, 58, .4); text-underline-offset: 3px; }
+#brand:empty { display: none; }
+@media (pointer: coarse) { #brand { font-size: 13.5px; } }
+
+/* The sound button (js/music.js): top right, clear of the card's words and the buttons,
+   a thumb's size. It reads "Music" until the music has played, then is just the bars,
+   which move while it plays and lie low under a stroke when it is off. */
+#music {
+  position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); right: calc(env(safe-area-inset-right, 0px) + 12px);
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 44px; min-width: 44px; padding: 0 14px 0 12px;
+  border-radius: 999px; cursor: pointer; color: var(--ink);
+  font: 600 12.5px/1 var(--serif); letter-spacing: .14em; text-transform: uppercase;
+  background: rgba(255, 252, 245, .88); border: 1px solid rgba(200, 146, 46, .8);
+  box-shadow: inset 0 0 0 3px rgba(255, 252, 245, .9), 0 6px 18px -8px rgba(60, 40, 10, .45);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  opacity: 0; transition: opacity .8s .6s;
+}
+.ready #music { opacity: 1; }
+#music.played { width: 44px; padding: 0; }
+#music.played span { display: none; }
+#music svg { width: 18px; height: 18px; flex: none; overflow: visible; }
+#music .bars rect { fill: #b5832b; transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(.32); transition: transform .4s; }
+#music.on .bars rect { animation: eq 1.15s ease-in-out infinite alternate; }
+#music.on .bars rect:nth-child(2) { animation-duration: .85s; animation-delay: -.4s; }
+#music.on .bars rect:nth-child(3) { animation-duration: 1s; animation-delay: -.7s; }
+@keyframes eq { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+#music .slash { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; transition: opacity .3s; }
+#music.on .slash { opacity: 0; }
+#music:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+/* on a computer, where a scroll can't start sound: after the first step, two soft glows */
+#music.nudge { animation: nudge 2.2s ease-in-out 2; }
+@keyframes nudge { 50% { box-shadow: inset 0 0 0 3px rgba(255, 252, 245, .9), 0 0 0 7px rgba(200, 146, 46, .28), 0 6px 18px -8px rgba(60, 40, 10, .45); } }
+
+/* The hint, shown only while the story is at rest (main.js). It lies on the water, with
+   no plate behind it: pale words with a soft shadow read over the lake before sunrise
+   and over the gold after it. */
+#hint { position: absolute; left: 0; right: 0; bottom: 7%; display: flex; justify-content: center; }
+.hint-in {
+  display: flex; flex-direction: column; align-items: center; gap: 11px; padding: 0 16px; text-align: center;
+  font-size: 13px; font-weight: 700; letter-spacing: .3em; padding-left: calc(16px + .3em); text-transform: uppercase; color: #fff8ea;
+  text-shadow: 0 1px 2px rgba(8, 18, 40, .75), 0 0 14px rgba(8, 18, 40, .6); opacity: 0; transition: opacity 1.2s 2.2s;
+}
+.hint-in i { filter: drop-shadow(0 1px 2px rgba(8, 18, 40, .7)); }
+.ready .hint-in { opacity: 1; }
+.mouse { width: 20px; height: 30px; border: 1.6px solid currentColor; border-radius: 11px; display: grid; justify-items: center; padding-top: 5px; }
+.mouse b { width: 3px; height: 7px; border-radius: 2px; background: currentColor; animation: wheel 1.6s ease-in-out infinite; }
+@keyframes wheel { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(8px); opacity: 0; } 100% { opacity: 0; } }
+/* On a touch screen, in place of the mouse: a hand holding a phone, its thumb swiping
+   up the screen (owner's idea: a phone is held in one hand and swiped with the thumb).
+   The hand rises with a faint trail ahead of the thumb, fades, and starts again. */
+.thumb { display: none; width: 32px; height: 36px; }
+.thumb svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.thumb .skin { fill: rgba(255, 248, 234, .2); }
+.thumb .hand { transform-box: view-box; transform-origin: 28px 37px; animation: swipe 2s cubic-bezier(.45, 0, .25, 1) infinite; }
+.thumb .trail { stroke-dasharray: 8.5; stroke-dashoffset: 8.5; animation: trail 2s cubic-bezier(.45, 0, .25, 1) infinite; }
+@keyframes swipe { 0% { transform: translateY(4px) rotate(-3deg); opacity: 0; } 15% { opacity: 1; } 65% { transform: translateY(-5px) rotate(4deg); opacity: 1; } 100% { transform: translateY(-5px) rotate(4deg); opacity: 0; } }
+@keyframes trail { 0%, 15% { stroke-dashoffset: 8.5; opacity: 0; } 65% { stroke-dashoffset: 0; opacity: .5; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@media (pointer: coarse) {
+  .mouse { display: none; }
+  .thumb { display: block; }
+}
+
+
+/* The curtain is the invitation's cover: ivory with a faint jali and a soft warm
+   vignette, a gold double rule round the screen with a lozenge at each corner, and the
+   emblem, two rings that draw as the invitation loads (the script in index.html). */
+#loader {
+  position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 24px; text-align: center;
+  background:
+    radial-gradient(130% 90% at 50% 42%, rgba(255, 251, 242, .92) 0%, rgba(251, 243, 230, .6) 46%, rgba(236, 216, 190, .9) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23b0812a' stroke-opacity='.075' stroke-width='1'%3E%3Ccircle cx='0' cy='0' r='14'/%3E%3Ccircle cx='56' cy='0' r='14'/%3E%3Ccircle cx='0' cy='56' r='14'/%3E%3Ccircle cx='56' cy='56' r='14'/%3E%3Ccircle cx='28' cy='28' r='14'/%3E%3Cpath d='M28 6l4 4-4 4-4-4zM28 42l4 4-4 4-4-4zM6 28l4-4 4 4-4 4zM42 28l4-4 4 4-4 4z'/%3E%3C/g%3E%3C/svg%3E") center / 56px 56px,
+    #f6e9d6;
+  color: var(--ink); font-size: 18px; transition: opacity .9s ease, visibility .9s;
+}
+#loader.done { opacity: 0; visibility: hidden; }
+/* (clear of a notch and the home bar: the page reaches under them) */
+.frame { position: absolute; inset: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border: 1px solid rgba(176, 129, 42, .55); pointer-events: none; }
+.frame::before { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(176, 129, 42, .28); }
+.frame i { position: absolute; width: 9px; height: 9px; background: #c99a3d; transform: rotate(45deg); box-shadow: 0 0 0 3px #f3e4cf; }
+.frame i:nth-child(1) { left: -5px; top: -5px; }
+.frame i:nth-child(2) { right: -5px; top: -5px; }
+.frame i:nth-child(3) { left: -5px; bottom: -5px; }
+.frame i:nth-child(4) { right: -5px; bottom: -5px; }
+@media (min-width: 700px) { .frame { inset: max(26px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right)) max(26px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left)); } }
+.loader-in { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 980px; }
+
+/* the emblem: a faint outline of both rings, each drawn over it in gold as the
+   invitation loads; the diamonds come once both are whole. (A gap where one ring passed
+   over the other, to show them linked, read as a cut at this size: owner's eye.) */
+.emblem { width: clamp(104px, 28vw, 136px); height: auto; overflow: visible; }
+@media (min-width: 700px) { .emblem { width: clamp(136px, 12vw, 168px); } }
+.emblem circle { fill: none; }
+.emblem .track { stroke: #b0812a; stroke-opacity: .16; stroke-width: 3.4; }
+.emblem .ring { stroke: url(#ringGold); stroke-width: 3.4; stroke-linecap: round; }
+.emblem .gem, .emblem .glint { opacity: 0; }
+.emblem .glint { transform-box: fill-box; transform-origin: center; }
+#loader.drawn .gem { opacity: 1; animation: settle .7s cubic-bezier(.2, .9, .3, 1.2) both; }
+#loader.drawn .g2 { animation-delay: .12s; }
+#loader.drawn .glint { animation: glint 1.1s ease-out .55s both, twinkle 3.6s ease-in-out 2.2s infinite; }
+@keyframes settle { from { opacity: 0; translate: 0 -7px; } }
+@keyframes glint { 0% { opacity: 0; transform: scale(.2) rotate(0); } 45% { opacity: 1; transform: scale(1.25) rotate(45deg); } 100% { opacity: .85; transform: scale(.9) rotate(90deg); } }
+@keyframes twinkle { 0%, 100% { opacity: .5; transform: scale(.75) rotate(90deg); } 50% { opacity: 1; transform: scale(1.1) rotate(135deg); } }
+
+/* The welcome (owner's brief, 8 Nov 2026: the invitation opens with its music; and
+   then, that it should feel like a fine printed invitation, not a web page). A browser
+   plays sound only after the guest's first tap, so the opening is that tap. The names
+   are written in gold, as on the card; their line sits between hairlines tipped with
+   diamonds; then the button (the date waits for the card: owner's choice). Then the curtain lifts onto the lake
+   before sunrise, with the music already playing. */
+.greet { display: none; flex-direction: column; align-items: center; width: 100%; padding: 0 12px; }
+#loader.welcome .greet { display: flex; }
+.greet-names {
+  --size: 52px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 100%; margin-top: 10px;
+  font: 400 var(--size)/1.12 "Great Vibes", var(--indic), "Cormorant Garamond", Georgia, serif;
+}
+.greet-names.one { flex-direction: row; align-items: baseline; gap: .18em; white-space: nowrap; }
+.g-nm {
+  padding: 0 .14em .08em; text-wrap: balance;
+  background-image: linear-gradient(105deg, transparent 42%, rgba(255, 244, 210, .95) 50%, transparent 58%), linear-gradient(176deg, #9c7022 0%, #d9b257 22%, #a87a24 40%, #7a5614 68%, #94691f 100%);
+  background-size: 260% 100%, 100% 100%; background-position: 130% 0, 0 0; background-repeat: no-repeat;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 .6px 0 rgba(18, 63, 58, .4));
+  /* written left to right, a soft edge like ink still flowing */
+  -webkit-mask-image: linear-gradient(90deg, #000 46%, transparent 54%); mask-image: linear-gradient(90deg, #000 46%, transparent 54%);
+  -webkit-mask-size: 230% 100%; mask-size: 230% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: 100% 0; mask-position: 100% 0;
+}
+.g-amp { margin: .02em 0 .06em; font: italic 500 .44em/1 "Cormorant Garamond", Georgia, serif; color: #b0812a; opacity: 0; }
+#loader.welcome .g-nm { animation: write 1.25s cubic-bezier(.45, .05, .35, 1) .35s forwards, sheen 2.4s ease-in-out 2.6s forwards; }
+#loader.welcome .g-nm:last-child { animation-delay: 1.15s, 3s; }
+#loader.welcome .g-amp { animation: rise .8s ease-out .95s forwards; }
+@keyframes write { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes sheen { to { background-position: -30% 0, 0 0; } }
+@keyframes rise { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+
+/* their line between two hairlines, each tipped with a small diamond */
+.greet-head { display: flex; align-items: center; justify-content: center; gap: 14px; max-width: 100%; margin-top: 16px; opacity: 0; }
+.greet-head span { min-width: 0; font: italic 600 clamp(19px, 1.2vw + 13px, 30px)/1.25 var(--serif); color: #123f3a; text-wrap: balance; }
+.greet-head::before, .greet-head::after {
+  content: ""; flex: none; width: clamp(30px, 9vw, 104px); height: 11px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .8L9.2 5 5 9.2.8 5z' fill='%23c99a3d'/%3E%3Cpath d='M5 3L7 5 5 7 3 5z' fill='%23fff3d6'/%3E%3C/svg%3E") right center / 11px 11px no-repeat,
+    linear-gradient(90deg, rgba(176, 129, 42, 0), #b0812a) left center / calc(100% - 13px) 1px no-repeat;
+}
+.greet-head::after { transform: scaleX(-1); }
+#loader.welcome .greet-head { animation: rise .9s ease-out 2s forwards; }
+.greet-head:has(span:empty) { display: none; }
+
+
+#open {
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; margin-top: 38px; min-height: 52px; padding: 14px 30px 14px calc(30px + .18em);
+  border-radius: 999px; cursor: pointer; color: #123f3a;
+  font: 700 14px/1 var(--serif); letter-spacing: .18em; text-transform: uppercase;
+  background: rgba(255, 252, 245, .7); border: 1px solid rgba(176, 129, 42, .9);
+  box-shadow: inset 0 0 0 3px rgba(255, 252, 245, .9), inset 0 0 0 4px rgba(176, 129, 42, .35), 0 12px 28px -16px rgba(60, 40, 10, .6);
+  opacity: 0; transition: background-color .25s, transform .25s;
+}
+#open:hover { background-color: rgba(255, 248, 232, .95); }
+#open:active { transform: scale(.98); }
+/* a band of light crosses the button now and then, as it does the names */
+#open::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 246, 220, .85) 50%, transparent 60%) 140% 0 / 250% 100% no-repeat; animation: pass 4.5s ease-in-out 4s infinite; pointer-events: none; }
+@keyframes pass { 0%, 70% { background-position: 140% 0; } 100% { background-position: -40% 0; } }
+#open:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+#loader.welcome #open { animation: rise .9s ease-out 2.35s forwards; }
+/* a quiet note, not an instruction: says there is music (no surprise in a meeting) and
+   nudges a guest whose phone is on silent. Smaller and softer than their line, still
+   readable (4.8:1 on the ivory) */
+.greet-note { margin-top: 12px; font: italic 500 13.5px/1.3 var(--serif); color: #4f736d; opacity: 0; }
+#loader.welcome .greet-note { animation: rise .9s ease-out 2.6s forwards; }
+
+/* the tap: the words lift a little, then the cover rises off the screen, the lake
+   beneath already coming out of the dark */
+#loader.welcome.done .loader-in { opacity: 0; translate: 0 -10px; transition: opacity .45s, translate .45s; }
+#loader.welcome.done { opacity: 1; visibility: hidden; transform: translateY(-100%); transition: transform 1.15s cubic-bezier(.66, 0, .24, 1) .18s, visibility 0s 1.35s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mouse b, .spark, .sun .rays, .thumb .hand, .thumb .trail, #music.nudge, #open::after, #loader.drawn .glint { animation: none; }
+  #loader.drawn .glint { opacity: .9; }
+  #loader.welcome .g-nm { animation: none; -webkit-mask: none; mask: none; }
+  #loader.welcome .g-amp, #loader.welcome .greet-head, #loader.welcome #open, #loader.welcome .greet-note { animation: none; opacity: 1; }
+  #loader.welcome.done { transform: none; opacity: 0; transition: opacity .6s, visibility 0s .6s; }
+  #music.on .bars rect { animation: none; transform: scaleY(.8); }
+  .shine .t-names .nm { animation: none; }
+}
+
+/* Lining figures on everything with words in it. (The `font` shorthand, used by the
+   welcome's date and the buttons, resets the figures it would inherit from the body;
+   the countdown keeps its own, lining and of even width.) */
+#loader *, #overlay *:not(#days) { font-variant-numeric: lining-nums; }

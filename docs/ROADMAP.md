@@ -438,6 +438,24 @@ never change under a customer.
         px window; the closing is now exactly the window's height on phones.
       - Desktop is unchanged.
 
+- [ ] **First Light** (`engagement-dawn/`), a second engagement design, begun 15 Nov 2026.
+      The owner found Palace Courtyard "cartoonish" beside photographic invitations, and
+      wants a design for everyone (no faith's symbols) for a cousin's morning engagement
+      on 21 Nov 2026. Four photographs the owner made in Gemini (`art/dawn/`, kept out of
+      the deploy) are brought to life by one shader (`js/stage.js`): the water moves, the
+      dawn spreads from where the sun rises, birds cross, then a flight in through the
+      pavilion's arch, where the card is written on the morning sky.
+      - Same engine as the palace design: the welcome, two steps, the card, the music.
+      - Sounds: a swell and a chime made by `tools/sounds/dawn.py`, the swoosh for the
+        flight, the twinkles on the card. **The owner has not heard them yet.**
+      - In the studio's picker; kept off the landing page (`"landing": false`) until its
+        film is recorded.
+      - Checked: card fit 24 of 24 (`template-fit.mjs --id engagement-dawn --quick`),
+        buttons (`template-actions.mjs --id engagement-dawn`), and a guest's walk through
+        it on a phone and a computer (32 checks).
+      - **Still to do:** the owner's review on a real phone; `node studio.mjs` (its picker
+        test expects two designs); the landing checks after the `onLanding` filter;
+        a listening page to choose the sounds; CLAUDE.md's map; not deployed.
 - [x] The landing's phone no longer leans towards the cursor (owner's report, 11 Nov 2026:
       it shook as the cursor moved across the window; it turned up to about 9 degrees
       across the whole screen). It keeps its slow idle sway and bob. Checked with the

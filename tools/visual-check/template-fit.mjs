@@ -8,12 +8,13 @@
 //
 //   node template-fit.mjs                 everything (about 50 cards)
 //   node template-fit.mjs --quick         phone sizes with the hardest names only
+//   node template-fit.mjs --id engagement-dawn   the same card on the sunrise design
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
 import { args, launch, newPage, outDir, contactSheet, BASE, HERE } from './lib.mjs';
 
-const o = args({});
-const base = JSON.parse(readFileSync(path.resolve(HERE, '..', '..', 'engagement-palace', 'invite.json'), 'utf8'));
+const o = args({ id: 'engagement-palace' }); // --id engagement-dawn checks the sunrise design's card
+const base = JSON.parse(readFileSync(path.resolve(HERE, '..', '..', o.id, 'invite.json'), 'utf8'));
 const CASES = {
   default: {},
   'long-two-words': { couple: ['Venkata Lakshmi', 'Siddharth Ramakrishnan'] },
@@ -46,14 +47,14 @@ if (o.sizes || o.cases) {
   plan = sizes.flatMap((s) => only(Object.keys(CASES), o.cases).map((c) => [s, c]));
 }
 // Photographs the first name, the ampersand and the second name one at a time, each
-// alone on a plain background (the 3D layers and every other word hidden for the
-// moment), and returns the clear space between their ink.
+// alone on a plain background (the scene, the haze behind the words and every other
+// word hidden for the moment), and returns the clear space between their ink.
 async function inkGaps(page) {
   const { createRequire } = await import('node:module');
   const { PNG } = createRequire(path.join(HERE, '/'))('pngjs');
   const parts = ['.t-names .nm:first-child', '.t-names .amp', '.t-names .nm:last-child'];
   const box = await page.evaluate((parts) => {
-    for (const el of document.querySelectorAll('#gl, #fx, .card-in > *:not(.t-names), #actions, #brand')) el.style.visibility = 'hidden';
+    for (const el of document.querySelectorAll('#gl, #fx, #veil, #still, .card-in > *:not(.t-names), #actions, #brand')) el.style.visibility = 'hidden';
     const r = document.querySelector('.t-names').getBoundingClientRect();
     return { x: 0, y: Math.max(0, r.top - 30), width: innerWidth, height: Math.min(innerHeight - Math.max(0, r.top - 30), r.height + 60) };
   }, parts);
@@ -77,7 +78,7 @@ async function inkGaps(page) {
   }
   await page.evaluate((all) => {
     all.forEach((s) => (document.querySelector(s).style.visibility = ''));
-    for (const el of document.querySelectorAll('#gl, #fx, .card-in > *, #actions, #brand')) el.style.visibility = '';
+    for (const el of document.querySelectorAll('#gl, #fx, #veil, #still, .card-in > *, #actions, #brand')) el.style.visibility = '';
   }, parts);
   return { above: spans[1].top - spans[0].bottom - 1, below: spans[2].top - spans[1].bottom - 1 };
 }
@@ -88,8 +89,8 @@ const dirs = new Set();
 for (const [[w, h], name] of plan) {
   const page = await newPage(browser, { w, h, mobile: w < 700 });
   const data = { ...base, ...CASES[name], venue: { ...base.venue, ...(CASES[name].venue || {}) } };
-  await page.route(`${BASE}/engagement-palace/__fit.json`, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(data) }));
-  await page.goto(`${BASE}/engagement-palace/?data=__fit.json`, { waitUntil: 'domcontentloaded' });
+  await page.route(`${BASE}/${o.id}/__fit.json`, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(data) }));
+  await page.goto(`${BASE}/${o.id}/?data=__fit.json`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 120000 });
   await page.evaluate(() => window.__seek(1));
   // the card is finished when its sheen starts (a slow renderer takes a while to get there)
@@ -123,7 +124,7 @@ for (const [[w, h], name] of plan) {
   if (ink.above < 2) problems.push(`"&" touches the first name (${ink.above}px)`);
   if (ink.below < 2) problems.push(`"&" touches the second name (${ink.below}px)`);
   const size = `${w}x${h}`;
-  const dir = outDir(path.join('fit', size));
+  const dir = outDir(path.join(o.id === 'engagement-palace' ? 'fit' : `fit-${o.id}`, size));
   dirs.add(dir);
   await page.screenshot({ path: path.join(dir, `${name}.png`), timeout: 300000 });
   results.push({ size, name, ok: !problems.length, fit: m.names.map((n) => n.fit + (n.wrap ? ' wrapped' : '')).join(' / '), problems, errors: page.errors });

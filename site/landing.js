@@ -56,9 +56,14 @@ function rise(nodes, delay = 0) {
 }
 
 // --- content from the catalogue -----------------------------------------------------
+// The designs this page shows. A design can be in the studio before it is here
+// ("landing": false in the catalogue): the phone plays one film for each occasion, and a
+// new design joins the collection once its own film is recorded.
+const onLanding = (cat) => cat.templates.filter((t) => t.landing !== false);
+
 function renderCollection(cat) {
   const label = Object.fromEntries(cat.occasions.map((o) => [o.id, o.label]));
-  const items = cat.templates.map((t) => {
+  const items = onLanding(cat).map((t) => {
     const name = el('h3', { class: 'serif coll-name', text: t.name });
     const parts = [el('p', { class: 'coll-occasion', text: t.ready ? label[t.occasion] : `${label[t.occasion]}, in preparation` }), el('p', { class: 'coll-line', text: t.line })];
     if (t.themes) {
@@ -208,7 +213,7 @@ async function boot() {
   // The 3D phone starts building now, loading its pictures while the fonts arrive; it
   // waits for the fonts itself, only where it sets words on its cards.
   const filmKey = (t) => (t.occasion === 'wedding' ? 'wedding' : 'engagement');
-  const urls = (field) => Object.fromEntries(cat.templates.filter((t) => t[field]).map((t) => [filmKey(t), t[field]]));
+  const urls = (field) => Object.fromEntries(onLanding(cat).filter((t) => t[field]).map((t) => [filmKey(t), t[field]]));
   const sceneBuilt = sceneCode.then(({ createScene }) =>
     createScene($('#stage'), { films: urls('video'), posters: urls('poster'), stills: urls('still'), domain: cat.brand.domain, fontsReady: fonts, reducedMotion, low: lowEnd }),
   );
@@ -218,7 +223,7 @@ async function boot() {
   milestone('fonts');
 
   const items = renderCollection(cat);
-  const itemScreens = cat.templates.map((t) => (!t.video ? 'soon' : t.occasion === 'wedding' ? 'wedding' : 'engagement'));
+  const itemScreens = onLanding(cat).map((t) => (!t.video ? 'soon' : t.occasion === 'wedding' ? 'wedding' : 'engagement'));
   renderPlans(cat);
   phoneOrigin().then((origin) => $$('[data-qr]').forEach((box) => drawQR(box, origin + box.dataset.qr)));
   const mail = $('#mail');

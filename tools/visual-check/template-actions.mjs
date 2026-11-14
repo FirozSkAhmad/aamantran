@@ -8,11 +8,18 @@
 //                 of Apple Calendar (a valid .ics file) or Google Calendar.
 //
 //   node template-actions.mjs
+//   node template-actions.mjs --id engagement-dawn   the same buttons on the sunrise design
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
-import { launch, newPage, BASE, HERE } from './lib.mjs';
+import { args, launch, newPage, BASE, HERE } from './lib.mjs';
 
-const base = JSON.parse(readFileSync(path.resolve(HERE, '..', '..', 'engagement-palace', 'invite.json'), 'utf8'));
+const o = args({ id: 'engagement-palace' });
+const base = JSON.parse(readFileSync(path.resolve(HERE, '..', '..', o.id, 'invite.json'), 'utf8'));
+// the sample invitation's own place and time, as the maps and calendars should receive them
+const place = `${base.venue.name}, ${base.venue.city}`;
+const start = new Date(base.date);
+const end = new Date(start.getTime() + base.hours * 3600e3);
+const utc = (t) => t.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36';
 let failures = 0;
@@ -30,10 +37,10 @@ async function open(venue, { ua, mobile = true } = {}) {
   const { routeAssets } = await import('./lib.mjs');
   await routeAssets(page);
   const data = { ...base, venue: { ...base.venue, ...venue } };
-  await page.route(`${BASE}/engagement-palace/__act.json`, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(data) }));
+  await page.route(`${BASE}/${o.id}/__act.json`, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(data) }));
   // never actually leave for Google: answer outside pages with a blank page
   await ctx.route(/^https:\/\/(www\.google\.com|calendar\.google\.com|maps\.app\.goo\.gl|maps\.google\.com)\//, (r) => r.fulfill({ contentType: 'text/html', body: '<title>outside</title>' }));
-  await page.goto(`${BASE}/engagement-palace/?data=__act.json`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${BASE}/${o.id}/?data=__act.json`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 120000 });
   await page.evaluate(() => window.__seek(1));
   await page.waitForFunction(() => document.body.classList.contains('shine'), null, { timeout: 60000 }).catch(() => {});
@@ -43,7 +50,7 @@ async function open(venue, { ua, mobile = true } = {}) {
 
 // --- Directions
 const dirCases = [
-  ['no link: directions to the venue by name', {}, (u) => u.startsWith('https://www.google.com/maps/dir/?api=1&destination=') && decodeURIComponent(u.split('destination=')[1]).replace(/\+/g, ' ') === 'Rambagh Palace, Jaipur'],
+  ['no link: directions to the venue by name', {}, (u) => u.startsWith('https://www.google.com/maps/dir/?api=1&destination=') && decodeURIComponent(u.split('destination=')[1]).replace(/\+/g, ' ') === place],
   ['a shared Google Maps link is used as is', { map: 'https://maps.app.goo.gl/AbCdEf123' }, (u) => u === 'https://maps.app.goo.gl/AbCdEf123'],
   ['a full google.com/maps link is used as is', { map: 'https://www.google.com/maps/place/Rambagh+Palace/@26.8973,75.8090,17z' }, (u) => u.startsWith('https://www.google.com/maps/place/Rambagh+Palace')],
   ['a typed address becomes directions to it', { map: 'Bhawani Singh Rd, Rambagh, Jaipur 302005' }, (u) => u.includes('destination=') && decodeURIComponent(u.split('destination=')[1]).includes('Bhawani Singh Rd')],
@@ -67,11 +74,8 @@ for (const [label, opts] of [['Android phone', { ua: ANDROID }], ['computer', { 
   const [popup] = await Promise.all([ctx.waitForEvent('page', { timeout: 15000 }).catch(() => null), page.click('#cal')]);
   const u = popup ? new URL(popup.url()) : null;
   const q = u?.searchParams;
-  const start = new Date(base.date);
-  const end = new Date(start.getTime() + base.hours * 3600e3);
-  const utc = (t) => t.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   check(
-    u && u.host === 'calendar.google.com' && q.get('action') === 'TEMPLATE' && q.get('text') === 'Ishita & Kabir · Engagement' && q.get('dates') === `${utc(start)}/${utc(end)}` && q.get('location') === 'Rambagh Palace, Jaipur' && q.get('details').includes('/engagement-palace/'),
+    u && u.host === 'calendar.google.com' && q.get('action') === 'TEMPLATE' && q.get('text') === 'Ishita & Kabir · Engagement' && q.get('dates') === `${utc(start)}/${utc(end)}` && q.get('location') === place && q.get('details').includes(`/${o.id}/`),
     `Save the date on a ${label}: Google Calendar with ${q?.get('dates')} at ${q?.get('location')}`,
   );
   check(await page.isHidden('#cal-sheet'), `Save the date on a ${label}: no extra menu`);
@@ -87,7 +91,11 @@ for (const [label, opts] of [['Android phone', { ua: ANDROID }], ['computer', { 
   check(labels.join('|') === 'Apple Calendar|Google Calendar|Not now', `iPhone: choices are ${labels.join(', ')}`);
   const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#cal-sheet [data-cal="apple"]')]);
   const ics = readFileSync(await download.path(), 'utf8');
-  check(download.suggestedFilename() === 'engagement.ics' && /BEGIN:VCALENDAR[\s\S]*BEGIN:VEVENT[\s\S]*DTSTART:20261213T133000Z[\s\S]*SUMMARY:Ishita & Kabir · Engagement[\s\S]*LOCATION:Rambagh Palace\\, Jaipur[\s\S]*END:VCALENDAR/.test(ics), 'iPhone: Apple Calendar gets a valid event file (7 pm India time = 13:30 UTC)');
+  const has = (...parts) => parts.every((p) => ics.includes(p));
+  check(
+    download.suggestedFilename() === 'engagement.ics' && has('BEGIN:VCALENDAR', 'BEGIN:VEVENT', `DTSTART:${utc(start)}`, 'SUMMARY:Ishita & Kabir · Engagement', `LOCATION:${place.replace(/,/g, '\\,')}`) && ics.trimEnd().endsWith('END:VCALENDAR'),
+    `iPhone: Apple Calendar gets a valid event file (starting ${utc(start)}: the sample's time, in UTC)`,
+  );
   check(await page.isHidden('#cal-sheet'), 'iPhone: the choice closes after picking');
   await page.click('#cal');
   const [popup] = await Promise.all([ctx.waitForEvent('page', { timeout: 15000 }).catch(() => null), page.click('#cal-sheet [data-cal="google"]')]);
