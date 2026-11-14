@@ -167,9 +167,13 @@ Drafts and sites are written to `data/` (git-ignored).
   shader): mirrored on the left; on the right, where a mirror would show a second sun,
   the lake's edge is drawn out and the arch's pillar repeats into a wall.
 - Without WebGL2 the photographs themselves fade and grow (`#still`). `?gl=0` shows it.
-- Sounds: `swell` as the sky turns and `chime` as the sun shows (`tools/sounds/dawn.py`),
-  the `swoosh` for the flight (the one time the guest moves), `twinkles` on the card.
-  The music is soft and far off before sunrise and opens out with it.
+- Sounds (`tools/sounds/dawn.py` makes the first three): `swell` as the sky turns,
+  `chime` as the sun shows, `flight` for the flight (the one time the guest moves),
+  `twinkles` on the card. The owner asked for them to be chosen for them, so they were
+  chosen by measuring the music: its notes (the swell is D and A, which grate least
+  against it), the room it leaves (above 5 kHz), and what a phone's speaker can play
+  (nothing depends on a note below 300 Hz). Keep to those three rules for a new sound.
+  The music is a little softened before sunrise and opens out with it.
 - In the catalogue it has `"landing": false`: it is in the studio's picker, and joins the
   landing page once its own film is recorded (the phone there plays one film an occasion).
 

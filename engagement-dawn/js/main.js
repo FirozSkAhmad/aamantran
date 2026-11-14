@@ -6,34 +6,41 @@ import { gsap } from 'gsap';
 import { createStage } from './stage.js';
 import { createMusic } from './music.js';
 
+// The owner asked for the music and the sounds to be chosen for them (15 Nov 2026), so
+// they were chosen by measuring, not by guessing (tools/sounds/dawn.py says how).
 // The music is the palace design's, "Love BGM" by KamaleshSiddu (flute and piano,
-// pixabay.com/music/13350, Pixabay's Content License), its first 54 seconds, looped. It
-// is in D minor. Before sunrise it is heard softly, as if from across the water, and it
-// opens out as the sun comes up (music.js).
+// pixabay.com/music/13350, Pixabay's Content License), its first 54 seconds, looped: the
+// owner's own pick by ear, and a morning sound. Its first nine seconds are quiet, which
+// is the lake before sunrise, and it fills out at about the time a guest's first swipe
+// brings the sun up. Before sunrise it is a little softened, as if from across the
+// water, and it opens out with the morning (music.js).
 // The story's sounds. Nothing swings open here, the light changes, so the palace's
 // swooshes for its doors and gates would be wrong; the one swoosh left is for the one
 // moment the guest moves.
-//   swell: a soft chord that rises and fades as the sky turns (F major, the music's
-//     own major: made for this, tools/sounds/dawn.py)
+//   swell: D and A, the key's own open fifth, rising and fading as the sky turns, with
+//     a high shimmer of air. (Of every note and chord, D with A grates least against
+//     this music at every moment of it; an F major chord, the first idea, did not.)
 //   chime: one "Magic Twinkle" (Universfield, 244951, the sound the owner chose for the
 //     card), on its own, as the sun shows over the hills
-//   swoosh: "Copyright Free Swoosh", DRAGON-STUDIO (487669), the owner's first liked
-//     sound: the flight across the lake and in through the arch
-//   twinkles: four Magic Twinkles in a rising cascade, as the card is written
+//   flight: a soft rise of air into "Copyright Free Swoosh" (DRAGON-STUDIO, 487669, the
+//     owner's first liked sound), its loudest moment set where we pass through the arch
+//   twinkles: four Magic Twinkles in a rising cascade, as the card is written (the
+//     palace card's own, which the owner approved by ear)
 const here = (f) => new URL(`../music/${f}`, import.meta.url).href;
 const TRACK = here('love-bgm.mp3');
 const SOUNDS = {
   swell: { src: here('sound-swell.mp3'), level: 0.5 },
-  chime: { src: here('sound-chime.mp3'), level: 0.42 },
-  swoosh: { src: here('sound-swoosh.mp3'), level: 0.55 },
+  chime: { src: here('sound-chime.mp3'), level: 0.45 },
+  flight: { src: here('sound-flight.mp3'), level: 0.55 },
   twinkles: { src: here('sound-twinkles.mp3'), level: 0.55 },
 };
 // Where in the story (timeline units, 0 to 100) each sound plays: [going forward, going
-// back, its sound forward, its sound back]. Forward: the sky begins to turn, the sun
-// shows, the flight begins, the card's first words appear. Back: the flight back out,
-// and the swell again as the morning fades to night; the sun and the names go quietly,
-// so going back is never busier than going forward.
-const CUES = [[1.5, 43, 'swell', 'swell'], [29, 0, 'chime', null], [48, 79, 'swoosh', 'swoosh'], [82.5, 92, 'twinkles', null]];
+// back, its sound forward, its sound back]. Forward: the sky begins to turn; the chime
+// a moment before the sun shows, so its sparkle lands as it does; the flight as we set
+// off (its swoosh comes 1.65 s in, at the middle of the flight, both ways); the card's
+// first words. Back: the flight back out, and the swell again as the morning fades to
+// night; the sun and the names go quietly, so going back is never busier than forward.
+const CUES = [[1.5, 43, 'swell', 'swell'], [27.5, 0, 'chime', null], [47, 80.5, 'flight', 'flight'], [82.5, 92, 'twinkles', null]];
 import { loadInvite, listenToStudio, tellStudio } from '/shared/invite-source.js';
 
 const $ = (s) => document.querySelector(s);

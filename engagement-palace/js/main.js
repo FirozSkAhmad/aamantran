@@ -17,9 +17,11 @@ import { createMusic } from './music.js';
 //   swoosh, deep: the same swoosh five semitones lower and slower: the doors open
 //   swoosh, light: "Thin Swoosh", Universfield (352756): the golden gates open
 //   twinkles: "Magic Twinkle", Universfield (244951), the owner's pick for the card (a
-//     soft spell there went unnoticed): four of it in a rising cascade, F, A, C and F
-//     again, in the music's key (D minor, F major), so the card sparkles from its first
-//     words to its last (owner's ask: one twinkle, cued with the names, was heard only
+//     soft spell there went unnoticed): four of it in a rising cascade, each higher
+//     than the last, so the card sparkles from its first words to its last. (Its ring
+//     is all above 5 kHz, where the ear hears sparkle and not notes, so it sits over
+//     any chord; an earlier note here called the four F, A, C and F, which a second
+//     measurement did not bear out.) (owner's ask: one twinkle, cued with the names, was heard only
 //     between "Kabir" and the line below; the file's first 0.4 s were near silent)
 const here = (f) => new URL(`../music/${f}`, import.meta.url).href;
 const TRACK = here('love-bgm.mp3');

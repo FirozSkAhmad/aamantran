@@ -317,7 +317,8 @@ never change under a customer.
         spell there first went unnoticed). One twinkle, cued with the names, was heard
         only between "Kabir" and the line below (its first 0.4 s were near silent), and
         the owner wanted the card to sound from its first words to its last: now four
-        twinkles in a rising cascade, F, A, C and F again, in the key, from the rings
+        twinkles in a rising cascade, each higher than the last (their ring is above
+        5 kHz, where the ear hears sparkle, not notes), from the rings
         and "Together with their families" to "Crafted with love by".
         Scrolling back: the light swoosh as the gates close, the deep one as the doors
         close, the swoosh as the flowers close in; the names fade quietly. The
@@ -446,8 +447,21 @@ never change under a customer.
       dawn spreads from where the sun rises, birds cross, then a flight in through the
       pavilion's arch, where the card is written on the morning sky.
       - Same engine as the palace design: the welcome, two steps, the card, the music.
-      - Sounds: a swell and a chime made by `tools/sounds/dawn.py`, the swoosh for the
-        flight, the twinkles on the card. **The owner has not heard them yet.**
+      - Music and sounds: the owner asked for them to be chosen for them (15 Nov 2026:
+        "do it on your own"), so they were chosen by measuring the music, not by ear.
+        - The music stays "Love BGM", the owner's own pick: flute and piano, quiet for
+          its first nine seconds (the lake before sunrise), fuller from the tenth.
+        - It is in D minor over a bass that stays on A, with a lot of E. The swell as the
+          sky turns is therefore D and A (the first version, an F major chord, put an F
+          a semitone over that E), with a high shimmer of air where the music leaves
+          room, above 5 kHz.
+        - The chime as the sun shows is one of the card's twinkles. The flight is a rise
+          of air into the swoosh the owner liked first, its loudest moment set at the
+          middle of the flight. The card keeps its four twinkles.
+        - Nothing depends on a note below 300 Hz: most guests hear it on a phone's own
+          speaker.
+        - **Nobody has listened to them**: they are measured, not heard. If the owner
+          dislikes one, change it in `tools/sounds/dawn.py`.
       - In the studio's picker; kept off the landing page (`"landing": false`) until its
         film is recorded.
       - Checked: card fit 24 of 24 (`template-fit.mjs --id engagement-dawn --quick`),
@@ -459,8 +473,6 @@ never change under a customer.
         phone and with reduced motion.
       - **Still to do:**
         - the owner's review on a real phone (never tried on one, nor on an iPhone);
-        - the owner's choice of sounds, by ear: a listening page is at
-          `/engagement-dawn/listen/` on the dev server (not committed, not deployed);
         - its film and stills for the landing page, then drop `"landing": false`;
         - wide (16:9) photographs, if the owner wants the desktop view sharper than the
           mirrored edges;

@@ -6,8 +6,9 @@
 //   key; a scroll is not enough. On a phone the first swipe up is a touch, so the music
 //   starts with the story itself. On a computer it starts with the first click or key,
 //   or with the button, which reads "Music" until the music has played.
-// - Behind the closed doors it is heard softly, as if from inside the palace. It opens
-//   out as the doors open, and is fullest with the card.
+// - (This file is the palace design's, with one number changed, MUFFLED: where it says
+//   doors, read the sunrise.) Before sunrise it is heard softly, as if from across the
+//   water. It opens out as the sun comes up, and is fullest with the card.
 // - It respects the guest. The button turns it off, and that is remembered. It pauses
 //   while the page is hidden (another app, a locked phone). With "data saver" on it
 //   waits for the button. On an iPhone in silent mode it stays silent, and it never
@@ -21,7 +22,10 @@
 //   of the doors, so they are never muffled. The sound button silences them too.
 
 const LEVEL = 0.5; // the music's level at its fullest: background, under the guest's thoughts
-const MUFFLED = 1500; // Hz: the music through the closed doors
+// Hz: the music before sunrise, softened as if from across the water. (The palace's
+// closed doors hold it to 1500; here that would be the first thing a guest hears, on a
+// phone's small speaker, and it would only sound dull.)
+const MUFFLED = 2600;
 const OPEN = 20000; // Hz: nothing held back
 const KEY = 'invite-music'; // the guest's own choice, 'on' or 'off'
 
