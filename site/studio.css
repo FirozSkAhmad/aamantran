@@ -108,6 +108,26 @@ textarea.input { min-height: 70px; resize: vertical; }
 .theme:has(input:checked) i { box-shadow: 0 0 0 3px var(--ivory), 0 0 0 4px var(--ink); }
 .theme:has(input:focus-visible) { outline: 1px solid var(--ink); outline-offset: 4px; }
 
+/* the hand the names are written in. On a computer, a row of names: the preview beside
+   the form shows each as it is chosen. On a phone, their own names in each. */
+.hands { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.hand { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .4s var(--ease), background .4s var(--ease), color .4s var(--ease); }
+.hand input { position: absolute; opacity: 0; pointer-events: none; }
+.hand-name { padding: 7px 14px; font-size: 14px; letter-spacing: .02em; color: var(--ink-2); white-space: nowrap; }
+.hand-sample { display: none; }
+.hand:hover { box-shadow: inset 0 0 0 1px var(--ink-3); }
+.hand:has(input:checked) { background: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.hand:has(input:checked) .hand-name { color: var(--ivory); }
+.hand:has(input:focus-visible) { outline: 1px solid var(--ink); outline-offset: 3px; }
+@media (max-width: 860px) {
+  .hands { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+  .hand { min-height: 84px; padding: 8px 10px; overflow: hidden; border-radius: 6px; background: var(--ivory-2); }
+  .hand-name { display: none; }
+  .hand-sample { display: block; font-size: calc(26px * var(--k)); line-height: 1.1; text-align: center; color: var(--ink-2); white-space: pre; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .hand:has(input:checked) { background: var(--ivory); box-shadow: inset 0 0 0 1.5px var(--gold); }
+  .hand:has(input:checked) .hand-sample { color: #8a6418; }
+}
+
 .toggle { display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: 15px; color: var(--ink-2); }
 .toggle input { width: 18px; height: 18px; accent-color: var(--bordeaux); }
 

@@ -2,16 +2,17 @@
 // courtyard with a reflecting pool, and a freestanding arch with golden lattice gates.
 // The scroll timeline moves `state`; this file only draws it.
 import * as THREE from 'three';
+import { makeDoorLeaf, settleOpenGate, woodenHeadProfile } from './door-depth.js';
 import {
-  rasterize, archRise, facadeSVG, bayTileSVG, doorSVG, frameGeometry, frameSVG, jaliSVG,
-  skySVG, palaceSVG, PALACE_TOP, floorTileSVG, waterTileSVG, flowerAtlasSVG, FLOWER_CELLS,
-  pondAtlasSVG, POND_CELLS, WATERLINE, FLAMES,
+  rasterize, archRise, facadeSVG, bayTileSVG, doorSVG, frameGeometry,
+  skySVG, floorTileSVG, waterTileSVG, flowerAtlasSVG, FLOWER_CELLS,
 } from './art.js';
+import { loadPhotoArt, doorPhoto, entranceWithVases, entranceBay, approvedPalace, PALACE_BOTANICALS } from './photo-art.js';
 
 const FOV = 45;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 export const Z0 = 10; // camera at the start
-export const Z_END = -0.3; // camera at the end
+export const Z_END = -6.05; // camera stops on the stone path, facing the gold doorway
 // The end view zooms out a touch (a wider lens), so more of the arch's top is in view.
 // The camera can't step back: the doorway is right behind it. 1 is no zoom; 1.05 is
 // the owner's pick of five levels shown side by side.
@@ -21,56 +22,105 @@ const EYE = 0.1;
 const FLOOR = -1.6;
 const WATER = FLOOR - 0.08;
 const DOOR = { hw: 0.95, jamb: 2.2 };
+const DOOR_WALL = 0.3;
+const DOOR_TURN = 1.85;
 const FACADE_W = 6.5;
-const INNER_Z = -2.5;
-const POOL_NEAR = -6.2;
-const POOL_FAR = -17;
+const GATE_Z = -11.85;
+const GATE_RISE = 0.14;
+const GATE_FLOOR = FLOOR + GATE_RISE;
+const STAIR_FRONT = -9.55;
+// Scale shared by the Royal Courtyard wall and the two photographed gate leaves.
+const ROYAL_SCALE = 210;
+const GATE_HALF = 405 / (2 * ROYAL_SCALE);
+const GATE_H = 731 / ROYAL_SCALE;
+const GATE_SPRING = GATE_FLOOR + (731 - 185) / ROYAL_SCALE;
+const POOL_HALF = 2.12;
+const PATH_HALF = 0.71;
+const POOL_NEAR = -2.8;
+const POOL_FAR = -8.95;
 const SKY_Z = -45;
 
-// The freestanding arch is shaped for the screen so it frames the final view. On wide
-// screens it sits a little lower, so open sky shows around its crown.
-function innerArch(aspect) {
-  const halfH = (Z_END - INNER_Z) * TAN;
-  const hw = Math.min(halfH * aspect * 0.8, halfH * 0.75);
-  const rise = archRise(hw);
-  const apex = EYE + halfH * (aspect < 1 ? 0.86 : 0.78);
-  const band = Math.min(Math.max(hw * 0.36, 0.12), 0.22); // wide enough to carry a full garland
-  return { hw, rise, apex, band, spring: apex - rise, jamb: apex - rise - FLOOR, halfH, halfW: halfH * aspect };
+function gateView(aspect) {
+  // Let the narrowest phones see both sides of the original doorway.
+  const distance = Math.max(Z_END - GATE_Z, GATE_HALF / (0.95 * TAN * END_ZOOM * aspect));
+  return { distance, rest: GATE_Z + distance };
+}
+function reflectingWater(grain, wall, gold, sky, wallSize) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uGrain: { value: grain },
+      uWall: { value: wall },
+      uGold: { value: gold },
+      uSky: { value: sky },
+      uWallSize: { value: wallSize },
+      uWallZ: { value: GATE_Z },
+      uWallFoot: { value: GATE_FLOOR },
+      uGateSize: { value: new THREE.Vector2(2 * GATE_HALF, GATE_H) },
+      uGateClosed: { value: 1 },
+      uClock: { value: 0 },
+    },
+    vertexShader: `
+      varying vec3 vWater;
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vWater = world.xyz;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uGrain;
+      uniform sampler2D uWall;
+      uniform sampler2D uGold;
+      uniform sampler2D uSky;
+      uniform vec2 uWallSize;
+      uniform vec2 uGateSize;
+      uniform float uWallZ;
+      uniform float uWallFoot;
+      uniform float uGateClosed;
+      uniform float uClock;
+      varying vec3 vWater;
+
+      float inside(vec2 point) {
+        vec2 edges = smoothstep(vec2(0.0), vec2(0.018), point)
+          * (1.0 - smoothstep(vec2(0.982), vec2(1.0), point));
+        return edges.x * edges.y;
+      }
+
+      void main() {
+        vec2 p = vWater.xz;
+        vec3 viewDir = normalize(cameraPosition - vWater);
+        // Small travelling waves distort the reflected building as the camera moves.
+        float rippleA = sin(dot(p, vec2(8.3, 16.1)) - uClock * 1.24);
+        float rippleB = sin(dot(p, vec2(-13.1, 8.6)) + uClock * 0.93);
+        float swell = sin(dot(p, vec2(4.9, 3.8)) + uClock * 0.66);
+        vec3 normal = normalize(vec3(0.0031 * rippleA + 0.0015 * swell, 1.0, 0.0037 * rippleB + 0.0015 * swell));
+        vec3 ray = reflect(-viewDir, normal);
+        vec3 hit = vWater + ray * ((uWallZ - vWater.z) / min(-0.04, ray.z));
+        vec3 sky = texture2D(uSky, vec2(0.5 + ray.x * 0.34, 0.23 + ray.y * 0.64)).rgb;
+        vec2 wallUv = vec2(0.5 + hit.x / uWallSize.x, (hit.y - uWallFoot) / uWallSize.y);
+        vec4 wall = texture2D(uWall, wallUv, 1.05);
+        vec3 reflected = mix(sky, wall.rgb, wall.a * inside(wallUv));
+        vec2 leafUv = vec2(0.5 + hit.x / uGateSize.x, (hit.y - uWallFoot) / uGateSize.y);
+        vec4 leaf = texture2D(uGold, leafUv, 1.05);
+        reflected = mix(reflected, leaf.rgb, leaf.a * inside(leafUv) * uGateClosed);
+        vec3 lining = texture2D(uGrain, p * vec2(0.49, 0.37) + vec2(uClock * 0.008, 0.0)).rgb;
+        lining = mix(vec3(0.045, 0.083, 0.077), lining, 0.44);
+        float fresnel = pow(1.0 - clamp(dot(viewDir, normal), 0.0, 1.0), 3.0);
+        float edge = smoothstep(0.0, 0.17, min(abs(p.x) - 0.71, 2.12 - abs(p.x)));
+        vec3 colour = mix(lining, reflected * vec3(0.92, 0.89, 0.81), 0.30 + 0.60 * fresnel);
+        colour *= mix(0.76, 1.0, edge);
+        gl_FragColor = vec4(colour, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
 }
 
 const seeded = (seed) => {
   let a = seed;
   return () => (a = (a * 16807) % 2147483647) / 2147483647;
 };
-
-// Blooms heaped at the feet of the arch, sprays where it springs, a crown at the top.
-function frameFlowers(arch, geo, frontZ) {
-  const r = seeded(17);
-  const pick = (cells) => cells[Math.floor(r() * cells.length)];
-  const out = [];
-  const add = (cell, x, y, z, size) => out.push({ cell, x, y, z, size, rot: (r() - 0.5) * 1.2, flip: r() < 0.5, phase: r() * 6.28 });
-  const mid = arch.hw + arch.band / 2;
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 11; i++) add(pick(['peony', 'rose', 'daisy', 'cosmos', 'babysbreath', 'sprig']), s * (mid + (r() - 0.3) * 0.5), FLOOR + 0.1 + r() * 0.42, frontZ + 0.04 + r() * 0.25, 0.2 + r() * 0.18);
-    // sprays on the outer shoulders, clear of the words inside the arch
-    for (let i = 0; i < 5; i++) add(pick(['rose', 'peony', 'bougainvillea', 'sprig']), s * (geo.ow + 0.02 + r() * 0.1), arch.spring + (r() - 0.2) * 0.32, frontZ + 0.02 + r() * 0.05, 0.13 + r() * 0.09);
-  }
-  for (let i = 0; i < 5; i++) add(pick(['rose', 'peony', 'bougainvillea']), (r() - 0.5) * arch.band * 2.4, geo.apexOuter + 0.02 + r() * 0.08, frontZ + 0.03 + r() * 0.04, 0.1 + r() * 0.06);
-  return out;
-}
-
-// Flowering bushes along the near edge of the pool, kept to the sides so the
-// middle of the final view (behind the buttons) stays clean.
-function rimFlowers() {
-  const r = seeded(29);
-  const cells = ['peony', 'rose', 'daisy', 'cosmos', 'sprig', 'bougainvillea'];
-  const out = [];
-  for (let x = -10; x <= 10; x += 0.7) {
-    if (Math.abs(x) < 2.2) continue;
-    out.push({ cell: cells[Math.floor(r() * cells.length)], x: x + (r() - 0.5) * 0.4, y: FLOOR + 0.16 + r() * 0.1, z: POOL_NEAR + 0.2 + r() * 0.2, size: 0.34 + r() * 0.2, rot: (r() - 0.5) * 0.6, flip: r() < 0.5, phase: r() * 6.28 });
-  }
-  return out;
-}
 
 function texture(canvas, { repeat, aniso = 1, flip = true } = {}) {
   const t = new THREE.CanvasTexture(canvas);
@@ -85,6 +135,214 @@ async function paint({ svg, w, h }, opts) {
   return texture(await rasterize(svg, w, h), opts);
 }
 
+function photoOrPaint(image, fallback, opts) {
+  return image ? texture(image, opts) : paint(fallback(), opts);
+}
+
+function shadeFloor(material, centerZ) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vFloorPoint;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFloorPoint = position.xy;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vFloorPoint;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float z = ${centerZ.toFixed(3)} - vFloorPoint.y;
+        float jambs = smoothstep(0.62, 1.55, abs(vFloorPoint.x));
+        float atThreshold = z / 0.65;
+        float threshold = exp(-atThreshold * atThreshold) * (0.08 + 0.24 * jambs);
+        vec2 bounce = vec2(vFloorPoint.x / 1.8, (z + 2.7) / 4.3);
+        float stoneBounce = exp(-dot(bounce, bounce));
+        diffuseColor.rgb *= 1.0 - threshold;
+        diffuseColor.rgb += vec3(0.075, 0.048, 0.022) * stoneBounce;
+      `);
+  };
+}
+
+function softenCourtyard(material, focus) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uCourtyardFocus = focus;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uCourtyardFocus;')
+      .replace('#include <map_fragment>', `
+        #ifdef USE_MAP
+        diffuseColor *= texture2D(map, vMapUv, uCourtyardFocus);
+        #endif
+      `);
+  };
+}
+
+function gardenMaterial(map, focus) {
+  const material = new THREE.MeshBasicMaterial({
+    map, side: THREE.DoubleSide, transparent: true, alphaTest: 0.025, depthWrite: false,
+  });
+  if (focus) softenCourtyard(material, focus);
+  return material;
+}
+
+function poolWalkways(floorTex, width, depth) {
+  const sideWidth = (width - 2 * POOL_HALF) / 2;
+  const pathTiles = floorTex.clone();
+  pathTiles.repeat.set(sideWidth / 0.9, depth / 0.9);
+  const pathMaterial = new THREE.MeshBasicMaterial({ map: pathTiles });
+  const coping = new THREE.MeshBasicMaterial({ color: '#e2cba8' });
+  const centerZ = (POOL_NEAR + POOL_FAR) / 2;
+  const group = new THREE.Group();
+  const bridgeTiles = floorTex.clone();
+  bridgeTiles.repeat.set(2 * PATH_HALF / 0.9, depth / 0.9);
+  const bridge = new THREE.Mesh(new THREE.PlaneGeometry(2 * PATH_HALF, depth), new THREE.MeshBasicMaterial({ map: bridgeTiles }));
+  bridge.rotation.x = -Math.PI / 2;
+  bridge.position.set(0, FLOOR, centerZ);
+  group.add(bridge);
+  for (const side of [-1, 1]) {
+    const path = new THREE.Mesh(new THREE.PlaneGeometry(sideWidth, depth), pathMaterial);
+    path.rotation.x = -Math.PI / 2;
+    path.position.set(side * (POOL_HALF + sideWidth / 2), FLOOR, centerZ);
+    group.add(path);
+    for (const x of [PATH_HALF, POOL_HALF]) {
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.15, depth), coping);
+      edge.position.set(side * x, FLOOR - 0.062, centerZ);
+      group.add(edge);
+    }
+  }
+  for (const z of [POOL_NEAR, POOL_FAR]) {
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(2 * POOL_HALF + 0.12, 0.12, 0.115), coping);
+    edge.position.set(0, FLOOR - 0.034, z);
+    group.add(edge);
+  }
+  return group;
+}
+
+function gardenApproach(floorTex) {
+  const stepTiles = floorTex.clone();
+  stepTiles.repeat.set(3, 1);
+  const stone = new THREE.MeshBasicMaterial({ map: stepTiles, color: '#dcb997' });
+  const tread = new THREE.MeshBasicMaterial({ map: stepTiles, color: '#fff5e5' });
+  const edge = new THREE.MeshBasicMaterial({ color: '#e9c798' });
+  const group = new THREE.Group();
+  const landing = GATE_Z + 0.60;
+  const steps = 2;
+  const run = (STAIR_FRONT - landing) / steps;
+  const floor = floorTex.clone();
+  floor.repeat.set(44 / 0.9, (POOL_FAR - GATE_Z) / 0.9);
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(44, POOL_FAR - GATE_Z), new THREE.MeshBasicMaterial({ map: floor }));
+  apron.rotation.x = -Math.PI / 2;
+  apron.position.set(0, FLOOR, (POOL_FAR + GATE_Z) / 2);
+  group.add(apron);
+  for (let i = 0; i < steps; i++) {
+    const height = GATE_RISE * (i + 1) / steps;
+    const z = STAIR_FRONT - (i + 0.5) * run;
+    const step = new THREE.Mesh(new THREE.BoxGeometry(4.58, height, run), [stone, stone, tread, stone, stone, stone]);
+    step.position.set(0, FLOOR + height / 2, z);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(4.62, 0.027, 0.075), edge);
+    lip.position.set(0, FLOOR + height - 0.016, z + run / 2);
+    group.add(step, lip);
+  }
+  const plinthHeight = GATE_RISE - 0.012;
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(42, plinthHeight, 1), stone);
+  plinth.position.set(0, FLOOR + plinthHeight / 2, GATE_Z + 0.1);
+  group.add(plinth);
+  const gardenDepth = 17;
+  const gardenTiles = floorTex.clone();
+  gardenTiles.repeat.set(44 / 0.9, gardenDepth / 0.9);
+  const gardenFloor = new THREE.Mesh(new THREE.PlaneGeometry(44, gardenDepth), new THREE.MeshBasicMaterial({ map: gardenTiles }));
+  gardenFloor.rotation.x = -Math.PI / 2;
+  gardenFloor.position.set(0, GATE_FLOOR, landing - gardenDepth / 2);
+  group.add(gardenFloor);
+  const trim = new THREE.MeshBasicMaterial({ color: '#d4aa6f' });
+  for (const x of [-0.82, 0.82]) {
+    const inlay = new THREE.Mesh(new THREE.PlaneGeometry(0.017, 14.7), trim);
+    inlay.rotation.x = -Math.PI / 2;
+    inlay.position.set(x, GATE_FLOOR + 0.004, GATE_Z - 7.4);
+    group.add(inlay);
+  }
+  return group;
+}
+
+function planterShadow() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  const shade = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  shade.addColorStop(0, 'rgba(105,72,42,.40)');
+  shade.addColorStop(0.46, 'rgba(105,72,42,.23)');
+  shade.addColorStop(1, 'rgba(105,72,42,0)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, 64, 64);
+  return new THREE.MeshBasicMaterial({ map: texture(canvas), transparent: true, depthWrite: false });
+}
+
+function gardenBeds(image, focus, aniso) {
+  const tiles = texture(image, { aniso });
+  const group = new THREE.Group();
+  const shade = planterShadow();
+  const beds = [
+    // Atlas cell, x, z, width and height of each planting or planter.
+    [0, 2.04, -3.1, 0.78, 0.89],
+    [1, 2.28, -4.3, 1.62, 1.06],
+    [2, 2.20, -5.7, 1.48, 0.91],
+    [1, 2.30, -7.3, 1.76, 1.11],
+    [3, 3.26, -8.8, 1.59, 2.1],
+    [0, 2.62, -10.45, 1.02, 1.20],
+    [1, 1.51, -17.8, 1.68, 1.18],
+    [3, 3.18, -18.1, 1.86, 2.68],
+    [2, 4.67, -18.8, 2.26, 1.36],
+    [2, 1.77, -20.1, 1.65, 1.10],
+    [1, 3.50, -20.6, 2.52, 1.43],
+    [3, 5.68, -21.6, 2.44, 3.04],
+    [1, 2.12, -22.8, 2.12, 1.32],
+    [2, 4.33, -23, 2.38, 1.39],
+    [3, 2.94, -24.7, 1.58, 2.12],
+  ];
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  for (let cell = 0; cell < 4; cell++) {
+    const map = cell ? tiles.clone() : tiles;
+    map.repeat.x = 0.25;
+    map.offset.x = cell * 0.25;
+    const foreground = gardenMaterial(map);
+    const background = gardenMaterial(map, focus);
+    const placements = beds.filter(([i]) => i === cell);
+    const behindGate = placements.filter(([, , z]) => z < GATE_Z);
+    const mesh = new THREE.InstancedMesh(geometry, background, behindGate.length * 2);
+    mesh.renderOrder = 1.6;
+    const transform = new THREE.Object3D();
+    let index = 0;
+    for (const [, x, z, w, h] of placements) for (const side of [-1, 1]) {
+      const level = z < GATE_Z ? GATE_FLOOR : FLOOR;
+      const offPath = z > POOL_FAR ? 0.51 : 0;
+      const offset = z < GATE_Z && side < 0 ? 0.22 : 0;
+      transform.position.set(side * (x + offPath), level + h / 2 - 0.014, z + offset);
+      // InstancedMesh does not support a negative determinant. Use a turn to
+      // mirror the planting where the camera sees the other side of the plane.
+      transform.scale.set(w, h, 1);
+      transform.rotation.y = side < 0 ? Math.PI : 0;
+      transform.updateMatrix();
+      if (z < GATE_Z) {
+        mesh.setMatrixAt(index++, transform.matrix);
+      } else {
+        // The approach plants are between the viewer and the palace. Draw them
+        // after the transparent wall so it cannot paint over their bouquets.
+        const plant = new THREE.Mesh(geometry, foreground);
+        plant.renderOrder = 2.98;
+        plant.position.copy(transform.position);
+        plant.scale.copy(transform.scale);
+        plant.rotation.copy(transform.rotation);
+        group.add(plant);
+        if (cell === 0) {
+          const shadow = new THREE.Mesh(geometry, shade);
+          shadow.rotation.x = -Math.PI / 2;
+          shadow.position.set(plant.position.x, FLOOR + 0.004, plant.position.z);
+          shadow.scale.set(w * 0.72, 0.45, 1);
+          group.add(shadow);
+        }
+      }
+    }
+    if (behindGate.length) group.add(mesh);
+  }
+  return group;
+}
+
+
 function glowTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -98,40 +356,33 @@ function glowTexture() {
   return texture(c);
 }
 
-// The ivory that fills the arch's opening for the invitation: warm paper, a touch
-// lighter at the heart where the names sit and deeper towards the carved edges.
-function ivoryTexture() {
+// The wall occludes this wash, so its stone opening is the only visible outline.
+function ivoryTexture(refined) {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 512;
   const g = c.getContext('2d');
-  const grad = g.createRadialGradient(128, 230, 10, 128, 250, 330);
-  grad.addColorStop(0, '#fffdf8');
-  grad.addColorStop(0.55, '#fcf5e8');
-  grad.addColorStop(1, '#f1e2c6');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 256, 512);
-  // the faintest paper grain
-  const img = g.getImageData(0, 0, 256, 512);
-  let seed = 9;
-  for (let i = 0; i < img.data.length; i += 4) {
-    seed = (seed * 16807) % 2147483647;
-    const n = ((seed / 2147483647) - 0.5) * 5;
-    img.data[i] += n;
-    img.data[i + 1] += n;
-    img.data[i + 2] += n;
+  const grad = refined
+    ? g.createLinearGradient(0, 0, 0, c.height)
+    : g.createRadialGradient(128, 223, 28, 128, 240, 264);
+  if (refined) {
+    grad.addColorStop(0, 'rgba(255,252,246,0.87)');
+    grad.addColorStop(0.52, 'rgba(255,251,245,0.79)');
+    grad.addColorStop(1, 'rgba(249,241,227,0.74)');
+  } else {
+    grad.addColorStop(0, 'rgba(255,252,246,0.77)');
+    grad.addColorStop(0.46, 'rgba(255,250,242,0.67)');
+    grad.addColorStop(0.75, 'rgba(252,246,236,0.34)');
+    grad.addColorStop(1, 'rgba(250,242,229,0)');
   }
-  g.putImageData(img, 0, 0);
-  // gently translucent: solid enough behind the words that the palace beyond never
-  // shows through them, the courtyard glowing through softly towards the carved edges
-  const alpha = g.createRadialGradient(128, 250, 30, 128, 280, 300);
-  alpha.addColorStop(0, 'rgba(0,0,0,.995)');
-  alpha.addColorStop(0.45, 'rgba(0,0,0,.985)');
-  alpha.addColorStop(0.75, 'rgba(0,0,0,.9)');
-  alpha.addColorStop(1, 'rgba(0,0,0,.74)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, c.width, c.height);
+  const foot = g.createLinearGradient(0, c.height * 0.79, 0, c.height);
+  foot.addColorStop(0, '#fff');
+  foot.addColorStop(1, 'transparent');
   g.globalCompositeOperation = 'destination-in';
-  g.fillStyle = alpha;
-  g.fillRect(0, 0, 256, 512);
+  g.fillStyle = foot;
+  g.fillRect(0, 0, c.width, c.height);
   return texture(c);
 }
 
@@ -175,30 +426,22 @@ function creased(geometry, crease = Math.PI / 5) {
 // A cut-out painted plane: crisp edges with MSAA, no sorting needed.
 const cutout = (map, extra = {}) => new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, ...extra });
 
-// A plane whose pivot sits at its bottom-left (side -1) or bottom-right (side 1) corner.
-function leaf(map, w, h, side) {
-  const g = new THREE.PlaneGeometry(w, h);
-  g.translate((-side * w) / 2, h / 2, 0);
-  return new THREE.Mesh(g, cutout(map));
-}
-
-// Flowers are instanced quads that each pick a cell of the atlas and sway gently.
+// The fixed blooms pass the lens as the camera moves. The welcome still brings
+// them into view at their original positions.
 function flowerMaterial(map, uniforms) {
   const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aRect;\nattribute float aPhase;\nuniform float uTime;\nuniform float uIntro;\nuniform float uSway;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aRect;\nattribute float aPhase;\nuniform float uIntro;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2( mix( aRect.x, aRect.z, uv.x ), mix( aRect.y, aRect.w, uv.y ) );')
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-float sw = sin( uTime * 0.9 + aPhase ) * 0.05 * uSway;
-transformed.xy = mat2( cos( sw ), sin( sw ), -sin( sw ), cos( sw ) ) * transformed.xy;
 transformed.xy *= mix( 0.55, 1.0, clamp( uIntro * 1.4 - fract( aPhase ) * 0.4, 0.0, 1.0 ) );`,
       );
   };
-  m.customProgramCacheKey = () => 'flower';
+  m.customProgramCacheKey = () => 'flower-crisp-photo';
   return m;
 }
 
@@ -227,9 +470,9 @@ function flowerMesh(items, atlas, material, cells = FLOWER_CELLS) {
   return mesh;
 }
 
-// Where every flower goes. Sizes and positions are in screen terms at the start view,
-// so the opening frame looks the same on a phone and a wide monitor.
-function flowerLayout(aspect, seed = 7) {
+// The flowers form the same full border at every screen width. A slight shift
+// at the inner edge gives the wooden doorway a little more breathing room.
+function flowerLayout(aspect, seed = 7, floorVases = false) {
   let a = seed;
   const r = () => ((a = (a * 16807) % 2147483647) / 2147483647);
   const pick = (table) => {
@@ -242,10 +485,25 @@ function flowerLayout(aspect, seed = 7) {
   // round its middle it really covers (a sprig or baby's breath is mostly air)
   const discs = [];
   const COVER = { daisy: 0.44, cosmos: 0.42, rose: 0.4, peony: 0.4, bougainvillea: 0.33, sprig: 0.15, babysbreath: 0.2 };
+  const halfView = Z0 * TAN;
+  const doorHalf = DOOR.hw / halfView;
+  const doorTop = (FLOOR + DOOR.jamb + archRise(DOOR.hw) - EYE) / halfView;
+  const doorBottom = (FLOOR - EYE) / halfView;
   const screen = (cell, fx, fy, z, size) => {
+    const x = fx * aspect;
+    const cover = size * COVER[cell];
+    const side = doorHalf + cover - Math.abs(x);
+    const crown = doorTop + cover - fy;
+    const foot = fy - doorBottom + cover;
+    const overlap = Math.min(side, crown, foot);
+    // At most 1.5% of the viewport height. Keep the original density map
+    // so the filler blooms keep their positions and the same random picks.
+    const nudge = Math.min(0.03, Math.max(0, overlap) * 0.28);
+    const dx = overlap === side ? (x < 0 ? -nudge : nudge) : 0;
+    const dy = overlap === side ? 0 : overlap === crown ? nudge : -nudge;
     const hh = (Z0 - z) * TAN;
-    items.push({ cell, x: fx * hh * aspect, y: EYE + fy * hh, z, size: size * hh, rot: (r() - 0.5) * 1.4, flip: r() < 0.5, phase: r() * 6.28 });
-    discs.push({ x: fx * aspect, y: fy, r: size * COVER[cell] });
+    items.push({ cell, x: (x + dx) * hh, y: EYE + (fy + dy) * hh, z, size: size * hh, rot: (r() - 0.5) * 1.4, flip: r() < 0.5, phase: r() * 6.28 });
+    discs.push({ x, y: fy, r: cover });
   };
   const more = Math.max(1, aspect * 0.75);
   const canopy = [['bougainvillea', 0.68], ['daisy', 0.14], ['sprig', 0.18]];
@@ -262,9 +520,8 @@ function flowerLayout(aspect, seed = 7) {
   // close up round a large door, so a wide screen gets the same: a frame of blooms
   // round the door, the size a phone's are beside it, growing larger and nearer the
   // camera towards the edges (and so parting first), with a few large ones below the
-  // door. Measured in heights of the screen, as the door is. (A grid of same-sized
-  // daisies filling the gap read as wallpaper, owner's feedback.) Last, so the random
-  // sequence, and so the phone layout, is unchanged.
+  // door. Measured in heights of the screen, as the door is. A grid of same-sized
+  // daisies filling the gap read as wallpaper, owner's feedback.
   if (aspect >= 0.7) {
     const frame = [['rose', 0.16], ['cosmos', 0.22], ['peony', 0.17], ['daisy', 0.17], ['bougainvillea', 0.12], ['sprig', 0.08], ['babysbreath', 0.08]];
     // (never the same bloom twice running, so no clump of one kind)
@@ -313,140 +570,16 @@ function flowerLayout(aspect, seed = 7) {
       screen(cell, (p.x + (r() - 0.5) * 0.05) / aspect, p.y + (r() - 0.5) * 0.05, 7.2 + Math.min(1.8, Math.max(0, p.d - 0.5) * 0.9) + r() * 0.4, Math.max(0.2, size) * (0.94 + r() * 0.12));
     }
   }
-  // bougainvillea spilling over the palace wall, and bushes either side of the door
+  // Bougainvillea spills over the wall, with low flowers beside the entrance.
   const wallSpan = Math.max(3.4, Z0 * TAN * aspect * 1.1);
   for (let x = -wallSpan; x < wallSpan; x += 0.32) items.push({ cell: r() < 0.82 ? 'bougainvillea' : 'sprig', x: x + r() * 0.2, y: 2.75 + r() * 0.75, z: 0.08 + r() * 0.3, size: 0.42 + r() * 0.3, rot: (r() - 0.5) * 2, flip: r() < 0.5, phase: r() * 6.28 });
-  for (const s of [-1, 1])
+  if (!floorVases) for (const s of [-1, 1])
     for (let i = 0; i < 7; i++) items.push({ cell: pick(bed), x: s * (1.25 + r() * 0.9), y: FLOOR + 0.12 + r() * 0.35, z: 0.25 + r() * 0.5, size: 0.3 + r() * 0.2, rot: (r() - 0.5) * 0.8, flip: r() < 0.5, phase: r() * 6.28 });
   return items;
 }
 
-// The pool, kept quiet: a single line of floating diyas either side of its centre,
-// and a few small clusters of lotuses and lily pads placed symmetrically towards the
-// edges, with open water between them. Floating things sit with their waterline on the
-// water (the sheet's WATERLINE).
-const floats = (y, size) => y + (size * WATERLINE) / 512;
-// [x, z, has a pink lotus (else white), has a bud] for the right side; the left mirrors it
-const CLUSTERS = [[1.2, -8.3, 1, 0], [2.4, -11.6, 0, 1], [1.8, -14.6, 1, 0], [4.4, -9.4, 0, 0], [6.2, -13, 1, 1], [8.6, -10.2, 0, 0], [10.5, -14.8, 1, 0]];
-function pondLayout() {
-  const r = seeded(43);
-  const out = [];
-  const add = (cell, x, z, size, flip = false) => out.push({ cell, x, y: floats(WATER, size), z, size, rot: (r() - 0.5) * 0.08, flip, phase: r() * 6.28 });
-  for (let z = -7.2; z > POOL_FAR + 0.4; z -= 1.6) for (const s of [-1, 1]) add('diya', s * 0.6, z, 0.18);
-  for (const s of [-1, 1]) {
-    for (const [x, z, pink, bud] of CLUSTERS) {
-      const zz = z + (s < 0 ? 0.35 : 0); // the sides answer each other without being identical
-      add('pads', s * x, zz - 0.1, 0.62, s < 0);
-      add(pink ? 'lotus' : 'lotusW', s * (x + 0.18), zz, 0.44, s > 0);
-      if (bud) add('bud', s * (x - 0.3), zz + 0.15, 0.4, s < 0);
-    }
-  }
-  return out;
-}
-
-// Where every flame of a lamp in a layout is, in world space.
-function flamesOf(items) {
-  const out = [];
-  for (const it of items) for (const [lx, ly] of FLAMES[it.cell] || []) out.push(new THREE.Vector3(it.x + ((it.flip ? -lx : lx) / 512) * it.size, it.y - (ly / 512) * it.size, it.z + 0.01));
-  return out;
-}
-
-// Lamplight: a soft additive glow on every flame, each flickering in its own rhythm.
-function flameGlows(points, map, size, strength = 1) {
-  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), Math.max(1, points.length));
-  const o = new THREE.Object3D();
-  const warm = new THREE.Color(0.75 * strength, 0.54 * strength, 0.27 * strength);
-  points.forEach((p, i) => {
-    o.position.copy(p);
-    o.scale.setScalar(size);
-    o.updateMatrix();
-    mesh.setMatrixAt(i, o.matrix);
-    mesh.setColorAt(i, warm);
-  });
-  mesh.count = points.length;
-  mesh.userData.seeds = points.map((_, i) => [i * 1.7, i * 2.9 + 1]);
-  mesh.userData.strength = strength;
-  mesh.frustumCulled = false;
-  mesh.renderOrder = 2.6;
-  return mesh;
-}
-function flicker(mesh, t) {
-  const c = mesh.instanceColor;
-  if (!c) return;
-  mesh.userData.seeds.forEach(([a, b], i) => {
-    const f = (0.72 + 0.16 * Math.sin(t * 9.3 + a) + 0.12 * Math.sin(t * 15.7 + b)) * mesh.userData.strength;
-    c.setXYZ(i, 1 * f, 0.72 * f, 0.36 * f);
-  });
-  c.needsUpdate = true;
-}
-
 // How far a petal sways either side of its line, as a share of the screen's half-width.
 const SWAY = 0.06;
-
-// Three white doves crossing the sky: a body, a tail and two wings that beat and glide.
-// Drawn as three instanced meshes (bodies, left wings, right wings): three draw calls for
-// the whole flock.
-const DOVES = 3;
-// one geometry from several (positions only, which is all the doves need)
-function merged(list) {
-  const arrays = list.map((g) => (g.index ? g.toNonIndexed() : g).attributes.position.array);
-  const out = new Float32Array(arrays.reduce((n, a) => n + a.length, 0));
-  arrays.reduce((at, a) => (out.set(a, at), at + a.length), 0);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(out, 3));
-  return g;
-}
-function doves() {
-  const mat = new THREE.MeshLambertMaterial({ color: '#fbfaf6', emissive: '#bdb6ac', side: THREE.DoubleSide });
-  const body = new THREE.OctahedronGeometry(1, 0);
-  body.scale(0.1, 0.03, 0.034);
-  const head = new THREE.OctahedronGeometry(0.026, 1);
-  head.translate(0.085, 0.018, 0);
-  const tail = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.06, 0, 0), new THREE.Vector3(-0.17, 0.01, 0.05), new THREE.Vector3(-0.17, 0.01, -0.05)]);
-  const bird = merged([body, head, tail]);
-  bird.computeVertexNormals();
-  const wingShape = new THREE.Shape();
-  wingShape.moveTo(0.05, 0);
-  wingShape.quadraticCurveTo(0.06, 0.12, 0.0, 0.2);
-  wingShape.quadraticCurveTo(-0.03, 0.12, -0.05, 0);
-  wingShape.lineTo(0.05, 0);
-  const wing = new THREE.ShapeGeometry(wingShape, 4);
-  wing.rotateX(Math.PI / 2); // lie flat, reaching out along +z
-  const flock = new THREE.Group();
-  const parts = [bird, wing, wing].map((g) => {
-    const m = new THREE.InstancedMesh(g, mat, DOVES);
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    m.frustumCulled = false;
-    flock.add(m);
-    return m;
-  });
-  const r = seeded(71);
-  flock.userData = {
-    parts,
-    birds: Array.from({ length: DOVES }, (_, i) => ({ off: new THREE.Vector3(-i * 0.55 - r() * 0.3, (r() - 0.5) * 0.6 + (i % 2) * 0.25, -(i % 3) * 0.5), phase: r() * 6.28 })),
-    o: new THREE.Object3D(),
-    w: new THREE.Matrix4(),
-    m: new THREE.Matrix4(),
-  };
-  return flock;
-}
-function flyDoves(flock, t) {
-  const { parts, birds, o, w, m } = flock.userData;
-  const span = 22;
-  const head = ((t * 1.25) % (span + 8)) - span / 2; // across, then a pause out of sight
-  birds.forEach(({ off, phase }, i) => {
-    o.position.set(head + off.x, 2.3 + off.y + Math.sin(t * 1.6 + phase) * 0.06, -11.5 + off.z);
-    o.rotation.set(0, 0, Math.sin(t * 1.6 + phase + 1) * 0.08);
-    o.scale.setScalar(2.2);
-    o.updateMatrix();
-    parts[0].setMatrixAt(i, o.matrix);
-    // the wings beat about the body's long axis, with a glide now and then
-    const beat = Math.sin(t * 8 + phase) * (0.35 + 0.65 * Math.max(0, Math.sin(t * 0.8 + phase))) * 0.9;
-    parts[1].setMatrixAt(i, m.multiplyMatrices(o.matrix, w.makeRotationX(beat)));
-    parts[2].setMatrixAt(i, m.multiplyMatrices(o.matrix, w.makeRotationX(Math.PI - beat)));
-  });
-  for (const p of parts) p.instanceMatrix.needsUpdate = true;
-}
 
 // The shading of a rose petal, multiplied into each petal's colour: deeper where it
 // cups at its base, brightest across its middle, a velvety edge at the top, and faint
@@ -490,7 +623,7 @@ function petalTexture() {
 // fall; `scale` their size; `from` and `spread` the band of the screen they fall in, as
 // shares of its half-width either side of the middle.
 class Petals {
-  constructor(count, { near = 1.3, far = 4.2, scale = 1 } = {}) {
+  constructor(count, { near = 1.3, far = 4.2, scale = 1, photo } = {}) {
     this.near = near;
     this.far = far;
     this.scale = scale;
@@ -498,24 +631,33 @@ class Petals {
     this.fade = 1;
     this.from = 0;
     this.spread = 1.1;
+    this.maxSize = 0.036 * scale;
     const s = new THREE.Shape();
     s.moveTo(0, -0.5);
     s.bezierCurveTo(0.45, -0.32, 0.52, 0.28, 0.1, 0.5);
     s.quadraticCurveTo(0, 0.4, -0.1, 0.5);
     s.bezierCurveTo(-0.52, 0.28, -0.45, -0.32, 0, -0.5);
-    // finely divided: a petal falling close to the eye is a hundred pixels tall on a phone
-    const geo = new THREE.ShapeGeometry(s, 14);
+    // Let the photograph set the silhouette. Bow the surface slightly when it flutters.
+    const geo = photo ? new THREE.PlaneGeometry(1, 1, 6, 6) : new THREE.ShapeGeometry(s, 14);
     const pos = geo.attributes.position;
     const uv = geo.attributes.uv;
     for (let i = 0; i < pos.count; i++) {
-      pos.setZ(i, pos.getX(i) ** 2 * 0.9);
+      pos.setZ(i, pos.getX(i) ** 2 * 0.32);
       uv.setXY(i, pos.getX(i) + 0.5, pos.getY(i) + 0.5);
     }
     geo.computeVertexNormals();
-    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: petalTexture() }), count);
+    // The photographic texture already contains the petal's dimensional shading.
+    // An unlit material keeps its blush colour stable instead of turning burgundy
+    // whenever a tumbling face points away from the scene light.
+    const material = new THREE.MeshBasicMaterial({
+      side: THREE.DoubleSide, map: photo ?? petalTexture(), transparent: true, alphaTest: 0.025, depthWrite: false,
+    });
+    this.mesh = new THREE.InstancedMesh(geo, material, count);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
-    const colors = ['#d8213f', '#b8132f', '#f08aa1', '#f7b6c6', '#e8455f'];
+    const colors = photo
+      ? ['#fff5f6', '#f7cfd1', '#fffaf4', '#f7dde1', '#ffe4e4']
+      : ['#d8213f', '#b8132f', '#f08aa1', '#f7b6c6', '#e8455f'];
     const c = new THREE.Color();
     this.items = [];
     for (let i = 0; i < count; i++) {
@@ -524,6 +666,7 @@ class Petals {
     }
     this.o = new THREE.Object3D();
     this.active = 8;
+    this.wasActive = false;
   }
 
   spawn(p, camZ, aspect, top) {
@@ -534,12 +677,12 @@ class Petals {
     const from = Math.min(this.spread, this.from > 0 ? this.from + SWAY : 0);
     p.x0 = (Math.random() < 0.5 ? -1 : 1) * (from + Math.random() * (this.spread - from)) * hh * aspect;
     p.pos.x = p.x0;
-    p.pos.y = EYE + hh * (top ? 1.05 + Math.random() * 0.3 : Math.random() * 2 - 1);
-    p.vy = 0.22 + Math.random() * 0.34;
+    p.pos.y = EYE + hh * (top ? 1.05 + Math.random() * 0.3 : 0.25 + Math.random() * 0.65);
+    p.vy = hh * (0.30 + Math.random() * 0.28);
     p.phase = Math.random() * 6.28;
-    p.rot.set(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3);
-    p.spin.set((Math.random() - 0.5) * 2.6, (Math.random() - 0.5) * 2.6, (Math.random() - 0.5) * 1.4);
-    p.size = (0.026 + Math.random() ** 2 * 0.05) * this.scale; // mostly small, a few large
+    p.rot.set(0, 0, Math.random() * 6.28);
+    p.spin.set(0.9 + Math.random() * 0.9, 1 + Math.random() * 1.1, (Math.random() - 0.5) * 0.95);
+    p.size = 2 * hh * (0.019 + Math.random() * 0.017) * this.scale;
     p.live = true;
   }
 
@@ -548,10 +691,14 @@ class Petals {
     const o = this.o;
     this.fade = fade;
     if (fade < 0.02) this.active = 0;
+    const starting = !this.wasActive && this.active > 0;
+    this.wasActive = this.active > 0;
     this.items.forEach((p, i) => {
       if (!p.live) {
         // a shower (most of the petals in play) refills quickly; a few drifting ones slowly
-        if (i < this.active && Math.random() < dt * (this.active > this.items.length * 0.5 ? 3.4 : 1.5)) this.spawn(p, camZ, aspect, true);
+        const firstPetal = starting && i < 3;
+        const nextPetal = Math.random() < dt * (this.active > this.items.length * 0.5 ? 3.4 : 1.5);
+        if (i < this.active && (firstPetal || nextPetal)) this.spawn(p, camZ, aspect, !firstPetal);
         else {
           if (p.shown) {
             o.scale.setScalar(0);
@@ -567,8 +714,8 @@ class Petals {
       // a gentle sideways sway, the same on screen at every depth, so a petal close to the
       // eye doesn't wander off the arch it is falling over
       p.pos.x = p.x0 + Math.sin(t * 1.1 + p.phase) * SWAY * hh * aspect;
-      p.rot.x += p.spin.x * dt;
-      p.rot.y += p.spin.y * dt;
+      p.rot.x = Math.sin(t * p.spin.x + p.phase) * 0.72;
+      p.rot.y = Math.cos(t * p.spin.y + p.phase) * 0.83;
       p.rot.z += p.spin.z * dt;
       if (p.pos.y < EYE - hh - 0.1 || p.pos.z > camZ - 0.2 || p.pos.z < this.minZ || i >= this.active + 6) p.live = false;
       o.position.copy(p.pos);
@@ -582,10 +729,18 @@ class Petals {
   }
 }
 
-export async function createStage(canvas, { tier, reducedMotion, size, front: frontCanvas }) {
+// progress(0…1) is told as each picture goes up to the graphics chip
+export async function createStage(canvas, { tier, reducedMotion, size, front: frontCanvas, progress }) {
   const low = tier === 'low';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
-  let dpr = Math.min(window.devicePixelRatio || 1, low ? 1.5 : 2);
+  const ratioLimit = (w, h) => {
+    const budget = Math.sqrt((low ? 2600000 : 4600000) / (w * h));
+    return Math.min(window.devicePixelRatio || 1, low ? 1.5 : 2.5, Math.max(1, budget));
+  };
+  let dpr = ratioLimit(size.w, size.h);
+  // Match the light and highlight rolloff across the doors, garden, reflections and petals.
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.08;
   renderer.setPixelRatio(dpr);
   renderer.setClearColor('#b3dbef');
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -596,21 +751,59 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 120);
   const sun = new THREE.DirectionalLight(0xfff2e0, 1.4);
   sun.position.set(-2, 4, 3);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9b38c, 1.7), sun); // only the petals are lit
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9b38c, 1.7), sun);
 
   const state = { camZ: Z0, lift: 0.7, intro: 0, doors: 0, glow: 0, jali: 0, shower: 0, card: 0 };
-  const ivoryMap = ivoryTexture();
   let ivory = null;
-  const uniforms = { uTime: { value: 0 }, uIntro: { value: 0 }, uSway: { value: reducedMotion ? 0 : 1 } };
+  const uniforms = { uIntro: { value: 0 } };
+  const focus = { value: 0 };
+  const photo = await loadPhotoArt({ detailedFlowers: !low });
+  if (photo.entrance && photo.bay && photo['niche-vases']) {
+    photo.entrance = entranceWithVases(photo.entrance, photo['niche-vases']);
+    photo.bay = entranceBay(photo.entrance, photo.bay);
+  }
+  if (!(photo.refinedWall || photo.royalWallDetail || photo.royalWall) || !photo.royalLeaves || !photo.royalPavilion) {
+    throw new Error('Royal Courtyard artwork could not load. Refresh to retry.');
+  }
+  const wall = photo.refinedWall ?? photo.royalWallDetail ?? approvedPalace(photo['royalWall-six-domes'], photo.royalWall,
+    Math.round(2 * GATE_HALF * ROYAL_SCALE), Math.round(GATE_H * ROYAL_SCALE));
+  // The new wash extends behind the stone on all sides. Only the wall texture
+  // defines its edge. The older painted wash still matches the older wall.
+  const refined = Boolean(photo.refinedWall);
+  const ivoryMap = !refined && photo.royalWallDetail && photo.cardWash
+    ? texture(photo.cardWash, { aniso }) : ivoryTexture(refined);
+  const wallScan = texture(wall, { aniso });
+  const goldScan = texture(photo.royalLeaves, { aniso });
+  const wallSize = new THREE.Vector2(wall.width / ROYAL_SCALE, wall.height / ROYAL_SCALE);
+  // Load the close artwork during the entrance. It only supplies surface detail;
+  // the original wall still defines the doorway and the moving gate's occlusion.
+  photo.wallBotanicals?.then((image) => {
+    if (!image || image.width > maxTex || image.height > maxTex) return;
+    const { left, top, right, bottom } = PALACE_BOTANICALS;
+    const map = texture(image, { aniso });
+    const material = new THREE.MeshBasicMaterial({
+      map, transparent: true, alphaTest: 0.01, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -1,
+    });
+    const surface = new THREE.PlaneGeometry((right - left) / ROYAL_SCALE, (bottom - top) / ROYAL_SCALE);
+    const detail = new THREE.Mesh(surface, material);
+    detail.position.set(
+      ((left + right) / 2 - wall.width / 2) / ROYAL_SCALE,
+      GATE_FLOOR + (wall.height - (top + bottom) / 2) / ROYAL_SCALE,
+      GATE_Z,
+    );
+    detail.renderOrder = 2.951;
+    renderer.initTexture(map);
+    scene.add(detail);
+  });
 
   // size-independent pieces
-  const [sky, floorTex, waterTex, atlas, pondSheet] = await Promise.all([
-    paint(skySVG()),
-    paint(floorTileSVG(), { repeat: true, aniso }),
-    paint(waterTileSVG(), { repeat: true, aniso }),
+  const [sky, floorTex, waterTex, atlas] = await Promise.all([
+    photoOrPaint(photo.sky, skySVG),
+    photoOrPaint(photo.floor, floorTileSVG, { repeat: true, aniso }),
+    photoOrPaint(photo.water, waterTileSVG, { repeat: true, aniso }),
     // the opening flowers fill the screen, so capable devices get a sharper sheet
-    paint(flowerAtlasSVG(low ? 2048 : (navigator.deviceMemory ?? 8) >= 6 ? Math.min(4096, maxTex) : 2048), { aniso: 4 }),
-    paint(pondAtlasSVG(low ? 1024 : 2048), { aniso: 4 }),
+    photoOrPaint(photo.flowers, () => flowerAtlasSVG(low ? 2048 : (navigator.deviceMemory ?? 8) >= 6 ? Math.min(4096, maxTex) : 2048), { aniso }),
   ]);
   // wide enough that the open courtyard never shows its edge, horizon three quarters down
   const skyMesh = new THREE.Mesh(new THREE.PlaneGeometry(130, 52), new THREE.MeshBasicMaterial({ map: sky, fog: false }));
@@ -618,40 +811,40 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(44, 12 - POOL_NEAR), new THREE.MeshBasicMaterial({ map: floorTex }));
   floorMesh.rotation.x = -Math.PI / 2;
   floorMesh.position.set(0, FLOOR, (12 + POOL_NEAR) / 2);
+  if (photo.floor) shadeFloor(floorMesh.material, floorMesh.position.z);
   floorTex.repeat.set(44 / 0.9, (12 - POOL_NEAR) / 0.9);
-  // the water is deeper near the rim and lighter towards the palace; it writes no depth,
-  // so lotuses and diyas floating on it show whole
-  const waterGeo = new THREE.PlaneGeometry(44, POOL_NEAR - POOL_FAR, 1, 8);
-  const tint = [];
-  const nearC = new THREE.Color('#bcdfe0');
-  const farC = new THREE.Color('#fff3ea');
-  for (let i = 0; i < waterGeo.attributes.position.count; i++) {
-    const f = waterGeo.attributes.position.getY(i) / (POOL_NEAR - POOL_FAR) + 0.5; // 0 near, 1 far
-    const c = nearC.clone().lerp(farC, f);
-    tint.push(c.r, c.g, c.b);
+  const poolDepth = POOL_NEAR - POOL_FAR;
+  const waterPaint = reflectingWater(waterTex, wallScan, goldScan, sky, wallSize);
+  const channel = new THREE.PlaneGeometry(POOL_HALF - PATH_HALF, poolDepth);
+  for (const side of [-1, 1]) {
+    const water = new THREE.Mesh(channel, waterPaint);
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(side * (POOL_HALF + PATH_HALF) / 2, WATER, (POOL_NEAR + POOL_FAR) / 2);
+    scene.add(water);
   }
-  waterGeo.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
-  const water = new THREE.Mesh(waterGeo, new THREE.MeshBasicMaterial({ map: waterTex, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false }));
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(0, WATER, (POOL_NEAR + POOL_FAR) / 2);
-  water.renderOrder = 2;
-  waterTex.repeat.set(10, 4);
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(44, 0.1, 0.24), new THREE.MeshBasicMaterial({ color: '#d7ad83' }));
-  rim.position.set(0, FLOOR - 0.03, POOL_NEAR);
+  const walkways = poolWalkways(floorTex, 44, poolDepth);
+  const approach = gardenApproach(floorTex);
   const flowerMat = flowerMaterial(atlas, uniforms);
-  // the pond's lotuses and diyas rock very gently on the water
-  const pondMat = flowerMaterial(pondSheet, { ...uniforms, uIntro: { value: 1 }, uSway: { value: reducedMotion ? 0 : 0.45 } });
-  const glowMap = glowTexture();
-  const pondItems = pondLayout();
-  const pond = flowerMesh(pondItems, pondSheet, pondMat, POND_CELLS);
-  pond.renderOrder = 2.5;
-  const pondGlow = flameGlows(flamesOf(pondItems), glowMap, 0.13, 0.6); // a soft warm halo, not a blaze
-  const flock = reducedMotion ? null : doves();
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 5.5), new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
   glow.position.set(0, 0.2, -0.75); // behind the doors, which stand at the far end of the doorway
-  const petals = new Petals(50); // over the words; on older phones, the whole shower
-  scene.add(skyMesh, floorMesh, water, rim, glow, petals.mesh, pond, pondGlow);
-  if (flock) scene.add(flock);
+  const petalPhoto = photo.petal ? texture(photo.petal) : undefined;
+  const petals = new Petals(17, { photo: petalPhoto });
+  scene.add(skyMesh, floorMesh, walkways, approach, glow, petals.mesh);
+  if (photo.garden) scene.add(gardenBeds(photo.garden, focus, aniso));
+  const pavilionPaint = gardenMaterial(texture(photo.royalPavilion, { aniso }), focus);
+  const pavilionW = photo.royalPavilion.width * 5.45 / 392;
+  const pavilionH = pavilionW * photo.royalPavilion.height / photo.royalPavilion.width;
+  const pavilion = new THREE.Mesh(new THREE.PlaneGeometry(pavilionW, pavilionH), pavilionPaint);
+  pavilion.position.set(0, GATE_FLOOR + pavilionH / 2, -23.65);
+  pavilion.renderOrder = 1.4;
+  scene.add(pavilion);
+  if (photo.gardenBackdrop) {
+    const backdropPaint = gardenMaterial(texture(photo.gardenBackdrop, { aniso }), focus);
+    const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(30, 9.2), backdropPaint);
+    backdrop.position.set(0, GATE_FLOOR + 4.6, -25.7);
+    backdrop.renderOrder = 1.2;
+    scene.add(backdrop);
+  }
   petals.mesh.renderOrder = 4; // petals drift in front of the ivory, not behind it
 
   // Beside the words, the petals fall in front of the card: a second, see-through layer
@@ -661,12 +854,14 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   // (older phones keep to one 3D layer: their petals all fall behind the card)
   if (frontCanvas && !reducedMotion && !low) {
     const r = new THREE.WebGLRenderer({ canvas: frontCanvas, alpha: true, antialias: !low });
+    r.toneMapping = renderer.toneMapping;
+    r.toneMappingExposure = renderer.toneMappingExposure;
     r.setPixelRatio(dpr);
     r.setClearColor(0x000000, 0);
     const s = new THREE.Scene();
     s.add(new THREE.HemisphereLight(0xffffff, 0xd9b38c, 1.7), sun.clone());
     // the finale's petals either side of the words, between the guest and the card
-    const near = new Petals(44, { near: 0.55, far: 1.25, scale: 0.75 });
+    const near = new Petals(10, { near: 0.68, far: 1.25, scale: 0.94, photo: petalPhoto });
     s.add(near.mesh);
     fx = { r, s, near, drawn: false };
   }
@@ -683,41 +878,63 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     const px = h * dpr;
     const top = EYE + Z0 * TAN * 1.12;
     const kFacade = Math.min((px / (2 * 5.2 * TAN)) * 0.9, maxTex / FACADE_W, maxTex / (top - FLOOR));
-    const arch = innerArch(aspect);
-    const geo = frameGeometry({ hw: arch.hw, floor: FLOOR, spring: arch.spring, band: arch.band });
-    const frameHW = geo.ow + geo.plinth + 0.02;
-    const frameTop = geo.finial + 0.05;
-    const kIn = Math.min((px / (2 * arch.halfH)) * 0.85, maxTex / (2 * frameHW), maxTex / (frameTop - FLOOR));
+    const view = gateView(aspect);
     const doorRise = archRise(DOOR.hw);
     const sideW = Math.max(0, Z0 * TAN * aspect * 1.2 - FACADE_W / 2);
-    // the palace across the pool spans the whole view once you step into the courtyard
-    const palW = Math.min(44, Math.max(20, 2 * (Z_END - POOL_FAR + 0.6) * TAN * aspect * 1.15));
-    const kPal = Math.min((px / (2 * (Z_END - POOL_FAR) * TAN)) * (low ? 1 : 1.3), maxTex / palW);
+    // Keep the detail in the wood carving when the camera passes close to it.
+    const doorHeight = DOOR.jamb + doorRise;
+    const way = frameGeometry({ hw: DOOR.hw, floor: FLOOR, spring: FLOOR + DOOR.jamb, band: 0.3, lobes: 4 }).opening
+      .map(([x, y]) => [x, y <= FLOOR + 1e-6 ? FLOOR - 0.03 : y]);
+    const head = woodenHeadProfile(way, {
+      width: DOOR.hw, floor: FLOOR, eye: EYE, hingeZ: -DOOR_WALL - 0.02,
+      cameras: [WALK_FROM, 6], angle: DOOR_TURN,
+    });
+    const kDoor = !low && photo.doors
+      ? Math.min(maxTex / doorHeight, Math.max(kFacade * 1.3, photo.doors.height / doorHeight))
+      : kFacade * 1.3;
+    const renderDoor = async (side) => {
+      const art = doorSVG({ hw: DOOR.hw, rise: doorRise, spring: DOOR.jamb, k: kDoor, side });
+      if (!photo.doors) return { map: await paint(art, { aniso }), height: doorHeight };
+      const skin = await doorPhoto(photo.doors, art, side, doorHeight, head);
+      return { map: texture(skin.canvas, { aniso }), height: skin.height };
+    };
 
-    const [facade, bay, doorL, doorR, inner, jaliL, jaliR, pal] = await Promise.all([
-      paint(facadeSVG({ PW: FACADE_W, floor: FLOOR, top, k: kFacade, door: { hw: DOOR.hw, spring: FLOOR + DOOR.jamb } }), { aniso }),
-      paint(bayTileSVG({ floor: FLOOR, top, k: kFacade * 0.7 }), { repeat: true, aniso }),
-      paint(doorSVG({ hw: DOOR.hw, rise: doorRise, spring: DOOR.jamb, k: kFacade * 1.3, side: -1 }), { aniso }),
-      paint(doorSVG({ hw: DOOR.hw, rise: doorRise, spring: DOOR.jamb, k: kFacade * 1.3, side: 1 }), { aniso }),
-      paint(frameSVG({ hw: arch.hw, floor: FLOOR, spring: arch.spring, apex: arch.apex, band: arch.band, k: kIn, HW: frameHW, top: frameTop, geo }), { aniso }),
-      paint(jaliSVG({ hw: arch.hw, rise: arch.rise, spring: arch.jamb, k: kIn, side: -1 }), { aniso }),
-      paint(jaliSVG({ hw: arch.hw, rise: arch.rise, spring: arch.jamb, k: kIn, side: 1 }), { aniso }),
-      paint(palaceSVG({ CW: palW, floor: WATER, k: kPal }), { aniso }),
+    const [facade, bay, doorL, doorR] = await Promise.all([
+      photoOrPaint(photo.entrance, () => facadeSVG({ PW: FACADE_W, floor: FLOOR, top, k: kFacade, door: { hw: DOOR.hw, spring: FLOOR + DOOR.jamb } }), { aniso }),
+      sideW > 0 ? photoOrPaint(photo.bay, () => bayTileSVG({ floor: FLOOR, top, k: kFacade * 0.7 }), { repeat: true, aniso }) : null,
+      renderDoor(-1),
+      renderDoor(1),
     ]);
 
     world.traverse((o) => {
       o.geometry?.dispose();
       for (const m of [o.material].flat()) {
         if (!m || m === flowerMat) continue; // the flower atlas is shared and kept
-        m.map?.dispose();
+        if (m.map !== ivoryMap) m.map?.dispose();
         m.dispose();
       }
     });
     world.clear();
 
-    const front = new THREE.Mesh(new THREE.PlaneGeometry(FACADE_W, top - FLOOR), cutout(facade));
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(FACADE_W, top - FLOOR),
+      cutout(facade, { alphaTest: 0.025, alphaToCoverage: false, transparent: true }));
     front.position.set(0, (top + FLOOR) / 2, 0);
+    front.renderOrder = 2.1;
     world.add(front);
+    if (photo['floor-vase']) {
+      const image = photo['floor-vase'];
+      const height = 1.35;
+      const width = height * image.width / image.height;
+      const map = texture(image, { aniso });
+      for (const side of [-1, 1]) {
+        const vase = new THREE.Mesh(new THREE.PlaneGeometry(width, height),
+          new THREE.MeshBasicMaterial({ map: map.clone(), transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+        vase.position.set(side * 1.52, FLOOR + height / 2 - 0.025, 0.22);
+        vase.scale.x = side;
+        vase.renderOrder = 2.2;
+        world.add(vase);
+      }
+    }
     if (sideW > 0) {
       for (const s of [-1, 1]) {
         const t = s < 0 ? bay : bay.clone();
@@ -729,71 +946,77 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
         world.add(side);
       }
     }
-    doors.left = leaf(doorL, DOOR.hw, DOOR.jamb + doorRise, -1);
-    doors.right = leaf(doorR, DOOR.hw, DOOR.jamb + doorRise, 1);
-    // The wall has real thickness: the doorway is a short passage through it, and the
-    // doors are set at its far end, so passing through shows stone, not a paper edge.
-    const WALL = 0.3;
-    doors.left.position.set(-DOOR.hw, FLOOR, -WALL - 0.02);
-    doors.right.position.set(DOOR.hw, FLOOR, -WALL - 0.02);
-    // (the opening reaches a little below the floor: a sill exactly at floor level
-    // would share the floor's plane and flicker against it as the camera moves)
-    const way = frameGeometry({ hw: DOOR.hw, floor: FLOOR, spring: FLOOR + DOOR.jamb, band: 0.3, lobes: 4 }).opening.map(([x, y]) => [x, y <= FLOOR + 1e-6 ? FLOOR - 0.03 : y]);
+    doors.left = makeDoorLeaf(doorL.map, DOOR.hw, doorL.height, -1);
+    doors.right = makeDoorLeaf(doorR.map, DOOR.hw, doorR.height, 1);
+    // The timber pivots at the back of the stone passage.
+    doors.left.position.set(-DOOR.hw, FLOOR, -DOOR_WALL - 0.02);
+    doors.right.position.set(DOOR.hw, FLOOR, -DOOR_WALL - 0.02);
     const reveal = new THREE.Shape([
       new THREE.Vector2(-DOOR.hw - 0.5, FLOOR - 0.05), new THREE.Vector2(DOOR.hw + 0.5, FLOOR - 0.05),
       new THREE.Vector2(DOOR.hw + 0.5, FLOOR + DOOR.jamb + doorRise + 0.5), new THREE.Vector2(-DOOR.hw - 0.5, FLOOR + DOOR.jamb + doorRise + 0.5),
     ]);
-    reveal.holes.push(new THREE.Path(way.map(([x, y]) => new THREE.Vector2(x, y))));
-    const passage = new THREE.Mesh(creased(new THREE.ExtrudeGeometry(reveal, { depth: WALL, bevelEnabled: false, curveSegments: 4 })), new THREE.MeshLambertMaterial({ color: '#e2b386' }));
-    passage.position.z = -WALL - 0.01;
+    // Let the inner stone lap under the painted lip. The small overlap keeps
+    // light from the courtyard from showing through the join between surfaces.
+    reveal.holes.push(new THREE.Path(way.map(([x, y]) => new THREE.Vector2(
+      x * 0.991, y - 0.012 * THREE.MathUtils.smoothstep(y, FLOOR, FLOOR + DOOR.jamb),
+    ))));
+    const passageMaterial = photo.stone
+      ? new THREE.MeshBasicMaterial({ color: '#d5bea5', map: texture(photo.stone, { repeat: true, aniso }) })
+      : new THREE.MeshLambertMaterial({ color: '#e2b386' });
+    const passage = new THREE.Mesh(creased(new THREE.ExtrudeGeometry(reveal, { depth: DOOR_WALL, bevelEnabled: false, curveSegments: 4 })), passageMaterial);
+    passage.position.z = -DOOR_WALL - 0.01;
 
-    // The freestanding arch: a carved frame with real depth, standing in the open courtyard.
-    const depth = 0.14;
-    const frameGeo = creased(new THREE.ExtrudeGeometry(new THREE.Shape(geo.outline.map(([x, y]) => new THREE.Vector2(x, y))), { depth, bevelEnabled: false }));
-    const uv = frameGeo.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + frameHW) / (2 * frameHW), (uv.getY(i) - FLOOR) / (frameTop - FLOOR));
-    const frame = new THREE.Mesh(frameGeo, [new THREE.MeshBasicMaterial({ map: inner }), new THREE.MeshLambertMaterial({ color: '#d4a377' })]);
-    frame.position.z = INNER_Z - depth / 2;
-    const frontZ = INNER_Z + depth / 2;
-    jali.left = leaf(jaliL, arch.hw, arch.jamb + arch.rise, -1);
-    jali.right = leaf(jaliR, arch.hw, arch.jamb + arch.rise, 1);
-    jali.left.position.set(-arch.hw, FLOOR, frontZ + 0.005);
-    jali.right.position.set(arch.hw, FLOOR, frontZ + 0.005);
-    // Fully open, each gate points straight at the final viewpoint, so it shows only as
-    // a hairline beside the arch and never covers the garland or the card. The angle
-    // depends on the screen's shape, because the arch does.
-    jali.open = Math.atan2(Z_END - (frontZ + 0.005), arch.hw);
+    const frontZ = GATE_Z - 0.016;
+    const leftGold = goldScan.clone();
+    const rightGold = goldScan.clone();
+    leftGold.repeat.x = rightGold.repeat.x = 0.5;
+    rightGold.offset.x = 0.5;
+    // Seat the closed gate just behind the stone lip, where the overlap closes
+    // the seam. As the leaves swing outward they clear the lip and pass in front.
+    jali.left = makeDoorLeaf(leftGold, GATE_HALF, GATE_H, -1, { golden: true, lattice: photo.lattice });
+    jali.right = makeDoorLeaf(rightGold, GATE_HALF, GATE_H, 1, { golden: true, lattice: photo.lattice });
+    jali.left.renderOrder = jali.right.renderOrder = 2.94;
+    jali.left.position.set(-GATE_HALF, GATE_FLOOR, frontZ);
+    jali.right.position.set(GATE_HALF, GATE_FLOOR, frontZ);
+    jali.open = Math.atan2(view.rest - frontZ, GATE_HALF);
 
-    // The invitation is written on ivory that fills the arch's opening exactly, set just
-    // behind the carved frame, so the arch itself is the card's border, with real depth.
-    const fill = new THREE.ShapeGeometry(new THREE.Shape(geo.opening.map(([x, y]) => new THREE.Vector2(x, y))), 24);
-    const fuv = fill.attributes.uv;
-    const fillTop = arch.apex + 0.05;
-    for (let i = 0; i < fuv.count; i++) fuv.setXY(i, (fuv.getX(i) + arch.hw) / (2 * arch.hw), (fuv.getY(i) - FLOOR) / (fillTop - FLOOR));
+    // Behind the masonry on all three sides. Only the stone shapes the opening.
+    const washHeight = GATE_H * 1.09;
+    const fill = new THREE.PlaneGeometry(2.56 * GATE_HALF, washHeight);
     ivory = new THREE.Mesh(fill, new THREE.MeshBasicMaterial({ map: ivoryMap, transparent: true, opacity: 0, depthWrite: false, fog: false }));
-    ivory.position.z = INNER_Z - depth / 2 - 0.002;
-    ivory.renderOrder = 2.9; // after the pool and everything on it, which it hides
+    ivory.position.set(0, GATE_FLOOR + washHeight / 2, GATE_Z - 0.025);
+    ivory.renderOrder = 2.9;
 
-    const palH = PALACE_TOP - WATER;
-    const palace = new THREE.Mesh(new THREE.PlaneGeometry(palW, palH), cutout(pal));
-    palace.position.set(0, WATER + palH / 2, POOL_FAR);
-    const reflection = new THREE.Mesh(new THREE.PlaneGeometry(palW, palH), new THREE.MeshBasicMaterial({ map: pal, transparent: true, opacity: 0.45, color: '#bfe3e4', side: THREE.DoubleSide, depthWrite: false }));
-    reflection.position.set(0, WATER - palH / 2, POOL_FAR + 0.01);
-    reflection.scale.y = -1;
-    reflection.renderOrder = 1;
-
-    const flowers = flowerMesh([...flowerLayout(aspect), ...frameFlowers(arch, geo, frontZ), ...rimFlowers()], atlas, flowerMat);
-    flowers.renderOrder = 3; // after the see-through water, so the pool never washes over a bloom
-    world.add(doors.left, doors.right, passage, frame, ivory, jali.left, jali.right, palace, reflection, flowers);
-    built = { aspect, arch, w, h, frontZ };
+    // Blend the carved edge over the garden and card without a second outline.
+    const palace = new THREE.Mesh(new THREE.PlaneGeometry(wallSize.x, wallSize.y), cutout(wallScan.clone(), { alphaTest: 0.02, alphaToCoverage: false, transparent: true }));
+    palace.renderOrder = 2.95;
+    palace.position.set(0, GATE_FLOOR + wallSize.y / 2, GATE_Z);
+    const flowers = flowerMesh(flowerLayout(aspect, 7, Boolean(photo['floor-vase'])), atlas, flowerMat);
+    flowers.renderOrder = 3;
+    world.add(doors.left, doors.right, passage, ivory, jali.left, jali.right, palace, flowers);
+    built = { aspect, view, w, h, frontZ };
     // The petals fall on the card and its garland, not across the sky beside the arch:
     // as a share of the screen's half-width, the card's edge plus half the carved band
     // (on phones that is about the whole width, which the arch fills anyway).
-    const spread = Math.min(1.1, (arch.hw + arch.band * 0.6) / ((Z_END - frontZ) * TAN * aspect));
+    const spread = Math.min(1.01, (GATE_HALF + 0.07) / (view.distance * TAN * aspect));
     built.spread = spread;
     bands();
-    // upload every picture now, so nothing hitches the first time it comes into view
-    scene.traverse((o) => [o.material].flat().forEach((m) => m?.map && renderer.initTexture(m.map)));
+    // Upload every picture now, so nothing hitches the first time it comes into view. One
+    // at a time, with a breath between: all at once took the page a second or more (on a
+    // phone, nearer four) in which nothing could draw, and the curtain's rings stood still
+    // half-drawn (owner's report). Each one uploaded moves the rings on.
+    const maps = new Set();
+    scene.traverse((o) => [o.material].flat().forEach((m) => m?.map && maps.add(m.map)));
+    let sent = 0;
+    for (const map of maps) {
+      renderer.initTexture(map);
+      progress?.(++sent / maps.size);
+      // (a frame, or a moment in a hidden tab, where frames never come)
+      await new Promise((r) => {
+        requestAnimationFrame(r);
+        setTimeout(r, 60);
+      });
+    }
   }
 
   // Every letter of the invitation stays readable: over the words the petals fall
@@ -807,14 +1030,20 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     petals.from = 0;
     petals.spread = fx ? clear : built.spread;
     if (fx) {
-      fx.near.from = clear;
-      // (when long names reach the garland, the band moves out past it rather than vanish)
-      fx.near.spread = Math.max(built.spread, clear + 3 * SWAY);
+      // Leave room for the whole petal, including its drift, on either side of the lettering.
+      fx.near.from = clear + Math.SQRT2 * fx.near.maxSize / built.aspect;
+      fx.near.spread = Math.max(built.spread, fx.near.from + SWAY);
     }
     built.clear = clear;
   }
 
   function resize(w, h) {
+    const ratio = Math.min(dpr, ratioLimit(w, h));
+    if (ratio < dpr) {
+      dpr = ratio;
+      renderer.setPixelRatio(dpr);
+      fx?.r.setPixelRatio(dpr);
+    }
     renderer.setSize(w, h, false);
     fx?.r.setSize(w, h, false);
     camera.aspect = w / h;
@@ -827,14 +1056,13 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   await renderer.compileAsync(scene, camera);
   if (fx) await fx.r.compileAsync(fx.s, camera);
 
-  // The arch's opening at the end, as screen fractions: its sides, the apex and the
-  // spring line of its pointed head, measured at the arch's front face.
+  // The gold doorway at the end, in screen coordinates.
   function openingBox() {
-    const { arch, aspect, frontZ } = built;
-    const halfH = (Z_END - frontZ) * TAN * END_ZOOM;
-    const sx = (x) => 0.5 + x / (2 * halfH * aspect);
+    const halfH = built.view.distance * TAN * END_ZOOM;
+    const sx = (x) => 0.5 + x / (2 * halfH * camera.aspect);
     const sy = (y) => 0.5 - (y - EYE) / (2 * halfH);
-    return { left: sx(-arch.hw), right: sx(arch.hw), apex: sy(arch.apex), spring: sy(arch.spring) };
+    return { left: sx(-GATE_HALF), right: sx(GATE_HALF), apex: sy(GATE_FLOOR + GATE_H),
+      spring: sy(GATE_SPRING), bottom: sy(GATE_FLOOR) };
   }
 
   const clock = new THREE.Clock();
@@ -842,32 +1070,29 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
-    const camZ = state.camZ + state.lift;
-    // a locked, straight-on view: only the scroll moves the camera
-    camera.position.set(0, EYE, camZ);
-    // the lens widens through the walk into the courtyard, to the end view's zoom
     const walked = Math.min(1, Math.max(0, (WALK_FROM - state.camZ) / (WALK_FROM - Z_END)));
+    const camZ = state.camZ + (built.view.rest - Z_END) * walked + state.lift;
+    camera.position.set(0, EYE, camZ);
     const fov = (2 * Math.atan(TAN * (1 + (END_ZOOM - 1) * walked * walked * (3 - 2 * walked))) * 180) / Math.PI;
     if (Math.abs(camera.fov - fov) > 1e-4) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    uniforms.uTime.value = t;
-    waterTex.offset.set(t * 0.012, Math.sin(t * 0.3) * 0.01); // the pool shimmers gently
+    focus.value = state.card * 0.22;
+    if (!reducedMotion) waterPaint.uniforms.uClock.value = t;
+    waterPaint.uniforms.uGateClosed.value = 1 - state.jali;
     uniforms.uIntro.value = state.intro;
-    const open = state.doors * 1.85;
+    const open = state.doors * DOOR_TURN;
     if (doors.left) {
       doors.left.rotation.y = open;
       doors.right.rotation.y = -open;
-      // the golden gates swing open towards us until they stand edge-on
+      // The free edge of each leaf swings toward the viewer.
       jali.left.rotation.y = -state.jali * jali.open;
       jali.right.rotation.y = state.jali * jali.open;
+      settleOpenGate(jali.left, state.jali);
+      settleOpenGate(jali.right, state.jali);
     }
-    glow.material.opacity = state.glow;
-    if (!reducedMotion) {
-      flicker(pondGlow, t);
-    }
-    if (flock) flyDoves(flock, t);
+    glow.material.opacity = state.glow * 0.42;
     if (ivory) {
       ivory.material.opacity = state.card; // the paper's own translucency is in its texture
     }
@@ -879,7 +1104,6 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     petals.minZ = built.frontZ + 0.05;
     petals.near = Math.min(state.card > 0.5 ? 0.55 : 1.3, room * 0.4);
     petals.far = Math.max(0.15, Math.min(4.2, room - petals.near));
-    petals.scale = state.card > 0.5 ? 0.75 : 1; // close to the eye, as small as the front layer's
     // Petals belong to the card: none fall on the way in, the shower starts as the card
     // appears, and if the guest scrolls back out the petals in the air shrink away with
     // the card.
@@ -887,7 +1111,7 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     // dense across the words as beside them.
     const middle = fx ? built.clear / built.spread : 1;
     if (reducedMotion) petals.active = 0;
-    else petals.active = Math.round(state.shower * (fx ? 44 * middle : 36));
+    else petals.active = Math.round(state.shower * (fx ? petals.items.length * middle : 12));
     petals.update(dt, t, camZ, built.aspect, state.card);
     renderer.render(scene, camera);
     if (fx) {

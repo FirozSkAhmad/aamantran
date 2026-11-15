@@ -37,8 +37,9 @@ const SOUNDS = {
 // (owner's request), as each starts to undo: the gates close, the doors close, the
 // flowers close in; the names fade without a sound of their own, so going back is never
 // busier than going forward.
-const CUES = [[1, 29, 'swoosh', 'swoosh'], [30.6, 51, 'deep', 'deep'], [62, 83, 'light', 'light'], [82.5, 92, 'twinkles', null]];
+const CUES = [[1, 29, 'swoosh', 'swoosh'], [30.6, 51, 'deep', 'deep'], [70, 83, 'light', 'light'], [82.5, 92, 'twinkles', null]];
 import { loadInvite, listenToStudio, tellStudio } from '/shared/invite-source.js';
+import { useNameFont } from '/shared/name-fonts.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -285,12 +286,14 @@ async function boot() {
     if (pick) sheet.hidden = true;
   });
   addEventListener('click', () => (sheet.hidden = true));
+  // the names' hand, the one the couple chose, before anything is measured
+  await useNameFont(data.nameFont);
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]);
   loaded(0.3);
 
   const tier = deviceTier();
   const viewH = () => $('#probe').offsetHeight || innerHeight;
-  const stage = await createStage($('#gl'), { tier, reducedMotion, size: { w: innerWidth, h: viewH() }, front: $('#fx') });
+  const stage = await createStage($('#gl'), { tier, reducedMotion, size: { w: innerWidth, h: viewH() }, front: $('#fx'), progress: (p) => loaded(0.3 + 0.6 * p) });
   loaded(0.9);
   const S = stage.state;
   if (window.__checks) window.__stage = stage; // the visual checks read the petals
@@ -318,7 +321,7 @@ async function boot() {
     // so the lines below keep a readable size)
     const top = (o.apex + (o.spring - o.apex) * (w > h ? 0.2 : h < 620 ? 0.27 : 0.33)) * h;
     // ends a clear gap above the buttons, wherever they sit on this screen
-    const bottom = Math.min(h * 0.865, $('#actions').offsetTop - 14);
+    const bottom = Math.min(o.bottom * h - 11, $('#actions').offsetTop - 14);
     const bw = Math.min((o.right - o.left) * w * 0.88, 600);
     const bh = bottom - top;
     s.setProperty('--bx', `${(w - bw) / 2}px`);
@@ -354,13 +357,13 @@ async function boot() {
     .to(S, { glow: 0.6, duration: 10, ease: 'power2.out' }, 32) // sunlight through the gap
     .to(S, { glow: 0.22, duration: 14 }, 42)
     .to(S, { glow: 0, duration: 10 }, 58)
-    .to(S, { camZ: Z_END, duration: 32, ease: 'power2.inOut' }, 50) // walk into the courtyard
-    .to(S, { jali: 1, duration: 22, ease: 'power2.inOut' }, 62)
-    .to(S, { shower: 1, duration: 12 }, 80);
+    .to(S, { camZ: Z_END, duration: 20, ease: 'power2.inOut' }, 50) // stop on the courtyard path
+    .to(S, { jali: 1, duration: 12, ease: 'power2.inOut' }, 70)
+    .to(S, { shower: 1, duration: 10 }, 84);
   // the card arrives, then the names, then the details, then the seal
-  tl.to(S, { card: 1, duration: 5, ease: 'power2.inOut' }, 79.5); // the ivory fills the arch
-  rise('.t-rings', 82.5);
-  rise('.t-intro', 83.5);
+  tl.to(S, { card: 1, duration: 4.8, ease: 'power2.inOut' }, 83.1);
+  rise('.t-rings', 84.5);
+  rise('.t-intro', 85);
   // the peak: each name is written in gold, left to right, then the ampersand joins them
   const nms = document.querySelectorAll('.t-names .nm');
   if (reducedMotion) tl.fromTo(nms, { opacity: 0 }, { opacity: 1, duration: 4, stagger: 1.5 }, 85);
@@ -410,7 +413,7 @@ async function boot() {
   const STOPS = [0, 30, 100];
   const LEGS = [
     [[30, 2.4, 'none']], // the flowers part, to the first door
-    [[80, 4.4, 'none'], [100, 4.4, 'none']], // the doors open, through them the gate opens, then the card
+    [[53, 2.024, 'none'], [84, 4, 'none'], [100, 3.52, 'none']], // doors, crossing and gate, invitation
   ];
   const hint = $('#hint');
   let stop = 0; // where the story rests
@@ -527,6 +530,7 @@ async function boot() {
     };
     auto = gsap.delayedCall(0.9, next);
   }
+  let shownHand = data.nameFont;
   listenToStudio((msg) => {
     if (msg.type === 'invite:data' && msg.data?.couple) {
       data = msg.data;
@@ -536,6 +540,20 @@ async function boot() {
       placeCard();
       // new names on the welcome may need a new size
       if (gated && loader.classList.contains('welcome')) fitGreet();
+      // and a new hand, chosen in the studio, is measured again once it has arrived
+      const hand = data.nameFont;
+      const newHand = hand !== shownHand;
+      shownHand = hand;
+      useNameFont(hand).then(() => {
+        if (hand !== data.nameFont) return; // (another was chosen meanwhile)
+        placeCard();
+        if (gated && loader.classList.contains('welcome')) fitGreet();
+        // the names must be in view to judge a hand: past the welcome, that's the card
+        else if (newHand) {
+          guest();
+          jump(STOPS.length - 1);
+        }
+      });
     } else if (msg.type === 'invite:play') {
       open(false);
       replay();

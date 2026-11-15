@@ -3,6 +3,7 @@
 // publishes it at a link of their own.
 import { $, $$, el, debounce, loadCatalog } from './dom.js';
 import { drawQR, onPhone, phoneOrigin } from './qr.js';
+import { NAME_FONTS, nameFont, loadAllNameFonts } from '/shared/name-fonts.js';
 
 const params = new URLSearchParams(location.search);
 const IST = '+05:30'; // every date is entered and shown in India time
@@ -44,6 +45,7 @@ const FORMS = {
       items: [
         field('intro', 'Line above your names', { max: 50, hint: 'Optional. For example: Together with their families' }),
         { row: [field('couple.0', 'First name', { max: 24, required: true }), field('couple.1', 'Second name', { max: 24, required: true })], amp: true },
+        { kind: 'font', key: 'nameFont', label: 'How your names are written' },
         field('headline', 'Line under your names', { max: 40 }),
       ],
     },
@@ -225,6 +227,7 @@ async function boot() {
   }, 900);
   function changed() {
     if (data.venue) data.venue.mapQuery = [data.venue.name, data.venue.city || data.venue.address].filter(Boolean).join(', ');
+    for (const sample of fontSamples) sample.textContent = sampleText();
     pushData();
     remember();
   }
@@ -285,6 +288,33 @@ async function boot() {
       box.append(el('label', { class: 'theme' }, radio, el('i', { style: `--a:${th.swatch[0]};--b:${th.swatch[1]}` }), document.createTextNode(th.label)));
     }
     return box;
+  };
+  // The hand the names are written in: each choice shows the couple's own names in it,
+  // since a script that suits one name can make another hard to read (owner's idea).
+  const fontSamples = [];
+  // (one above the other, as on the card, so each fits its tile on a phone)
+  const sampleText = () => {
+    const [a, b] = coupleNames(data);
+    return a || b ? [a, b].filter(Boolean).join('\n') : 'Your names';
+  };
+  const fontFor = (f) => {
+    loadAllNameFonts();
+    const box = el('div', { class: 'hands', role: 'radiogroup', 'aria-label': f.label });
+    const chosen = nameFont(getPath(data, f.key)).id;
+    for (const hand of NAME_FONTS) {
+      const radio = el('input', { type: 'radio', name: 'name-font', value: hand.id, checked: hand.id === chosen });
+      radio.addEventListener('change', () => {
+        setPath(data, f.key, hand.id);
+        changed();
+      });
+      // On a phone, where the preview waits behind a button, each choice shows their names
+      // in it. On a computer the preview is beside the form and changes as they choose, so
+      // there each is just its name, and the form stays short (owner's report).
+      const sample = el('span', { class: 'hand-sample', 'aria-hidden': 'true', style: `font-family:"${hand.family}",cursive;--k:${hand.scale}`, text: sampleText() });
+      fontSamples.push(sample);
+      box.append(el('label', { class: 'hand' }, radio, sample, el('span', { class: 'hand-name', text: hand.family })));
+    }
+    return el('div', { class: 'field' }, el('span', { class: 'lbl', text: f.label }), box);
   };
   const toggleFor = (f) => {
     const box = el('input', { type: 'checkbox', checked: !!getPath(data, f.key) });
@@ -353,7 +383,7 @@ async function boot() {
       if (item.amp) kids.splice(1, 0, el('i', { 'aria-hidden': 'true', text: '&' }));
       return el('div', { class: item.amp ? 'row amp' : 'row', style: item.cols ? `grid-template-columns:${item.cols}` : null }, ...kids);
     }
-    return { when: whenFor, theme: themeFor, toggle: toggleFor, events: eventsFor }[item.kind]?.(item) || inputFor(item);
+    return { when: whenFor, theme: themeFor, font: fontFor, toggle: toggleFor, events: eventsFor }[item.kind]?.(item) || inputFor(item);
   };
   for (const g of FORMS[tpl.id]) {
     const set = el('fieldset', { class: 'group' }, el('legend', { text: g.legend }), ...g.items.map(build));

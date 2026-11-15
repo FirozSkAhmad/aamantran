@@ -30,6 +30,7 @@ const SOUNDS = {
 // back, as each starts to undo, the names fading without a sound of their own.
 const CUES = [[1, 29, 'swoosh', 'swoosh'], [31, 51, 'deep', 'deep'], [66, 77, 'light', 'light'], [82.5, 92, 'twinkles', null]];
 import { loadInvite, listenToStudio, tellStudio } from '/shared/invite-source.js';
+import { useNameFont } from '/shared/name-fonts.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -273,6 +274,8 @@ async function boot() {
     if (pick) sheet.hidden = true;
   });
   addEventListener('click', () => (sheet.hidden = true));
+  // the names' hand, the one the couple chose, before anything is measured
+  await useNameFont(data.nameFont);
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]);
   loaded(0.3);
 
@@ -533,6 +536,7 @@ async function boot() {
     };
     auto = gsap.delayedCall(0.9, next);
   }
+  let shownHand = data.nameFont;
   listenToStudio((msg) => {
     if (msg.type === 'invite:data' && msg.data?.couple) {
       data = msg.data;
@@ -542,6 +546,20 @@ async function boot() {
       placeCard();
       // new names on the welcome may need a new size
       if (gated && loader.classList.contains('welcome')) fitGreet();
+      // and a new hand, chosen in the studio, is measured again once it has arrived
+      const hand = data.nameFont;
+      const newHand = hand !== shownHand;
+      shownHand = hand;
+      useNameFont(hand).then(() => {
+        if (hand !== data.nameFont) return; // (another was chosen meanwhile)
+        placeCard();
+        if (gated && loader.classList.contains('welcome')) fitGreet();
+        // the names must be in view to judge a hand: past the welcome, that's the card
+        else if (newHand) {
+          guest();
+          jump(STOPS.length - 1);
+        }
+      });
     } else if (msg.type === 'invite:play') {
       open(false);
       replay();

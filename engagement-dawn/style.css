@@ -6,6 +6,10 @@
   --u: 4px; /* text unit, set from JS to fit the arch */
   --indic: "Tiro Devanagari Hindi", "Tiro Telugu", "Tiro Tamil", "Tiro Kannada", "Tiro Bangla", "Tiro Gurmukhi";
   --serif: "Cormorant Garamond", var(--indic), Georgia, serif;
+  /* The couple's names are written in the hand they chose in the studio
+     (shared/name-fonts.js sets these two); Great Vibes until then. */
+  --script: "Great Vibes", var(--indic), "Cormorant Garamond", Georgia, serif;
+  --script-scale: 1;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -71,7 +75,7 @@ html { overflow: hidden; overscroll-behavior: none; touch-action: none; }
 .t-names .nm {
   --fit: 1;
   display: block; max-width: 100%; padding: 0 .12em .06em; white-space: nowrap;
-  font: 400 calc(var(--u) * 12.6 * var(--fit))/1.18 "Great Vibes", var(--indic), "Cormorant Garamond", Georgia, serif;
+  font: 400 calc(var(--u) * 12.6 * var(--script-scale) * var(--fit))/1.18 var(--script);
   /* deep antique gold with one narrow band of light, like foil catching a lamp; the
      first layer is the sheen that crosses the names once they're written */
   background-image: linear-gradient(105deg, transparent 42%, rgba(255, 244, 210, .95) 50%, transparent 58%), linear-gradient(176deg, #9c7022 0%, #d9b257 20%, #a87a24 38%, #7a5614 66%, #94691f 100%);
@@ -255,9 +259,10 @@ html { overflow: hidden; overscroll-behavior: none; touch-action: none; }
    over the other, to show them linked, read as a cut at this size: owner's eye.) */
 .emblem { width: clamp(104px, 28vw, 136px); height: auto; overflow: visible; }
 @media (min-width: 700px) { .emblem { width: clamp(136px, 12vw, 168px); } }
-.emblem circle { fill: none; }
-.emblem .track { stroke: #b0812a; stroke-opacity: .16; stroke-width: 3.4; }
-.emblem .ring { stroke: url(#ringGold); stroke-width: 3.4; stroke-linecap: round; }
+/* (the rings are drawn on the canvas, under the picture of the diamonds: index.html) */
+.emblem { position: relative; }
+.emblem > svg { position: relative; display: block; width: 100%; height: auto; overflow: visible; }
+.emblem > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .emblem .gem, .emblem .glint { opacity: 0; }
 .emblem .glint { transform-box: fill-box; transform-origin: center; }
 #loader.drawn .gem { opacity: 1; animation: settle .7s cubic-bezier(.2, .9, .3, 1.2) both; }
@@ -278,7 +283,7 @@ html { overflow: hidden; overscroll-behavior: none; touch-action: none; }
 .greet-names {
   --size: 52px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 100%; margin-top: 10px;
-  font: 400 var(--size)/1.12 "Great Vibes", var(--indic), "Cormorant Garamond", Georgia, serif;
+  font: 400 calc(var(--size) * var(--script-scale))/1.12 var(--script);
 }
 .greet-names.one { flex-direction: row; align-items: baseline; gap: .18em; white-space: nowrap; }
 .g-nm {

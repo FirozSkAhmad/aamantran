@@ -140,7 +140,9 @@
   <div id="loader">
     <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="loader-in">
-      <svg class="emblem" viewBox="0 0 160 112" aria-hidden="true">
+      <div class="emblem" aria-hidden="true">
+      <canvas></canvas>
+      <svg viewBox="0 0 160 112">
         <defs>
           <linearGradient id="ringGold" gradientUnits="userSpaceOnUse" x1="30" y1="30" x2="130" y2="100"><stop offset="0" stop-color="#f3d98a"/><stop offset=".35" stop-color="#c8922e"/><stop offset=".62" stop-color="#8d6119"/><stop offset="1" stop-color="#e6c46a"/></linearGradient>
           <linearGradient id="gemFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#eef6fb"/><stop offset="1" stop-color="#bfd8e6"/></linearGradient>
@@ -152,13 +154,12 @@
             <path d="M-3.6 -12.6L-1.6 -12.6L-3 -9.6Z" fill="#fff" opacity=".9"/>
           </g>
         </defs>
-        <circle class="track" cx="64" cy="68" r="30"/><circle class="track" cx="96" cy="68" r="30"/>
-        <circle class="ring r1" cx="64" cy="68" r="30" transform="rotate(-90 64 68)"/>
-        <circle class="ring r2" cx="96" cy="68" r="30" transform="rotate(-90 96 68)"/>
+        <!-- (the rings themselves are drawn on the canvas under this: see the script below) -->
         <use class="gem g1" href="#gem" transform="translate(64 38)"/>
         <use class="gem g2" href="#gem" transform="translate(96 38) scale(.74)"/>
         <path class="glint" d="M76 18l1.3 4.2 4.2 1.3-4.2 1.3-1.3 4.2-1.3-4.2-4.2-1.3 4.2-1.3z" fill="#fff8e1"/>
       </svg>
+      </div>
       <div class="greet">
         <h2 class="greet-names" translate="no"><span class="g-nm"></span><span class="g-amp">&amp;</span><span class="g-nm"></span></h2>
         <p class="greet-head"><span></span></p>
@@ -170,30 +171,95 @@
     </div>
   </div>
   <!-- The rings draw with the loading itself, from the moment the page arrives: main.js
-       reports each part as it is ready (window.__load), and in between the line creeps
-       on so it never stands still; it never races either (at least 1.8 s to draw both),
-       so it reads as drawing, not flicker. window.__drawn settles once both are whole. -->
+       reports each part as it is ready (window.__load). They draw in one steady stroke,
+       never standing still (owner's report: they stuck half-way), at a speed aimed to
+       finish as the loading does. Never faster than 2 s for both, so it reads as drawing,
+       not flicker. window.__drawn settles once both are whole.
+       They are drawn on a canvas by a worker, off the page's own thread: while the 3D
+       scene is set up the page is busy for a second or more at a time (on a phone, longer),
+       and anything the page draws itself stands still meanwhile. Where a browser can't
+       hand a canvas to a worker, the page draws them, as before. -->
   <script>
     (() => {
-      const rings = document.querySelectorAll('#loader .ring');
-      const C = 2 * Math.PI * 30;
-      let target = 0.06, shown = 0, since = performance.now(), last = since, done;
+      // Both rings, paced and drawn; `scope` is the worker, or a stand-in on the page.
+      function rings(scope, canvas) {
+        const start = performance.now();
+        let ctx = null, s = 1, target = 0.06, shown = 0, speed = 0.15, last = start, still = false, sized = false;
+        const next = scope.requestAnimationFrame ? (f) => scope.requestAnimationFrame(f) : (f) => setTimeout(() => f(performance.now()), 16);
+        const paint = () => {
+          if (!ctx || !sized) return;
+          ctx.setTransform(s, 0, 0, s, 0, 0);
+          ctx.clearRect(0, 0, 160, 112);
+          ctx.lineWidth = 3.4;
+          ctx.lineCap = 'round';
+          // a faint outline of both, then each drawn over it in gold, from its crown, clockwise
+          ctx.strokeStyle = 'rgba(176, 129, 42, .16)';
+          for (const x of [64, 96]) { ctx.beginPath(); ctx.arc(x, 68, 30, 0, 2 * Math.PI); ctx.stroke(); }
+          const gold = ctx.createLinearGradient(30, 30, 130, 100);
+          [[0, '#f3d98a'], [0.35, '#c8922e'], [0.62, '#8d6119'], [1, '#e6c46a']].forEach(([o, c]) => gold.addColorStop(o, c));
+          ctx.strokeStyle = gold;
+          [[64, Math.min(1, shown * 2)], [96, Math.max(0, shown * 2 - 1)]].forEach(([x, k]) => {
+            if (k <= 0.002) return;
+            ctx.beginPath();
+            ctx.arc(x, 68, 30, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, k));
+            ctx.stroke();
+          });
+        };
+        scope.onmessage = (e) => {
+          const m = e.data;
+          if (m.canvas) canvas = m.canvas;
+          if (canvas && !ctx) ctx = canvas.getContext('2d');
+          if (m.size) {
+            const [w, h, r] = m.size;
+            canvas.width = Math.round(w * r);
+            canvas.height = Math.round(h * r);
+            s = canvas.width / 160;
+            sized = true;
+          }
+          if ('still' in m) still = m.still;
+          if (m.target > target) target = m.target;
+          paint();
+        };
+        const frame = (now) => {
+          const dt = Math.min(0.1, (now - last) / 1000);
+          last = now;
+          // One steady speed, aimed to finish as the loading does: from how far it has come
+          // in the time so far, how long the rest will take. It eases from one speed to the
+          // next, so it slows gently on a slow phone and never stops. Ready, it finishes at
+          // half the drawing a second; never faster.
+          const ready = target >= 1;
+          const spent = (now - start) / 1000;
+          const left = Math.max(0.4, spent * (1 - target) / Math.max(target, 0.06));
+          const aim = ready ? 0.5 : Math.max(0.04, Math.min(0.5, (1 - shown) / left));
+          speed += (aim - speed) * Math.min(1, dt * 1.5);
+          shown = still ? (ready ? 1 : target) : Math.min(ready ? 1 : 0.97, shown + speed * dt);
+          paint();
+          if (shown >= 0.999 && sized) return scope.postMessage('drawn');
+          next(frame);
+        };
+        next(frame);
+      }
+
+      const box = document.querySelector('#loader .emblem');
+      const canvas = box.querySelector('canvas');
+      let done, send;
       window.__drawn = new Promise((r) => (done = r));
-      window.__load = (p) => { if (p > target) { target = p; since = performance.now(); } };
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const frame = (now) => {
-        const dt = Math.min(0.1, (now - last) / 1000);
-        last = now;
-        // between reports, creep a little way towards the next
-        const goal = target >= 1 ? 1 : Math.min(0.95, target + 0.18 * (1 - Math.exp(-(now - since) / 2500)));
-        shown = still ? goal : Math.min(goal, shown + Math.max(0.0005, Math.min(0.55 * dt, (goal - shown) * 3.2 * dt)));
-        rings[0].style.strokeDashoffset = C * (1 - Math.min(1, shown * 2));
-        rings[1].style.strokeDashoffset = C * (1 - Math.max(0, shown * 2 - 1));
-        if (shown >= 0.999) return done();
-        requestAnimationFrame(frame);
-      };
-      for (const r of rings) r.style.strokeDasharray = r.style.strokeDashoffset = C;
-      requestAnimationFrame(frame);
+      try {
+        const off = canvas.transferControlToOffscreen();
+        const worker = new Worker(URL.createObjectURL(new Blob([`(${rings})(self, null)`], { type: 'text/javascript' })));
+        worker.onmessage = () => done();
+        send = (m, move) => worker.postMessage(m, move || []);
+        send({ canvas: off }, [off]);
+      } catch {
+        const page = { requestAnimationFrame: (f) => requestAnimationFrame(f), postMessage: () => done() };
+        rings(page, canvas);
+        send = (m) => page.onmessage({ data: m });
+      }
+      const size = () => send({ size: [box.clientWidth, box.clientHeight, Math.min(devicePixelRatio || 1, 3)] });
+      size();
+      addEventListener('resize', size);
+      send({ still: matchMedia('(prefers-reduced-motion: reduce)').matches });
+      window.__load = (p) => send({ target: p });
     })();
   </script>
   <script type="module" src="js/main.js"></script>
