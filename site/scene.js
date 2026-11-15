@@ -520,7 +520,8 @@ export async function createScene(canvas, { films, posters: posterUrls = {}, sti
   await fontsReady; // the cards are set in the house fonts
   const screens = {
     engagement: film(films.engagement),
-    wedding: film(films.wedding),
+    // (only while the collection has a wedding design: without one, no film to fetch)
+    ...(films.wedding && { wedding: film(films.wedding) }),
     soon: { texture: soonCard(), video: null },
     chat: { texture: chatScreen(stills.engagement?.image, domain), video: null },
     thanks: { texture: thanksCard(), video: null },

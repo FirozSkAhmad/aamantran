@@ -7,6 +7,7 @@
 #   python tools/capture.py                 everything
 #   python tools/capture.py engagement      one template
 import io
+import os
 import shutil
 import subprocess
 import sys
@@ -18,7 +19,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "site" / "media"
-BASE = "http://127.0.0.1:5180"
+BASE = os.environ.get("BASE", "http://127.0.0.1:5180")  # (BASE=http://localhost:5190 for another port)
 FPS = 30
 STEP = 1000 / 60  # the page sees a 60 Hz display; every second frame is kept
 VIEW = {"width": 390, "height": 844}

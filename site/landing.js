@@ -89,6 +89,8 @@ function renderCollection(cat) {
   });
   $('#coll-items').replaceChildren(...items);
   $('#coll-of').textContent = pad2(items.length);
+  // the collection holds the page for as long as it has designs to show (landing.css)
+  $('#collection').style.setProperty('--coll-n', items.length);
   return items;
 }
 
@@ -150,6 +152,8 @@ const COLL_TURNS = [0.3, 0.62];
 // a phone's collection is shorter, so the last design is handed over earlier to keep
 // about the same room as the others
 const COLL_TURNS_NARROW = [0.26, 0.56];
+// (those are for three designs; with another number each gets an even share)
+const collTurns = (n, narrow) => (n === 3 ? (narrow ? COLL_TURNS_NARROW : COLL_TURNS) : Array.from({ length: n - 1 }, (_, i) => (i + 1) / n));
 const TURN_TIME = 1.9;
 // Each half of a turn eases in and out, so the phone slows as it shows its back and
 // carries on round without stopping there.
@@ -506,7 +510,7 @@ async function boot() {
 
     // which design the collection is on, and which fact the details are on
     const cp = span(y, M.co, M.co + M.coLen);
-    const at = y < M.de ? (narrow ? COLL_TURNS_NARROW : COLL_TURNS).filter((t) => cp >= t).length : items.length - 1;
+    const at = y < M.de ? collTurns(items.length, narrow).filter((t) => cp >= t).length : items.length - 1;
     const fp = span(y, M.de, M.de + M.deLen);
     const f = Math.min(2, Math.floor(fp * 3)) || 0; // (a window with no height yet, e.g. opened unseen, measures nothing)
 

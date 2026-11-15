@@ -136,7 +136,7 @@ html.night .nav-cta:hover { background: var(--ivory); color: var(--ink); }
 }
 
 /* Collection */
-.collection { height: 400vh; }
+.collection { height: calc(400vh * var(--coll-n, 3) / 3); } /* written for three designs */
 .collection .sticky, .details .sticky { display: flex; align-items: center; padding: 84px var(--gutter) 24px; }
 .coll-copy { position: relative; width: min(560px, 44vw); }
 .coll-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; }
@@ -433,7 +433,7 @@ html.night .nav-cta:hover { background: var(--ivory); color: var(--ink); }
    (Last in the file, so these win over each scene's own height above.) */
 @media (max-width: 760px) and (max-aspect-ratio: 4/5), (max-width: 560px) {
   .statement { height: 150vh; }
-  .collection { height: 280vh; }
+  .collection { height: calc(280vh * var(--coll-n, 3) / 3); }
   .details { height: 240vh; }
   .process { height: 170vh; }
   .address { height: 170vh; }

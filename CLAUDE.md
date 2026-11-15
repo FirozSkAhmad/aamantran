@@ -36,9 +36,9 @@ Drafts and sites are written to `data/` (git-ignored).
 | `site/catalog.json` | Brand, plans and prices, occasions, templates with films and posters |
 | `site/qr.js` | Styled QR codes (landing and studio) |
 | `studio/`, `site/studio.js`, `site/studio.css` | The studio. Per-template forms are in `FORMS` (moving to `template.json`) |
-| `engagement-palace/`, `wedding-gatefold/` | The first two templates. Each reads its data via `shared/invite-source.js`. The engagement one plays its story in steps, one for each scroll (see below) |
-| `engagement-dawn/` | "First Light": the sunrise engagement design, made of photographs (see below). The palace design's engine on a new scene |
-| `engagement-royal/` | "Royal Courtyard": Palace Courtyard's story in the owner's photographs (see below) |
+| `engagement-palace/`, `wedding-gatefold/` | The first two templates. Since 16 Nov 2026 Palace Courtyard is the only design in the catalogue (owner's decision); Pearl Gate's code is kept but it is out of the studio and the landing. Each reads its data via `shared/invite-source.js`. The engagement one plays its story in steps, one for each scroll (see below) |
+| `engagement-dawn/` | "First Light": the sunrise engagement design, made of photographs (see below). The palace design's engine on a new scene. Out of the catalogue since 16 Nov 2026, code kept |
+| `engagement-royal/` | "Royal Courtyard": Palace Courtyard's story in the owner's photographs (see below). Out of the catalogue since 16 Nov 2026, code kept |
 | `art/dawn/`, `art/palace/` | The owner's original photographs for First Light and Royal Courtyard (not deployed). The site uses the compressed copies and cut-outs in each template's `art/` |
 | `tools/art/royal.py` | Prepares Royal Courtyard's photographs: lines them up, cuts out the flowers, doors, gates and petals, writes `royal.json` |
 | `tools/sounds/dawn.py` | Makes First Light's own two sounds (the swell and the chime) |
@@ -144,6 +144,14 @@ Drafts and sites are written to `data/` (git-ignored).
   starts the music and opens the story (owner's brief). The studio's preview shows it too
   (owner's report: it had skipped it); only a browser driven by script
   (`navigator.webdriver`) skips it, and `?gate=1` shows it for a check.
+- The curtain's rings (the inline script in each `index.html`) are drawn by a worker on
+  an OffscreenCanvas, so they keep drawing while the 3D scene's setup holds the page
+  (a second or more on a phone); their speed is aimed to finish as the loading does
+  (owner's report: they stuck half-way). Palace Courtyard uploads its pictures one a
+  frame and reports each. The page draws them itself where a worker can't.
+- The names are written in the script the couple picks in the studio (`nameFont`; the
+  list, sizes and loading are in `shared/name-fonts.js`; styles read `--script` and
+  `--script-scale`). Great Vibes is the default and comes first. First Light and Royal Courtyard share it.
 - `window.__seek(p)` jumps to any point (0 to 1). The visual checks and the film
   capture use it; the studio uses its `invite:goto` message (it lifts the welcome) and reloads the frame to replay.
 

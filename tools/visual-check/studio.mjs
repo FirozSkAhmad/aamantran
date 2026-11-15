@@ -74,7 +74,11 @@ for (const [w, h] of sizes) {
   });
   if (pop.hidden || pop.expanded !== 'true') problems.push('picker did not open');
   if (pop.left < 0 || pop.right > w || pop.bottom > h) problems.push(`gallery off the window (${Math.round(pop.left)}–${Math.round(pop.right)} × ${Math.round(pop.top)}–${Math.round(pop.bottom)})`);
-  if (pop.groups.join('|') !== 'Wedding|Engagement|First birthday') problems.push(`groups ${pop.groups.join(', ')}`);
+  // (the gallery follows the catalogue: an occasion with no design has no group)
+  const cat = await page.evaluate(() => fetch('/site/catalog.json').then((r) => r.json()));
+  const wantGroups = cat.occasions.filter((o) => cat.templates.some((t) => t.occasion === o.id)).map((o) => o.label);
+  if (pop.groups.join('|') !== wantGroups.join('|')) problems.push(`groups ${pop.groups.join(', ')} (catalogue: ${wantGroups.join(', ')})`);
+  const usable = pop.options.filter((x) => !x.disabled).map((x) => x.id);
   const cur = pop.options.find((x) => x.id === 'engagement-palace');
   if (cur?.selected !== 'true') problems.push('the current design is not ticked');
   const soon = pop.options.find((x) => x.id === 'birthday-balloons');
@@ -82,14 +86,18 @@ for (const [w, h] of sizes) {
   if (pop.focus !== 'pick-list' || pop.active !== 'engagement-palace') problems.push(`keyboard starts on ${pop.active} (focus ${pop.focus})`);
   await page.screenshot({ path: path.join(dir, `${w}x${h}.png`) });
 
-  // keyboard: up goes to Pearl Gate, then down twice goes past Palace Courtyard to
-  // Royal Courtyard (the engagements are Palace Courtyard, Royal Courtyard, First Light)
+  // keyboard: the arrows walk the designs that can be picked, wrapping at either end
+  // (with one design, they stay on it)
+  const at = usable.indexOf('engagement-palace');
   await page.keyboard.press('ArrowUp');
   const up = await page.$eval('.pick-opt.active', (li) => li.dataset.id);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   const down = await page.$eval('.pick-opt.active', (li) => li.dataset.id);
-  if (up !== 'wedding-gatefold' || down !== 'engagement-royal') problems.push(`arrows went to ${up}, then ${down}`);
+  const n = usable.length;
+  const wantUp = usable[(at - 1 + n) % n];
+  const wantDown = usable[(at + 1) % n];
+  if (up !== wantUp || down !== wantDown) problems.push(`arrows went to ${up}, then ${down} (expected ${wantUp}, then ${wantDown})`);
   // a click on the design still being made does nothing
   await page.click('.pick-opt[data-id="birthday-balloons"]', { force: true });
   if (await page.isHidden('#pick-pop') || !page.url().includes('t=engagement-palace')) problems.push('the "Arriving soon" design could be picked');
@@ -101,15 +109,23 @@ for (const [w, h] of sizes) {
   await page.mouse.click(Math.round(w / 2), h - 10);
   if (!(await page.isHidden('#pick-pop'))) problems.push('a click elsewhere did not close the gallery');
 
-  // Enter on another design opens the studio for it
+  // Enter on another design opens the studio for it (with one design, Enter keeps it)
   await page.click('#pick-btn');
   await page.keyboard.press('ArrowUp');
-  await Promise.all([page.waitForURL(/t=wedding-gatefold/, { timeout: 30000 }).catch(() => {}), page.keyboard.press('Enter')]);
-  if (!page.url().includes('t=wedding-gatefold')) problems.push(`Enter did not switch the design (${page.url()})`);
-  else {
-    await page.waitForSelector('#pick-list .pick-opt', { state: 'attached', timeout: 30000 });
-    const name = await page.$eval('#pick-name', (n) => n.textContent);
-    if (name !== 'Pearl Gate') problems.push(`after switching, the button says "${name}"`);
+  const other = wantUp;
+  if (other === 'engagement-palace') {
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(400);
+    if (!page.url().includes('t=engagement-palace') || !(await page.isHidden('#pick-pop'))) problems.push('Enter on the only design did not keep it and close the gallery');
+  } else {
+    await Promise.all([page.waitForURL(new RegExp(`t=${other}`), { timeout: 30000 }).catch(() => {}), page.keyboard.press('Enter')]);
+    if (!page.url().includes(`t=${other}`)) problems.push(`Enter did not switch the design (${page.url()})`);
+    else {
+      await page.waitForSelector('#pick-list .pick-opt', { state: 'attached', timeout: 30000 });
+      const name = await page.$eval('#pick-name', (n) => n.textContent);
+      const want = cat.templates.find((t) => t.id === other).name;
+      if (name !== want) problems.push(`after switching, the button says "${name}"`);
+    }
   }
 
   if (page.errors.length) problems.push(`page errors: ${page.errors.join(' | ')}`);

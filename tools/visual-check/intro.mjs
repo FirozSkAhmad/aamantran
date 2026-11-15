@@ -16,10 +16,12 @@ import { args, playwright, exposeHooks, BASE } from './lib.mjs';
 
 const o = args({ w: 1440, h: 900 });
 const { chromium } = playwright();
-const browser = await chromium.launch({
+const opts = {
   ignoreDefaultArgs: ['--hide-scrollbars'],
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
-});
+};
+// (where Playwright's own browser isn't installed, Edge, as lib.mjs does)
+const browser = await chromium.launch(opts).catch(() => chromium.launch({ ...opts, channel: 'msedge' }));
 const mobile = o.w < 700;
 const ctx = await browser.newContext({ viewport: { width: o.w, height: o.h }, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
 const page = await ctx.newPage();

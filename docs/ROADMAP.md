@@ -439,6 +439,29 @@ never change under a customer.
         px window; the closing is now exactly the window's height on phones.
       - Desktop is unchanged.
 
+- [x] **One design in the collection** (16 Nov 2026, owner's decision): Palace Courtyard,
+      in Codex's photographic rebuild, is the only design in the catalogue. Royal Courtyard,
+      First Light and the wedding design Pearl Gate are out of the studio and the landing
+      (their code is kept; putting one back is its entry in `site/catalog.json`). The
+      landing's phone builds a wedding screen only when a wedding design has a film.
+      Palace Courtyard's landing film and stills were re-recorded.
+- [ ] **Palace Courtyard in photographs (Codex's rebuild) and the names' hand**, 15 and 16
+      Nov 2026. Uncommitted until the owner says so.
+      - The card's arch (`tools/art/palace_card.py`, from the originals in `art/palace/`):
+        recut to the stone, one smooth edge, no drawn lines. The golden gates meet the stone
+        with no gap, and only the gold swings: the pale face of the arch's inner frame,
+        which the gate picture also held, is now part of the still stone.
+      - The couple chooses the hand their names are written in, in the studio ("How your
+        names are written"), from nine scripts shown in their own names
+        (`shared/name-fonts.js`, `nameFont` in their details). Great Vibes is the
+        default and comes first (owner's decision); Mubeen and Shahid will pick Italianno. All three engagement designs use it, and a
+        guest's phone fetches only the chosen one.
+      - Checked: card fit 24 of 24 and the buttons in all three designs, the petals, the
+        picker in the studio on a phone and a computer.
+      - The curtain's rings draw in one steady stroke (owner's report: they stuck
+        half-way). They are drawn off the page's own thread, so the 3D scene's setup
+        (which held the page for 1 to 4 s) no longer stops them, at a speed aimed to
+        finish as the loading does. All three engagement designs.
 - [ ] **Royal Courtyard** (`engagement-royal/`), built 15 Nov 2026: Palace Courtyard's exact
       story in the owner's photographs, after the owner found the drawn one "cartoonish".
       Palace Courtyard is unchanged.
@@ -636,6 +659,8 @@ These came up in review. Keep them unless the owner says otherwise.
   back to its screen. Calmer versions were tried and turned down (5 Nov 2026).
 - **The closing scene is a place to land.** The footer comes up only on the next
   scroll.
+- **The couple picks the names' script themselves,** seeing their own names in each:
+  a script that suits one name can make another hard to read (16 Nov 2026).
 - **The films' colours are sacred.** Never re-grade them. Convert only the encoding,
   and check with `media.mjs`.
 - **Hero balance:** the phone sits centred in the space right of the words, with no

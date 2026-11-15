@@ -4,8 +4,22 @@
     {
       "name": "invite-platform",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["serve.py", "5180", "--lan"],
+      "runtimeArgs": [
+        "serve.py",
+        "5180",
+        "--lan"
+      ],
       "port": 5180
+    },
+    {
+      "name": "aamantran-5190",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "serve.py",
+        "5190",
+        "--lan"
+      ],
+      "port": 5190
     }
   ]
 }
