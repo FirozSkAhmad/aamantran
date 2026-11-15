@@ -1,0 +1,23 @@
+{
+  "template": "engagement-royal",
+  "intro": "Together with their families",
+  "couple": [
+    "Ishita",
+    "Kabir"
+  ],
+  "headline": "are getting engaged",
+  "date": "2026-12-13T19:00:00+05:30",
+  "hours": 4,
+  "locale": "en-IN",
+  "timezone": "Asia/Kolkata",
+  "venue": {
+    "name": "Rambagh Palace",
+    "city": "Jaipur",
+    "mapQuery": "Rambagh Palace, Jaipur"
+  },
+  "closing": "We would be honoured by your presence and blessings",
+  "brand": {
+    "name": "yourdomain.in",
+    "url": ""
+  }
+}

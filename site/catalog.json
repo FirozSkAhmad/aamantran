@@ -56,6 +56,17 @@
       "still": "/site/media/engagement-palace-card.jpg"
     },
     {
+      "id": "engagement-royal",
+      "name": "Royal Courtyard",
+      "occasion": "engagement",
+      "ready": true,
+      "live": true,
+      "landing": false,
+      "line": "Roses part, carved doors open onto a courtyard pool, golden gates open, and your names are written in the garden's light.",
+      "poster": "/site/media/engagement-royal-start.jpg",
+      "still": "/site/media/engagement-royal-card.jpg"
+    },
+    {
       "id": "engagement-dawn",
       "name": "First Light",
       "occasion": "engagement",

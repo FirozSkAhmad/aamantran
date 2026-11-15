@@ -105,6 +105,8 @@ const ICON = {
 
 // First Light asks for the same details as Palace Courtyard: the same card, on another scene.
 FORMS['engagement-dawn'] = FORMS['engagement-palace'];
+// Royal Courtyard too: Palace Courtyard's card, in photographs.
+FORMS['engagement-royal'] = FORMS['engagement-palace'];
 
 async function boot() {
   const cat = await loadCatalog();

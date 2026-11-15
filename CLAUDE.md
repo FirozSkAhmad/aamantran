@@ -38,7 +38,9 @@ Drafts and sites are written to `data/` (git-ignored).
 | `studio/`, `site/studio.js`, `site/studio.css` | The studio. Per-template forms are in `FORMS` (moving to `template.json`) |
 | `engagement-palace/`, `wedding-gatefold/` | The first two templates. Each reads its data via `shared/invite-source.js`. The engagement one plays its story in steps, one for each scroll (see below) |
 | `engagement-dawn/` | "First Light": the sunrise engagement design, made of photographs (see below). The palace design's engine on a new scene |
-| `art/dawn/` | The owner's original photographs for First Light (not deployed). The site uses the compressed copies in `engagement-dawn/art/` |
+| `engagement-royal/` | "Royal Courtyard": Palace Courtyard's story in the owner's photographs (see below) |
+| `art/dawn/`, `art/palace/` | The owner's original photographs for First Light and Royal Courtyard (not deployed). The site uses the compressed copies and cut-outs in each template's `art/` |
+| `tools/art/royal.py` | Prepares Royal Courtyard's photographs: lines them up, cuts out the flowers, doors, gates and petals, writes `royal.json` |
 | `tools/sounds/dawn.py` | Makes First Light's own two sounds (the swell and the chime) |
 | `api/`, `vercel.json`, `package.json` | The hosted backend on Vercel: drafts, name check, payment (`orders.js`, `payments/verify.js`, `razorpay-webhook.js`, helpers in `_pay.js`), free early-access publishing (`invitations.js`, closed once Razorpay keys are set) and customer links at `/i/<name>/` (`site.js`). Same contract as `serve.py`, which has no Razorpay and publishes free |
 | `db/` | Postgres schema for Neon and `migrate.mjs` (`npm run migrate`, after `vercel env pull`) |
@@ -177,6 +179,30 @@ Drafts and sites are written to `data/` (git-ignored).
 - In the catalogue it has `"landing": false`: it is in the studio's picker, and joins the
   landing page once its own film is recorded (the phone there plays one film an occasion).
 
+## Royal Courtyard is Palace Courtyard in photographs (`engagement-royal/`)
+
+- The owner's brief (15 Nov 2026): Palace Courtyard's exact story and steps, without its
+  drawn ("cartoonish") look. Palace Courtyard itself is kept as it was.
+- Seven photographs (and one of petals) that the owner made in Gemini, each from the one
+  before, so each is a "station" inside the last: the entrance behind flowers, the
+  entrance, the doors close, the courtyard through the open doors, the golden gates
+  close, the garden through the open gates, the arch where the card is written.
+  `tools/art/royal.py` measures how they line up (feature matching) and cuts out what
+  moves; `art/royal.json` holds the measures. Re-run it whenever a picture changes.
+- `js/stage.js` draws it in WebGL2: the camera flies from one station to the next and
+  hands over as they match (`state.cam`, 0 to 3); the flowers part in two halves; the
+  doors and gates are cut out of their pictures and swing on their hinges in perspective
+  onto what lies behind them, the doorway around them never changing; a light through
+  the doors; a zoom blur on the flights; photographed petals on the card.
+- Steps as in Palace Courtyard: `STOPS` `[0, 30, 100]`; the same sounds, cues, welcome,
+  card and wax seal, and the music muffled behind the doors.
+- It is a portrait on every screen (owner's decision: no desktop pictures for now). On
+  a wider screen it stands in a column (`#col`, `--colw`, 0.6 of the height) over a
+  blurred copy of the station's picture (`#back`). `placeCard()` measures the column.
+- Without WebGL2 the stations' pictures fade one into the next (`?gl=0`).
+- Checks: `template-fit.mjs` and `template-actions.mjs` with `--id engagement-royal`.
+- In the catalogue with `"landing": false`, like First Light, until its film is recorded.
+
 ## Before pushing a change to the landing page
 
 Run the checks in `tools/visual-check/` with the dev server up (`npm install` there
@@ -195,7 +221,8 @@ back), Get your link, Publish.
 
 For the studio, run `node studio.mjs`. For the engagement template, run
 `node template-fit.mjs --quick`, `node template-actions.mjs` and `node template-petals.mjs`.
-For First Light, the first two with `--id engagement-dawn` (it has no petals check).
+For First Light and Royal Courtyard, the first two with `--id engagement-dawn` and
+`--id engagement-royal` (neither has a petals check).
 
 ## Conventions
 

@@ -439,6 +439,23 @@ never change under a customer.
         px window; the closing is now exactly the window's height on phones.
       - Desktop is unchanged.
 
+- [ ] **Royal Courtyard** (`engagement-royal/`), built 15 Nov 2026: Palace Courtyard's exact
+      story in the owner's photographs, after the owner found the drawn one "cartoonish".
+      Palace Courtyard is unchanged.
+      - Eight pictures the owner made in Gemini, one frame at a time, each checked
+        against the one before for continuity (`art/palace/`): flowers, entrance, doors,
+        courtyard, golden gates, garden, the card's arch, petals. Owner's rules learned on
+        the way: big flowers in masses, never small or scattered; nothing that reads as a
+        snake (twisting vines); no extra pillars or ornament; continuity first.
+      - `tools/art/royal.py` lines them up and cuts out the moving parts; the doors and
+        gates swing in perspective, the flowers part, the camera flies between them.
+      - Phone view only, on every screen (owner's decision): on a tablet or computer a
+        centred portrait column over a blurred copy of the scene. Wide pictures later.
+      - Checked: a guest's walk through it on a phone and a computer (26 checks, sounds
+        included), card fit 24 of 24, the buttons, the studio at every size, an older
+        phone, reduced motion and no WebGL.
+      - **Still to do:** the owner's review on a real phone; its film for the landing
+        page; deploy (needs the owner's go-ahead).
 - [ ] **First Light** (`engagement-dawn/`), a second engagement design, begun 15 Nov 2026.
       The owner found Palace Courtyard "cartoonish" beside photographic invitations, and
       wants a design for everyone (no faith's symbols) for a cousin's morning engagement

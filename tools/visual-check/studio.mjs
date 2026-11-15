@@ -82,14 +82,14 @@ for (const [w, h] of sizes) {
   if (pop.focus !== 'pick-list' || pop.active !== 'engagement-palace') problems.push(`keyboard starts on ${pop.active} (focus ${pop.focus})`);
   await page.screenshot({ path: path.join(dir, `${w}x${h}.png`) });
 
-  // keyboard: up goes to Pearl Gate, down twice goes past Palace Courtyard to First
-  // Light, the last usable design
+  // keyboard: up goes to Pearl Gate, then down twice goes past Palace Courtyard to
+  // Royal Courtyard (the engagements are Palace Courtyard, Royal Courtyard, First Light)
   await page.keyboard.press('ArrowUp');
   const up = await page.$eval('.pick-opt.active', (li) => li.dataset.id);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   const down = await page.$eval('.pick-opt.active', (li) => li.dataset.id);
-  if (up !== 'wedding-gatefold' || down !== 'engagement-dawn') problems.push(`arrows went to ${up}, then ${down}`);
+  if (up !== 'wedding-gatefold' || down !== 'engagement-royal') problems.push(`arrows went to ${up}, then ${down}`);
   // a click on the design still being made does nothing
   await page.click('.pick-opt[data-id="birthday-balloons"]', { force: true });
   if (await page.isHidden('#pick-pop') || !page.url().includes('t=engagement-palace')) problems.push('the "Arriving soon" design could be picked');
