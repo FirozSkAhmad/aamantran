@@ -2,7 +2,7 @@
 #
 # Serves the landing page, the studio and the templates; keeps drafts and published
 # invitations as JSON files under data/; and opens each published invitation at its
-# own address: name.localhost:5180 (exactly how name.yourdomain.in will work once a
+# own address: name.localhost:5180 (exactly how name.lovefinch.in will work once a
 # wildcard DNS record points at the real server) or /i/name/ (for phones on the
 # same Wi-Fi, which can't resolve .localhost names).
 #

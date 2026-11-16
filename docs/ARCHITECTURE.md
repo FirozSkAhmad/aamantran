@@ -1,7 +1,7 @@
 # Architecture: today and at scale
 
 Aamantran sells cinematic invitation websites. A customer picks a template, adds
-their details in the studio and pays for a link (`riya-and-dev.yourdomain.in`) that
+their details in the studio and pays for a link (`riya-and-dev.lovefinch.in`) that
 stays live for their plan. Guests open it from WhatsApp, almost always on a phone.
 
 This document records how it works now (the MVP) and the plan agreed with the owner
@@ -136,7 +136,7 @@ of the studio.
 
 ### 2.4 Serving a customer link: one fast step at the edge
 
-A Cloudflare Worker on `*.yourdomain.in`:
+A Cloudflare Worker on `*.lovefinch.in`:
 1. Reads the subdomain and looks up the site. At publish time the API writes the
    site's details as a small JSON file (`sites/<name>.json`) to R2 or KV. **Guests
    opening a link never touch the database**, so a sleeping free-tier database

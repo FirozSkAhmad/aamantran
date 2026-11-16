@@ -428,7 +428,7 @@ function cameraBack() {
 
 // films: the invitation films; posters: each film's first frame, shown until the film
 // plays; stills: a card image of each design, used in the chat preview.
-export async function createScene(canvas, { films, posters: posterUrls = {}, stills: stillUrls, domain = 'yourdomain.in', fontsReady = Promise.resolve(), reducedMotion, low }) {
+export async function createScene(canvas, { films, posters: posterUrls = {}, stills: stillUrls, domain = 'lovefinch.in', fontsReady = Promise.resolve(), reducedMotion, low }) {
   const loader = new THREE.TextureLoader();
   const load = async (urls) => {
     const out = {};

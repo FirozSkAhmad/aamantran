@@ -15,7 +15,7 @@ work**: tick what's done, add what was learned, and note any decision the owner 
 - Two templates are live in the collection: **Palace Courtyard** (`engagement-palace`,
   engagement) and **Pearl Gate** (`wedding-gatefold`, wedding, four themes). **Balloon
   Garden** (first birthday) is listed as "in preparation", with no template yet.
-- `site/catalog.json` still uses placeholders: `yourdomain.in`, `hello@yourdomain.in`.
+- The brand is **Lovefinch** (owner's choice, 16 Nov 2026): `lovefinch.in` bought at GoDaddy; `site/catalog.json` carries the name, domain and `hello@lovefinch.in`. Still to do: point the domain at Vercel (wildcard needs Vercel nameservers), then Zoho mail for `hello@`, `SITE_DOMAIN` in Vercel, Google sign-in redirect addresses, Razorpay. The trademark search for "Finch" on IP India is still the owner's to do.
 
 ### Done on `landing-redesign`
 
@@ -74,7 +74,7 @@ work**: tick what's done, add what was learned, and note any decision the owner 
     invitation below it, never under it.
   - **"Get your link" on phones** is a sheet that rises from the bottom, with
     Publish always in reach. The link field no longer runs off the edge and hides
-    `.yourdomain.in`.
+    `.lovefinch.in`.
   - **The landing no longer jumps as the address bar slides away.** Everything was
     measured with the window's height, which changes as the bar moves, and each
     change re-measured and snapped the phone mid-scroll. Scroll now uses the
@@ -548,7 +548,7 @@ never change under a customer.
         stays `pending`), clearing old drafts, and moving guest links to the edge
         Worker on the real domain.
 - [ ] Choose the brand domain (owner: try `aamantran.co.in` if it frees up around
-      12 Nov), then replace `yourdomain.in` / `hello@yourdomain.in`
+      12 Nov), then replace `lovefinch.in` / `hello@lovefinch.in`
       in the catalogue (owner).
       - Shortlist and prices researched on 1 Nov 2026. `python tools/check-domains.py`
         asks the .in registry which names are free (the cloud session can't reach

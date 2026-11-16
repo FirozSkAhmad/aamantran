@@ -1,8 +1,8 @@
-# Aamantran
+# Lovefinch (the repository, folder and Vercel project are still called aamantran)
 
 Cinematic 3D invitation websites (weddings, engagements, first birthdays) for India.
 A customer picks a template, adds their details in the studio, pays for a plan, and
-gets a link (`name.yourdomain.in`) that guests open from WhatsApp, almost always on
+gets a link (`name.lovefinch.in`) that guests open from WhatsApp, almost always on
 a phone. Plain HTML, CSS and ES modules (three.js, GSAP, Lenis from jsDelivr, with
 pinned versions) and a small Python dev server. No build step yet.
 
