@@ -24,6 +24,9 @@ const WATER = FLOOR - 0.08;
 const DOOR = { hw: 0.95, jamb: 2.2 };
 const DOOR_WALL = 0.3;
 const DOOR_TURN = 1.85;
+const DOOR_VIEW_Z = 6;
+const DOOR_FRAME_HALF = 1.38; // keep the carved doorway; the outer flowers can crop
+const DOOR_PORTRAIT_HALF = 1.21;
 const FACADE_W = 6.5;
 const GATE_Z = -11.85;
 const GATE_RISE = 0.14;
@@ -34,16 +37,49 @@ const ROYAL_SCALE = 210;
 const GATE_HALF = 405 / (2 * ROYAL_SCALE);
 const GATE_H = 731 / ROYAL_SCALE;
 const GATE_SPRING = GATE_FLOOR + (731 - 185) / ROYAL_SCALE;
+const COURTYARD_FRAME_HALF = 1.59;
+const GATE_FRAME_HALF = 1.34; // include the original garland along the arch
+const GATE_PORTRAIT_HALF = 1.10;
+// Lower edge of the balcony trim, just above the flower garland on the wall scan.
+const GATE_FRAME_TOP = GATE_FLOOR + GATE_H + 112 / ROYAL_SCALE;
 const POOL_HALF = 2.12;
 const PATH_HALF = 0.71;
 const POOL_NEAR = -2.8;
 const POOL_FAR = -8.95;
 const SKY_Z = -45;
 
-function gateView(aspect) {
+function framingForSize(w, h) {
+  const aspect = w / h;
+  const portrait = w <= 600 && w <= h;
+  const shortLandscape = w > h && matchMedia('(pointer: coarse)').matches
+    ? 1 - THREE.MathUtils.smoothstep(h, 320, 390) : 0;
+  const endLens = THREE.MathUtils.lerp(END_ZOOM, 0.86, shortLandscape);
   // Let the narrowest phones see both sides of the original doorway.
   const distance = Math.max(Z_END - GATE_Z, GATE_HALF / (0.95 * TAN * END_ZOOM * aspect));
-  return { distance, rest: GATE_Z + distance };
+  const lensForWidth = (halfWidth) => Math.max(endLens, halfWidth / (distance * TAN * aspect));
+  const doorWidth = portrait ? DOOR_PORTRAIT_HALF : DOOR_FRAME_HALF;
+  // Ease back the small portrait push on short screens to keep the crown in view.
+  const cardZoom = portrait ? 1 + 0.025 * THREE.MathUtils.smoothstep(h, 500, 620) : 1;
+  const gateLens = lensForWidth(portrait ? GATE_PORTRAIT_HALF : GATE_FRAME_HALF) / cardZoom;
+  const gateHeight = 2 * distance * TAN * gateLens;
+  // Fit the palace itself so it is ready when seen through the wooden entrance.
+  const palaceScale = portrait ? Math.min(1, gateHeight * aspect / (2 * GATE_FRAME_HALF)) : 1;
+  const frameTop = 0.5 - (GATE_FRAME_TOP - EYE) / gateHeight;
+  const gateBottom = 0.5 + (EYE - GATE_FLOOR) / gateHeight;
+  // Start the portrait view at the arch's own stone cap and keep room for the footer.
+  const gateShift = portrait
+    ? Math.min(-frameTop, 1 - 104 / h - gateBottom)
+    : shortLandscape * 0.086;
+  return {
+    portrait,
+    distance,
+    rest: GATE_Z + distance,
+    doorLens: THREE.MathUtils.clamp(doorWidth / (DOOR_VIEW_Z * TAN * aspect), 1, Z0 / DOOR_VIEW_Z),
+    courtyardLens: lensForWidth(COURTYARD_FRAME_HALF),
+    gateLens,
+    gateShift,
+    palaceScale,
+  };
 }
 function reflectingWater(grain, wall, gold, sky, wallSize) {
   return new THREE.ShaderMaterial({
@@ -52,7 +88,7 @@ function reflectingWater(grain, wall, gold, sky, wallSize) {
       uWall: { value: wall },
       uGold: { value: gold },
       uSky: { value: sky },
-      uWallSize: { value: wallSize },
+      uWallSize: { value: wallSize.clone() },
       uWallZ: { value: GATE_Z },
       uWallFoot: { value: GATE_FLOOR },
       uGateSize: { value: new THREE.Vector2(2 * GATE_HALF, GATE_H) },
@@ -274,7 +310,8 @@ function planterShadow() {
 
 function gardenBeds(image, focus, aniso) {
   const tiles = texture(image, { aniso });
-  const group = new THREE.Group();
+  const approach = new THREE.Group();
+  const innerGarden = new THREE.Group();
   const shade = planterShadow();
   const beds = [
     // Atlas cell, x, z, width and height of each planting or planter.
@@ -327,19 +364,19 @@ function gardenBeds(image, focus, aniso) {
         plant.position.copy(transform.position);
         plant.scale.copy(transform.scale);
         plant.rotation.copy(transform.rotation);
-        group.add(plant);
+        approach.add(plant);
         if (cell === 0) {
           const shadow = new THREE.Mesh(geometry, shade);
           shadow.rotation.x = -Math.PI / 2;
           shadow.position.set(plant.position.x, FLOOR + 0.004, plant.position.z);
           shadow.scale.set(w * 0.72, 0.45, 1);
-          group.add(shadow);
+          approach.add(shadow);
         }
       }
     }
-    if (behindGate.length) group.add(mesh);
+    if (behindGate.length) innerGarden.add(mesh);
   }
-  return group;
+  return { approach, innerGarden };
 }
 
 
@@ -749,6 +786,10 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog('#f3e6d6', 22, 80);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 120);
+  const palace = new THREE.Group();
+  const goldenGate = new THREE.Group();
+  palace.add(goldenGate);
+  scene.add(palace);
   const sun = new THREE.DirectionalLight(0xfff2e0, 1.4);
   sun.position.set(-2, 4, 3);
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd9b38c, 1.7), sun);
@@ -794,7 +835,7 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     );
     detail.renderOrder = 2.951;
     renderer.initTexture(map);
-    scene.add(detail);
+    palace.add(detail);
   });
 
   // size-independent pieces
@@ -829,21 +870,26 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   glow.position.set(0, 0.2, -0.75); // behind the doors, which stand at the far end of the doorway
   const petalPhoto = photo.petal ? texture(photo.petal) : undefined;
   const petals = new Petals(17, { photo: petalPhoto });
-  scene.add(skyMesh, floorMesh, walkways, approach, glow, petals.mesh);
-  if (photo.garden) scene.add(gardenBeds(photo.garden, focus, aniso));
+  scene.add(skyMesh, floorMesh, walkways, glow);
+  palace.add(approach, petals.mesh);
+  if (photo.garden) {
+    const beds = gardenBeds(photo.garden, focus, aniso);
+    scene.add(beds.approach);
+    palace.add(beds.innerGarden);
+  }
   const pavilionPaint = gardenMaterial(texture(photo.royalPavilion, { aniso }), focus);
   const pavilionW = photo.royalPavilion.width * 5.45 / 392;
   const pavilionH = pavilionW * photo.royalPavilion.height / photo.royalPavilion.width;
   const pavilion = new THREE.Mesh(new THREE.PlaneGeometry(pavilionW, pavilionH), pavilionPaint);
   pavilion.position.set(0, GATE_FLOOR + pavilionH / 2, -23.65);
   pavilion.renderOrder = 1.4;
-  scene.add(pavilion);
+  palace.add(pavilion);
   if (photo.gardenBackdrop) {
     const backdropPaint = gardenMaterial(texture(photo.gardenBackdrop, { aniso }), focus);
     const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(30, 9.2), backdropPaint);
     backdrop.position.set(0, GATE_FLOOR + 4.6, -25.7);
     backdrop.renderOrder = 1.2;
-    scene.add(backdrop);
+    palace.add(backdrop);
   }
   petals.mesh.renderOrder = 4; // petals drift in front of the ivory, not behind it
 
@@ -867,18 +913,17 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   }
 
   // size-dependent pieces, rebuilt when the screen shape changes a lot
-  const world = new THREE.Group();
-  scene.add(world);
+  const entrance = new THREE.Group();
+  scene.add(entrance);
   const doors = { left: null, right: null };
   const jali = { left: null, right: null };
   let built = null;
 
-  async function build(w, h) {
+  async function build(w, h, view = framingForSize(w, h)) {
     const aspect = w / h;
     const px = h * dpr;
     const top = EYE + Z0 * TAN * 1.12;
     const kFacade = Math.min((px / (2 * 5.2 * TAN)) * 0.9, maxTex / FACADE_W, maxTex / (top - FLOOR));
-    const view = gateView(aspect);
     const doorRise = archRise(DOOR.hw);
     const sideW = Math.max(0, Z0 * TAN * aspect * 1.2 - FACADE_W / 2);
     // Keep the detail in the wood carving when the camera passes close to it.
@@ -887,7 +932,7 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
       .map(([x, y]) => [x, y <= FLOOR + 1e-6 ? FLOOR - 0.03 : y]);
     const head = woodenHeadProfile(way, {
       width: DOOR.hw, floor: FLOOR, eye: EYE, hingeZ: -DOOR_WALL - 0.02,
-      cameras: [WALK_FROM, 6], angle: DOOR_TURN,
+      cameras: [WALK_FROM, DOOR_VIEW_Z], angle: DOOR_TURN,
     });
     const kDoor = !low && photo.doors
       ? Math.min(maxTex / doorHeight, Math.max(kFacade * 1.3, photo.doors.height / doorHeight))
@@ -906,21 +951,23 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
       renderDoor(1),
     ]);
 
-    world.traverse((o) => {
-      o.geometry?.dispose();
-      for (const m of [o.material].flat()) {
-        if (!m || m === flowerMat) continue; // the flower atlas is shared and kept
-        if (m.map !== ivoryMap) m.map?.dispose();
-        m.dispose();
-      }
-    });
-    world.clear();
+    for (const group of [entrance, goldenGate]) {
+      group.traverse((o) => {
+        o.geometry?.dispose();
+        for (const m of [o.material].flat()) {
+          if (!m || m === flowerMat) continue; // the flower atlas is shared and kept
+          if (m.map !== ivoryMap) m.map?.dispose();
+          m.dispose();
+        }
+      });
+      group.clear();
+    }
 
     const front = new THREE.Mesh(new THREE.PlaneGeometry(FACADE_W, top - FLOOR),
       cutout(facade, { alphaTest: 0.025, alphaToCoverage: false, transparent: true }));
     front.position.set(0, (top + FLOOR) / 2, 0);
     front.renderOrder = 2.1;
-    world.add(front);
+    entrance.add(front);
     if (photo['floor-vase']) {
       const image = photo['floor-vase'];
       const height = 1.35;
@@ -932,7 +979,7 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
         vase.position.set(side * 1.52, FLOOR + height / 2 - 0.025, 0.22);
         vase.scale.x = side;
         vase.renderOrder = 2.2;
-        world.add(vase);
+        entrance.add(vase);
       }
     }
     if (sideW > 0) {
@@ -943,7 +990,7 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
         const side = new THREE.Mesh(new THREE.PlaneGeometry(sideW, top - FLOOR), new THREE.MeshBasicMaterial({ map: t }));
         side.position.set(s * (FACADE_W / 2 + sideW / 2), (top + FLOOR) / 2, 0);
         side.scale.x = s;
-        world.add(side);
+        entrance.add(side);
       }
     }
     doors.left = makeDoorLeaf(doorL.map, DOOR.hw, doorL.height, -1);
@@ -978,7 +1025,6 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     jali.left.renderOrder = jali.right.renderOrder = 2.94;
     jali.left.position.set(-GATE_HALF, GATE_FLOOR, frontZ);
     jali.right.position.set(GATE_HALF, GATE_FLOOR, frontZ);
-    jali.open = Math.atan2(view.rest - frontZ, GATE_HALF);
 
     // Behind the masonry on all three sides. Only the stone shapes the opening.
     const washHeight = GATE_H * 1.09;
@@ -988,19 +1034,15 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     ivory.renderOrder = 2.9;
 
     // Blend the carved edge over the garden and card without a second outline.
-    const palace = new THREE.Mesh(new THREE.PlaneGeometry(wallSize.x, wallSize.y), cutout(wallScan.clone(), { alphaTest: 0.02, alphaToCoverage: false, transparent: true }));
-    palace.renderOrder = 2.95;
-    palace.position.set(0, GATE_FLOOR + wallSize.y / 2, GATE_Z);
+    const palaceWall = new THREE.Mesh(new THREE.PlaneGeometry(wallSize.x, wallSize.y), cutout(wallScan.clone(), { alphaTest: 0.02, alphaToCoverage: false, transparent: true }));
+    palaceWall.renderOrder = 2.95;
+    palaceWall.position.set(0, GATE_FLOOR + wallSize.y / 2, GATE_Z);
     const flowers = flowerMesh(flowerLayout(aspect, 7, Boolean(photo['floor-vase'])), atlas, flowerMat);
     flowers.renderOrder = 3;
-    world.add(doors.left, doors.right, passage, ivory, jali.left, jali.right, palace, flowers);
-    built = { aspect, view, w, h, frontZ };
-    // The petals fall on the card and its garland, not across the sky beside the arch:
-    // as a share of the screen's half-width, the card's edge plus half the carved band
-    // (on phones that is about the whole width, which the arch fills anyway).
-    const spread = Math.min(1.01, (GATE_HALF + 0.07) / (view.distance * TAN * aspect));
-    built.spread = spread;
-    bands();
+    entrance.add(doors.left, doors.right, passage, flowers);
+    goldenGate.add(ivory, jali.left, jali.right, palaceWall);
+    built = { flowerAspect: aspect, frontZ };
+    resize(w, h, view);
     // Upload every picture now, so nothing hitches the first time it comes into view. One
     // at a time, with a breath between: all at once took the page a second or more (on a
     // phone, nearer four) in which nothing could draw, and the curtain's rings stood still
@@ -1023,21 +1065,32 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   // behind them (the scene's petals, drawn under the words), and only to either side of
   // the words, over the garland and the pillars, in front (the front layer). `words` is
   // how far the words reach from the middle, as a share of the screen's half-width; the
-  // petals' own shares are of the unzoomed lens, so wider by the end view's zoom.
+  // petals' own shares are in the unzoomed view, so use the horizontal lens scale.
   let words = 0.6;
   function bands() {
-    const clear = Math.min(built.spread, words * END_ZOOM);
+    const clear = Math.min(built.spread, words * built.view.gateLens);
     petals.from = 0;
     petals.spread = fx ? clear : built.spread;
     if (fx) {
       // Leave room for the whole petal, including its drift, on either side of the lettering.
-      fx.near.from = clear + Math.SQRT2 * fx.near.maxSize / built.aspect;
+      fx.near.from = clear + Math.SQRT2 * fx.near.maxSize / built.petalAspect;
       fx.near.spread = Math.max(built.spread, fx.near.from + SWAY);
     }
     built.clear = clear;
   }
 
-  function resize(w, h) {
+  function resize(w, h, view) {
+    const aspect = w / h;
+    const petalAspect = aspect / view.palaceScale;
+    Object.assign(built, { aspect, petalAspect, view, w, h });
+    palace.scale.x = view.palaceScale;
+    if (fx) fx.near.mesh.scale.x = view.palaceScale;
+    waterPaint.uniforms.uWallSize.value.x = wallSize.x * view.palaceScale;
+    waterPaint.uniforms.uGateSize.value.x = 2 * GATE_HALF * view.palaceScale;
+    jali.open = Math.atan2(view.rest - built.frontZ, GATE_HALF);
+    // The petals fall on the card and its garland, in shares of the unzoomed view.
+    built.spread = Math.min(view.gateLens, (GATE_HALF + 0.07) / (view.distance * TAN * petalAspect));
+    bands();
     const ratio = Math.min(dpr, ratioLimit(w, h));
     if (ratio < dpr) {
       dpr = ratio;
@@ -1046,21 +1099,20 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     }
     renderer.setSize(w, h, false);
     fx?.r.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    camera.aspect = aspect;
+    camera.clearViewOffset();
   }
 
   await build(size.w, size.h);
-  resize(size.w, size.h);
   camera.position.set(0, EYE, Z0 + state.lift);
   await renderer.compileAsync(scene, camera);
   if (fx) await fx.r.compileAsync(fx.s, camera);
 
   // The gold doorway at the end, in screen coordinates.
   function openingBox() {
-    const halfH = built.view.distance * TAN * END_ZOOM;
-    const sx = (x) => 0.5 + x / (2 * halfH * camera.aspect);
-    const sy = (y) => 0.5 - (y - EYE) / (2 * halfH);
+    const halfH = built.view.distance * TAN * built.view.gateLens;
+    const sx = (x) => 0.5 + x * built.view.palaceScale / (2 * halfH * built.aspect);
+    const sy = (y) => 0.5 - (y - EYE) / (2 * halfH) + built.view.gateShift;
     return { left: sx(-GATE_HALF), right: sx(GATE_HALF), apex: sy(GATE_FLOOR + GATE_H),
       spring: sy(GATE_SPRING), bottom: sy(GATE_FLOOR) };
   }
@@ -1073,10 +1125,26 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     const walked = Math.min(1, Math.max(0, (WALK_FROM - state.camZ) / (WALK_FROM - Z_END)));
     const camZ = state.camZ + (built.view.rest - Z_END) * walked + state.lift;
     camera.position.set(0, EYE, camZ);
-    const fov = (2 * Math.atan(TAN * (1 + (END_ZOOM - 1) * walked * walked * (3 - 2 * walked))) * 180) / Math.PI;
-    if (Math.abs(camera.fov - fov) > 1e-4) {
+    // Keep the first floral composition and let each doorway fill the portrait
+    // frame on approach. The camera position stays on its path.
+    const view = built.view;
+    // Interpolate the apparent distance to the wood so the frame keeps growing
+    // towards the first stop, even on a phone that needs a much wider lens there.
+    const entranceZ = Math.max(state.camZ, DOOR_VIEW_Z);
+    const approach = (Z0 - entranceZ) / (Z0 - DOOR_VIEW_Z);
+    const doorLens = 1 + (view.doorLens - 1) * approach * DOOR_VIEW_Z / entranceZ;
+    const framing = walked * walked * (3 - 2 * walked);
+    // Leave room for the palace reveal before tightening onto the floral arch.
+    const courtyardLens = THREE.MathUtils.lerp(doorLens, view.courtyardLens, framing);
+    const gateApproach = THREE.MathUtils.smoothstep(walked, 0.65, 1);
+    const lens = THREE.MathUtils.lerp(courtyardLens, view.gateLens, gateApproach);
+    const fov = THREE.MathUtils.radToDeg(2 * Math.atan(TAN * lens));
+    const offsetY = -built.h * view.gateShift * (view.portrait ? gateApproach : framing);
+    const currentOffset = camera.view?.enabled ? camera.view.offsetY : 0;
+    if (Math.abs(camera.fov - fov) > 1e-4 || Math.abs(currentOffset - offsetY) > 0.01) {
       camera.fov = fov;
-      camera.updateProjectionMatrix();
+      if (offsetY) camera.setViewOffset(built.w, built.h, 0, offsetY, built.w, built.h);
+      else camera.clearViewOffset();
     }
     focus.value = state.card * 0.22;
     if (!reducedMotion) waterPaint.uniforms.uClock.value = t;
@@ -1112,11 +1180,11 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
     const middle = fx ? built.clear / built.spread : 1;
     if (reducedMotion) petals.active = 0;
     else petals.active = Math.round(state.shower * (fx ? petals.items.length * middle : 12));
-    petals.update(dt, t, camZ, built.aspect, state.card);
+    petals.update(dt, t, camZ, built.petalAspect, state.card);
     renderer.render(scene, camera);
     if (fx) {
       fx.near.active = Math.round(state.shower * fx.near.items.length * (1 - middle));
-      fx.near.update(dt, t, camZ, built.aspect, state.card);
+      fx.near.update(dt, t, camZ, built.petalAspect, state.card);
       const live = fx.near.items.some((p) => p.live);
       if (live || fx.drawn) fx.r.render(fx.s, camera); // once more after the last, to clear
       fx.drawn = live;
@@ -1148,12 +1216,15 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
   return {
     state,
     openingBox,
+    doorThreshold() {
+      return 0.5 + (EYE - FLOOR) / (2 * DOOR_VIEW_Z * TAN * built.view.doorLens);
+    },
     // for the visual checks: how many petals are in sight, and how many of the scene's
     // are behind the arch's front face (always 0)
     petalCount() {
       const seen = (set) => set.items.filter((p) => p.live && set.fade > 0.01);
       // where a petal is across the screen, as a share of the half-width (0 centre, 1 edge)
-      const across = (p) => Math.abs(p.pos.x) / ((camera.position.z - p.pos.z) * TAN * built.aspect);
+      const across = (p) => Math.abs(p.pos.x) / ((camera.position.z - p.pos.z) * TAN * built.petalAspect);
       const all = [...seen(petals), ...(fx ? seen(fx.near) : [])];
       return {
         scene: seen(petals).length,
@@ -1172,10 +1243,9 @@ export async function createStage(canvas, { tier, reducedMotion, size, front: fr
       bands();
     },
     async layout(w, h) {
-      if (Math.abs(w / h - built.aspect) / built.aspect > 0.08) await build(w, h);
-      built.w = w;
-      built.h = h;
-      resize(w, h);
+      const view = framingForSize(w, h);
+      if (Math.abs(w / h - built.flowerAspect) / built.flowerAspect > 0.08) await build(w, h, view);
+      else resize(w, h, view);
     },
   };
 }

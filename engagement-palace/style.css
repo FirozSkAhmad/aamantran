@@ -135,6 +135,9 @@ html { overflow: hidden; overscroll-behavior: none; touch-action: none; }
   .pill { gap: 5px; padding: 10px 12px; font-size: 12.5px; letter-spacing: .05em; }
   .pill svg { width: 15px; height: 15px; }
 }
+@media (max-width: 370px) and (orientation: portrait) {
+  .card-in { gap: calc(var(--u) * 1.5 * var(--tight, 1)); }
+}
 
 /* the calendar choice on iPhones, rising above the buttons */
 .sheet {
@@ -195,12 +198,47 @@ html { overflow: hidden; overscroll-behavior: none; touch-action: none; }
 
 /* Scroll hint, shown only while the story is at rest (main.js) */
 #hint { position: absolute; left: 0; right: 0; bottom: 6%; display: flex; justify-content: center; }
+@media (max-width: 600px) and (orientation: portrait) {
+  #overlay { --footer-top: min(calc(var(--card-threshold, 80svh) + clamp(12px, 2.2svh, 22px)), calc(100% - env(safe-area-inset-bottom, 0px) - 84px)); }
+  #hint { bottom: max(6%, calc(env(safe-area-inset-bottom, 0px) + 12px)); }
+  #hint.at-door {
+    top: min(calc(var(--door-threshold, 80svh) + clamp(10px, 2.1svh, 20px)), calc(100% - env(safe-area-inset-bottom, 0px) - 67px));
+    bottom: auto;
+  }
+  #actions { top: var(--footer-top); bottom: auto; }
+  #actions .pill { min-height: 44px; }
+  #brand { top: calc(var(--footer-top) + 49px); bottom: auto; padding-block: 4px 10px; }
+}
+/* A phone held sideways has room beside the arch for the buttons. Give the
+   lettering the full height of the opening and close up the vertical spacing. */
+.compact-landscape-card #actions {
+  justify-content: space-between;
+  padding-inline: max(16px, calc(env(safe-area-inset-left, 0px) + 12px)) max(16px, calc(env(safe-area-inset-right, 0px) + 12px));
+  bottom: max(5%, calc(env(safe-area-inset-bottom, 0px) + 36px));
+}
+.compact-landscape-card #brand { bottom: env(safe-area-inset-bottom, 0px); }
+.compact-landscape-card .card-in { padding-inline: 3px; gap: calc(var(--u) * var(--tight, 1)); }
+.compact-landscape-card .t-rings { width: calc(var(--u) * 8); }
+.compact-landscape-card .t-names .nm { line-height: 1.05; }
+.compact-landscape-card .t-intro, .compact-landscape-card .t-closing { font-size: 11.5px; line-height: 1.12; }
+.compact-landscape-card .t-head, .compact-landscape-card .t-venue .vn { font-size: 13px; line-height: 1.12; }
+.compact-landscape-card .t-venue .vc { font-size: 11.5px; }
+.compact-landscape-card .t-date .row { margin-block: 1px; }
+.compact-landscape-card .t-date .wd, .compact-landscape-card .t-date .tm { min-width: 0; padding: 1px 3px; letter-spacing: .05em; }
+.compact-landscape-card .t-date .dn { padding-inline: 3px; }
+.compact-landscape-card .t-seal { width: 43px; }
+.compact-landscape-card #days-label { font-size: 9px; }
 .hint-in {
   display: flex; flex-direction: column; align-items: center; gap: 10px;
   padding: 12px 22px 14px; border-radius: 22px; background: rgba(255, 250, 244, .72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   font-size: 13px; font-weight: 600; letter-spacing: .3em; text-transform: uppercase; color: #6d3550; opacity: 0; transition: opacity 1s 1.4s;
 }
 .ready .hint-in { opacity: 1; }
+@media (max-width: 600px) and (orientation: portrait) {
+  #hint.at-door .hint-in { gap: 5px; padding: 8px 18px 9px; border-radius: 18px; font-size: 12px; }
+  #hint.at-door .thumb { width: 25px; height: 28px; }
+  #hint.at-door .mouse { width: 17px; height: 25px; }
+}
 .mouse { width: 20px; height: 30px; border: 1.6px solid currentColor; border-radius: 11px; display: grid; justify-items: center; padding-top: 5px; }
 .mouse b { width: 3px; height: 7px; border-radius: 2px; background: currentColor; animation: wheel 1.6s ease-in-out infinite; }
 @keyframes wheel { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(8px); opacity: 0; } 100% { opacity: 0; } }

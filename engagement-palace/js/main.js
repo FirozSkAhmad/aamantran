@@ -293,7 +293,8 @@ async function boot() {
 
   const tier = deviceTier();
   const viewH = () => $('#probe').offsetHeight || innerHeight;
-  const stage = await createStage($('#gl'), { tier, reducedMotion, size: { w: innerWidth, h: viewH() }, front: $('#fx'), progress: (p) => loaded(0.3 + 0.6 * p) });
+  const size = { w: innerWidth, h: viewH() };
+  const stage = await createStage($('#gl'), { tier, reducedMotion, size, front: $('#fx'), progress: (p) => loaded(0.3 + 0.6 * p) });
   loaded(0.9);
   const S = stage.state;
   if (window.__checks) window.__stage = stage; // the visual checks read the petals
@@ -316,13 +317,20 @@ async function boot() {
     const w = innerWidth;
     const h = viewH();
     const s = document.documentElement.style;
-    // (on wide screens the arch's head is broad enough for the words to start higher; on
-    // a phone the rings, small, sit a little way up into it, and on a short phone further,
-    // so the lines below keep a readable size)
-    const top = (o.apex + (o.spring - o.apex) * (w > h ? 0.2 : h < 620 ? 0.27 : 0.33)) * h;
+    // On phones the rings sit a little higher in the curve to give the lettering
+    // room inside the wider view of the stone frame.
+    const phonePortrait = w <= 600 && w <= h;
+    const shortLandscape = w > h && h <= 460 && matchMedia('(pointer: coarse)').matches;
+    document.body.classList.toggle('compact-landscape-card', shortLandscape);
+    s.setProperty('--card-threshold', `${o.bottom * h}px`);
+    s.setProperty('--door-threshold', `${stage.doorThreshold() * h}px`);
+    const headInset = shortLandscape ? 0.12 : w > h ? 0.2 : phonePortrait ? 0.22 : h < 620 ? 0.27 : 0.33;
+    const top = (o.apex + (o.spring - o.apex) * headInset) * h;
     // ends a clear gap above the buttons, wherever they sit on this screen
-    const bottom = Math.min(o.bottom * h - 11, $('#actions').offsetTop - 14);
-    const bw = Math.min((o.right - o.left) * w * 0.88, 600);
+    const archBottom = o.bottom * h - (phonePortrait || shortLandscape ? 8 : 11);
+    const bottom = shortLandscape ? archBottom : Math.min(archBottom, $('#actions').offsetTop - 14);
+    const widthShare = shortLandscape ? 0.95 : phonePortrait ? 0.9 : 0.88;
+    const bw = Math.min((o.right - o.left) * w * widthShare, 600);
     const bh = bottom - top;
     s.setProperty('--bx', `${(w - bw) / 2}px`);
     s.setProperty('--by', `${top}px`);
@@ -389,18 +397,30 @@ async function boot() {
   tl.call(() => document.body.classList.add('shine'), null, 98);
   tl.to({}, { duration: 2 }, 98);
 
-  let lastW = innerWidth;
+  let laidOut = size;
   let raf = 0;
-  addEventListener('resize', () => {
-    // ignore the address bar sliding on phones; react to real size changes
-    if (Math.abs(innerWidth - lastW) < 2 && matchMedia('(pointer: coarse)').matches) return;
-    lastW = innerWidth;
+  let layingOut = false;
+  const sizeChanged = () => innerWidth !== laidOut.w || viewH() !== laidOut.h;
+  function refit() {
+    // Measure the stable viewport, including real changes in height. Finish
+    // one layout before applying a new size, since rebuilding the scene takes time.
+    if (layingOut || !sizeChanged()) return;
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(async () => {
-      await stage.layout(innerWidth, viewH());
-      placeCard();
+      layingOut = true;
+      try {
+        while (sizeChanged()) {
+          laidOut = { w: innerWidth, h: viewH() };
+          await stage.layout(laidOut.w, laidOut.h);
+        }
+        placeCard();
+      } finally {
+        layingOut = false;
+      }
     });
-  });
+  }
+  addEventListener('resize', refit);
+  refit();
 
   // --- The story in two steps (owner's brief). A long scroll to scrub through it left
   // guests unsure how far to go. Now each scroll plays one whole step: the flowers part
@@ -419,6 +439,7 @@ async function boot() {
   let stop = 0; // where the story rests
   let playing = null; // the step playing now, if any
   function showHint(on, now = false) {
+    if (on) hint.classList.toggle('at-door', stop === 1);
     gsap.to(hint, { opacity: on ? 1 : 0, y: on ? 0 : 12, duration: now ? 0 : on ? 0.7 : 0.25, delay: on && !now ? 0.35 : 0, ease: 'power2.out', overwrite: true });
   }
   // the opening's own settle counts as playing: a scroll waits for it, as for any step
