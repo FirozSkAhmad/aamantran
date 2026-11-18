@@ -8,6 +8,7 @@
 #
 #   python serve.py 5180          this computer only
 #   python serve.py 5180 --lan    phones on the same Wi-Fi can open the studio's QR code
+import hashlib
 import html
 import http.server
 import json
@@ -17,6 +18,8 @@ import re
 import secrets
 import socket
 import sys
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -31,6 +34,12 @@ MAX_BODY = 200_000
 TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".html": "text/html",
          ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg", ".m4a": "audio/mp4",
          ".ico": "image/x-icon", ".txt": "text/plain"}
+
+# Sign-in, as on the hosted site (api/auth.js). Here a visitor can sign in with a Google
+# account when GOOGLE_CLIENT_ID is set, or with any email when DEV_LOGIN=1 (this computer only).
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+DEV_LOGIN = os.environ.get("DEV_LOGIN") == "1"
+SIGN_IN = bool(GOOGLE_CLIENT_ID or DEV_LOGIN)
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 5180
 LAN = "--lan" in sys.argv
@@ -72,6 +81,29 @@ def name_problem(name):
     return None
 
 
+def write_json(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False), "utf-8")
+    tmp.replace(path)
+
+
+def session_path(token):
+    return DATA / "sessions" / (hashlib.sha256(token.encode()).hexdigest() + ".json")
+
+
+def verify_google(credential):
+    from urllib.parse import quote
+    try:
+        with urllib.request.urlopen("https://oauth2.googleapis.com/tokeninfo?id_token=" + quote(credential or "", safe=""), timeout=10) as r:
+            info = json.loads(r.read())
+    except (OSError, ValueError):
+        return None
+    if info.get("aud") != GOOGLE_CLIENT_ID or str(info.get("email_verified")).lower() != "true" or int(info.get("exp", 0)) < now().timestamp():
+        return None
+    return {"email": info["email"].lower(), "name": info.get("name", ""), "picture": info.get("picture", "")}
+
+
 def couple_names(data):
     names = [c.get("name", "") if isinstance(c, dict) else str(c) for c in data.get("couple", [])]
     return " & ".join(n for n in names if n)
@@ -92,8 +124,30 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(body)
 
-    def json(self, status, obj):
-        self.send(status, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
+    def json(self, status, obj, extra=None):
+        self.send(status, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", extra)
+
+    # --- who is signed in -------------------------------------------------------
+    def user(self):
+        m = re.search(r"(?:^|;\s*)lf_session=([\w-]+)", self.headers.get("Cookie", ""))
+        try:
+            rec = json.loads(session_path(m.group(1)).read_text("utf-8")) if m else None
+        except (OSError, ValueError):
+            rec = None
+        return rec if rec and datetime.fromisoformat(rec["expiresAt"]) > now() else None
+
+    def need_user(self):
+        user = self.user()
+        if not user:
+            self.json(401, {"error": "Sign in with Google to continue."})
+        return user
+
+    def own_site(self, name, user):
+        rec = read_record("sites", name) if NAME.match(name) else None
+        if not rec or not user or rec.get("email") != user["email"]:
+            self.json(404, {"error": "We couldn't find that invitation on your account."})
+            return None
+        return rec
 
     def send_file(self, path, rewrite=None):
         if not path.is_file():
@@ -156,6 +210,24 @@ p{{margin:0 0 8px}} a{{color:#141210;text-underline-offset:5px}}</style></head>
             return self.serve_site(m.group(1), m.group(2))
         if path == "/api/orders":
             return self.json(200, {"payments": False})  # no Razorpay on this computer
+        if path == "/api/auth":
+            user = self.user()
+            return self.json(200, {"googleClientId": GOOGLE_CLIENT_ID, "devLogin": DEV_LOGIN, "user": {k: user[k] for k in ("email", "name", "picture")} if user else None})
+        if path == "/api/my":
+            user = self.need_user()
+            if not user:
+                return
+            mine = []
+            for f in sorted((DATA / "sites").glob("*.json")) if (DATA / "sites").exists() else []:
+                rec = read_record("sites", f.stem)
+                if rec and rec.get("email") == user["email"]:
+                    mine.append({"name": rec["name"], "template": rec["template"], "plan": rec["plan"], "couple": couple_names(rec["data"]),
+                                 "expiresAt": rec["expiresAt"], "live": f"https://{rec['name']}.{catalog()['brand']['domain']}/", "path": f"/i/{rec['name']}/"})
+            return self.json(200, {"invitations": mine})
+        m = re.match(r"^/api/my/([^/]+)$", path)
+        if m:
+            rec = self.own_site(m.group(1), self.need_user())
+            return rec and self.json(200, {"name": rec["name"], "template": rec["template"], "data": rec["data"], "expiresAt": rec["expiresAt"]})
         if path == "/api/origin":
             ip = lan_ip() if LAN else None
             return self.json(200, {"lan": f"http://{ip}:{PORT}" if ip else None})
@@ -226,10 +298,25 @@ p{{margin:0 0 8px}} a{{color:#141210;text-underline-offset:5px}}</style></head>
         return body if isinstance(body, dict) else None
 
     def do_PUT(self):
+        path = urlsplit(self.path).path
+        body = self.read_body()
+        mine = re.match(r"^/api/my/([^/]+)$", path)
+        if mine:
+            # Changing an invitation you bought: only the Google account that bought it.
+            user = self.need_user()
+            rec = user and self.own_site(mine.group(1), user)
+            if not rec:
+                return
+            if not body or not isinstance(body.get("data"), dict):
+                return self.json(400, {"error": "Something in the details didn't come through. Reload and try again."})
+            if datetime.fromisoformat(rec["expiresAt"]) < now():
+                return self.json(410, {"error": "This invitation has ended, so it can no longer be changed."})
+            rec.update(data=body["data"])
+            write_json(DATA / "sites" / f"{rec['name']}.json", rec)
+            return self.json(200, {"name": rec["name"]})
         # The studio keeps one draft per session and updates it as the customer
         # types, so the link behind the QR code stays the same.
-        m = re.match(r"^/api/drafts/([^/]+)$", urlsplit(self.path).path)
-        body = self.read_body()
+        m = re.match(r"^/api/drafts/([^/]+)$", path)
         record = read_record("drafts", m.group(1)) if m and DRAFT_ID.match(m.group(1)) else None
         if not record or not body or body.get("key") != record.get("key") or not isinstance(body.get("data"), dict):
             return self.json(404, {"error": "That draft is gone. The studio will start a new one."})
@@ -237,9 +324,28 @@ p{{margin:0 0 8px}} a{{color:#141210;text-underline-offset:5px}}</style></head>
         (DATA / "drafts" / f"{m.group(1)}.json").write_text(json.dumps(record, ensure_ascii=False), "utf-8")
         return self.json(200, {"id": m.group(1), "path": f"/{record['template']}/?draft={m.group(1)}"})
 
+    def do_DELETE(self):
+        if urlsplit(self.path).path == "/api/auth":
+            m = re.search(r"(?:^|;\s*)lf_session=([\w-]+)", self.headers.get("Cookie", ""))
+            if m:
+                session_path(m.group(1)).unlink(missing_ok=True)
+            return self.json(200, {"ok": True}, {"Set-Cookie": "lf_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"})
+        self.not_found()
+
     def do_POST(self):
         path = urlsplit(self.path).path
         body = self.read_body()
+        if path in ("/api/auth", "/api/auth/dev"):
+            if path == "/api/auth":
+                user = GOOGLE_CLIENT_ID and verify_google((body or {}).get("credential"))
+            else:
+                email = str((body or {}).get("email", "")).strip().lower()
+                user = {"email": email, "name": email.split("@")[0], "picture": ""} if DEV_LOGIN and re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email) else None
+            if not user:
+                return self.json(401, {"error": "That sign-in didn't work. Try again."})
+            token = secrets.token_urlsafe(32)
+            write_json(session_path(token), {**user, "expiresAt": (now() + timedelta(days=30)).isoformat()})
+            return self.json(200, {"user": user}, {"Set-Cookie": f"lf_session={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={30 * 86400}"})
         cat = catalog()
         templates = {t["id"] for t in cat["templates"] if t.get("ready")}
         if body is None or body.get("template") not in templates or not isinstance(body.get("data"), dict):
@@ -256,6 +362,9 @@ p{{margin:0 0 8px}} a{{color:#141210;text-underline-offset:5px}}</style></head>
             # no Razorpay here: publishing stays free on this computer, as in early access
             return self.json(200, {"free": True})
         if path == "/api/invitations":
+            user = self.need_user() if SIGN_IN else None
+            if SIGN_IN and not user:
+                return
             name = str(body.get("name", "")).lower()
             plan = next((p for p in cat["plans"] if p["id"] == body.get("plan")), None)
             problem = name_problem(name) or (None if plan else "Choose how long your link should stay live.")
@@ -263,7 +372,7 @@ p{{margin:0 0 8px}} a{{color:#141210;text-underline-offset:5px}}</style></head>
                 return self.json(409, {"error": problem})
             expires = stamp + timedelta(days=plan["days"])
             record = {"name": name, "template": body["template"], "plan": plan["id"], "data": body["data"],
-                      "createdAt": stamp.isoformat(), "expiresAt": expires.isoformat(), "payment": "pending"}
+                      "createdAt": stamp.isoformat(), "expiresAt": expires.isoformat(), "payment": "pending", "email": user["email"] if user else None}
             (DATA / "sites").mkdir(parents=True, exist_ok=True)
             try:
                 with open(DATA / "sites" / f"{name}.json", "x", encoding="utf-8") as f:  # "x": two people can't take one name

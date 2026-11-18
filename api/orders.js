@@ -4,6 +4,7 @@
 // With no Razorpay keys set (early access) it says so, and the studio publishes free.
 import { catalog, json, knownTemplate, nameProblem, readBody, sql, token } from './_lib.js';
 import { amountFor, createRazorpayOrder, EMAIL, keyId, paymentsOn } from './_pay.js';
+import { googleOn, needUser } from './_auth.js';
 
 // Whether payments are on, so the studio knows to ask for an email and show a price.
 export const GET = () => json(200, { payments: paymentsOn() });
@@ -15,7 +16,13 @@ export async function POST(request) {
     return json(400, { error: "Something in the details didn't come through. Reload the studio and try again." });
   }
   const name = String(body.name || '').toLowerCase();
-  const email = String(body.email || '').trim().toLowerCase();
+  // With Google sign-in on, the owner is the Google account that is paying: never an email typed in
+  let email = String(body.email || '').trim().toLowerCase();
+  if (googleOn()) {
+    const { user, error } = needUser(request, { write: true });
+    if (error) return error;
+    email = user.email;
+  }
   const plan = catalog.plans.find((p) => p.id === body.plan);
   const problem =
     (await nameProblem(name)) ||

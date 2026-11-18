@@ -283,3 +283,15 @@ dialog[open] { animation: lift .7s var(--ease); }
   .plan-opt { padding: 13px 0; }
 }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+
+/* sign in with Google, and changing an invitation you bought */
+.auth-lead { margin: 0 0 6px; color: var(--ink); font-size: 17px; }
+.auth-sub { margin: 0 0 22px; color: var(--ink-3); font-size: 14px; }
+.auth-box { display: grid; gap: 14px; justify-items: start; }
+.dev-login { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+.who { margin: 0; font-size: 14px; color: var(--ink-3); }
+.who b { font-weight: 400; color: var(--ink); }
+.who .link { font-size: 14px; margin-left: 6px; }
+.edit-later { margin: 18px 0 0; font-size: 14px; color: var(--ink-3); }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 50; max-width: min(92vw, 520px); padding: 14px 22px; background: var(--ink); color: var(--ivory); font-size: 15px; text-align: center; }
+.toast .link { color: var(--ivory); margin-left: 6px; }

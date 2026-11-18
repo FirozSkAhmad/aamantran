@@ -72,7 +72,13 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
+      <div class="claim-auth" id="claim-auth" hidden>
+        <p class="auth-lead">Sign in with the Google account you want to keep this invitation under.</p>
+        <p class="auth-sub">You&rsquo;ll use the same account later to change names, dates or venue.</p>
+        <div id="auth-box" class="auth-box"></div>
+      </div>
       <div class="claim-pick" id="claim-pick">
+        <p class="who" id="who" hidden>Signed in as <b id="who-email"></b> <button class="link" type="button" id="switch-user">Not you?</button></p>
         <label class="field" for="sub">
           <span class="lbl">Your link</span>
           <span class="link-in">
@@ -103,6 +109,7 @@
           <button class="btn" type="button" id="copy">Copy link</button>
           <a class="link" id="open-live" target="_blank" rel="noopener">Open it</a>
         </div>
+        <p class="edit-later" id="edit-later" hidden>Need a change later? Open <a class="link" href="/account/">your invitations</a> and sign in with the same Google account.</p>
         <div class="done-qr">
           <div class="qr qr-sm" id="done-qr" role="img" aria-label="QR code that opens your published invitation"></div>
           <p>Scan to open your published invitation on your phone.</p>
@@ -111,6 +118,7 @@
     </form>
   </dialog>
 
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <script type="module" src="/site/studio.js"></script>
 </body>
 </html>

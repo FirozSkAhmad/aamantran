@@ -3,6 +3,7 @@
 // publishes it at a link of their own.
 import { $, $$, el, debounce, loadCatalog } from './dom.js';
 import { drawQR, onPhone, phoneOrigin } from './qr.js';
+import { config, currentUser, signInInto, signOut } from './auth.js';
 import { NAME_FONTS, nameFont, loadAllNameFonts } from '/shared/name-fonts.js';
 
 const params = new URLSearchParams(location.search);
@@ -113,7 +114,16 @@ FORMS['engagement-royal'] = FORMS['engagement-palace'];
 async function boot() {
   const cat = await loadCatalog();
   const ready = cat.templates.filter((t) => t.ready && FORMS[t.id]);
-  const tpl = ready.find((t) => t.id === params.get('t')) || ready[0];
+  // ?edit=name: changing an invitation already bought, signed in with the Google account that paid
+  const editName = params.get('edit');
+  let owned = null;
+  if (editName) {
+    const res = await fetch(`/api/my/${encodeURIComponent(editName)}`);
+    if (res.status === 401) return askToSignIn();
+    if (!res.ok) return showProblem((await res.json().catch(() => ({}))).error || 'We couldn’t open that invitation.');
+    owned = await res.json();
+  }
+  const tpl = ready.find((t) => t.id === (owned ? owned.template : params.get('t'))) || ready[0];
   document.title = `${tpl.name} · Studio · ${cat.brand.name}`;
   $('#suffix').textContent = `.${cat.brand.domain}`;
 
@@ -203,7 +213,7 @@ async function boot() {
 
   // --- the details: what this browser remembers, or the design's sample
   const dataKey = `studio:data:${tpl.id}`;
-  let data = store.get(dataKey);
+  let data = owned ? owned.data : store.get(dataKey);
   if (!data) data = await fetch(`/${tpl.id}/invite.json`).then((r) => r.json());
   const theme = params.get('theme');
   if (theme && tpl.themes?.some((t) => t.id === theme)) {
@@ -222,7 +232,7 @@ async function boot() {
   // pages, so they get a breath between updates.
   const pushData = debounce(() => send({ type: 'invite:data', data, show: tpl.live ? undefined : shown }), tpl.live ? 40 : 320);
   const remember = debounce(() => {
-    store.set(dataKey, data);
+    if (!owned) store.set(dataKey, data); // changes to a bought invitation never overwrite a new one in progress
     syncDraft();
   }, 900);
   function changed() {
@@ -509,7 +519,51 @@ async function boot() {
   syncDraft();
 
   // --- get your link
-  setupClaim({ cat, tpl, getData: () => data, lan });
+  if (owned) setupEdit({ name: owned.name, cat, getData: () => data });
+  else setupClaim({ cat, tpl, getData: () => data, lan });
+}
+
+function showProblem(text) {
+  $('#details').replaceChildren(el('p', { class: 'err', text }), el('p', {}, el('a', { class: 'link', href: '/account/', text: 'Go to your invitations' })));
+}
+
+function askToSignIn() {
+  const box = el('div', { class: 'auth-box' });
+  $('#details').replaceChildren(el('p', { class: 'auth-lead', text: 'Sign in with the Google account you used when you bought this invitation.' }), box);
+  signInInto(box, () => location.reload());
+}
+
+const toast = (text, href) => {
+  const t = $('#toast');
+  t.replaceChildren(text, ...(href ? [el('a', { class: 'link', href, target: '_blank', rel: 'noopener', text: 'Open it' })] : []));
+  t.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => (t.hidden = true), 9000);
+};
+
+// Saving changes to an invitation that is already live: same link, same end date.
+function setupEdit({ name, cat, getData }) {
+  $('#panel-title').textContent = 'Change your invitation';
+  document.title = `Change ${name}.${cat.brand.domain} · ${cat.brand.name}`;
+  $('#pick-btn').disabled = true; // an invitation keeps the design it was bought with
+  for (const b of $$('[data-claim]')) {
+    b.textContent = 'Save changes';
+    b.addEventListener('click', async () => {
+      const first = $$('#details [required]').filter((i) => !i.value.trim())[0];
+      if (first) return first.focus();
+      b.disabled = true;
+      try {
+        const res = await fetch(`/api/my/${encodeURIComponent(name)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: getData() }) });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(out.error || 'Saving didn’t work. Try again in a moment.');
+        toast('Saved. Your link now shows the changes. ', `/i/${name}/`);
+      } catch (x) {
+        toast(x.message);
+      } finally {
+        b.disabled = false;
+      }
+    });
+  }
 }
 
 function setupClaim({ cat, tpl, getData, lan }) {
@@ -528,11 +582,15 @@ function setupClaim({ cat, tpl, getData, lan }) {
     const p = priceNow();
     publish.textContent = paying && p ? `Pay ${cat.currency}${p.price.toLocaleString('en-IN')} and publish` : 'Publish my invitation';
   };
-  fetch('/api/orders')
-    .then((r) => r.json())
-    .then((o) => {
+  // With Google sign-in set up, the person signs in before paying, and that Google account owns
+  // (and can later change) the invitation; the email box is then not needed.
+  let signIn = false;
+  let user = null;
+  Promise.all([fetch('/api/orders').then((r) => r.json()), config()])
+    .then(([o, a]) => {
       paying = !!o.payments;
-      $('#email-field').hidden = !paying;
+      signIn = !!(a.googleClientId || a.devLogin);
+      $('#email-field').hidden = !paying || signIn;
       $('#pay-note').textContent = paying ? 'Pay securely with UPI, a card or net banking. Your link goes live the moment the payment is confirmed.' : 'Early access: publishing is free while we set up payments.';
       label();
     })
@@ -594,7 +652,6 @@ function setupClaim({ cat, tpl, getData, lan }) {
         first.focus({ preventScroll: true });
         return;
       }
-      $('#claim-pick').hidden = false;
       $('#claim-done').hidden = true;
       err.textContent = '';
       if (!sub.value) {
@@ -603,11 +660,27 @@ function setupClaim({ cat, tpl, getData, lan }) {
       }
       drawPlans();
       label();
-      sub.dispatchEvent(new Event('input'));
       dialog.showModal();
-      sub.focus();
+      showStep();
     });
   }
+
+  // Signed in first: that account is what lets them change the invitation later.
+  async function showStep() {
+    user = signIn ? await currentUser() : null;
+    const needs = signIn && !user;
+    $('#claim-auth').hidden = !needs;
+    $('#claim-pick').hidden = needs;
+    $('#who').hidden = !user;
+    if (needs) return signInInto($('#auth-box'), showStep);
+    if (user) $('#who-email').textContent = user.email;
+    sub.dispatchEvent(new Event('input'));
+    sub.focus();
+  }
+  $('#switch-user').addEventListener('click', async () => {
+    await signOut();
+    showStep();
+  });
 
   $('#claim-form').addEventListener('submit', async (e) => {
     if (e.submitter?.value !== 'publish') return; // the close button
@@ -618,7 +691,7 @@ function setupClaim({ cat, tpl, getData, lan }) {
       sub.focus();
       return;
     }
-    if (paying && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) {
+    if (paying && !signIn && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) {
       err.textContent = 'Enter your email, so we can send you your link.';
       email.focus();
       return;
@@ -633,12 +706,13 @@ function setupClaim({ cat, tpl, getData, lan }) {
     };
     try {
       const plan = new FormData(e.target).get('plan');
-      const body = { name: sub.value, plan, template: tpl.id, email: email.value.trim(), data: getData() };
+      const body = { name: sub.value, plan, template: tpl.id, email: user?.email || email.value.trim(), data: getData() };
       const order = paying ? await post('/api/orders', body) : { free: true };
       if (order.free) published(await post('/api/invitations', body)); // early access: no payment yet
       else published(await pay(order));
     } catch (x) {
       err.textContent = x.message;
+      if (/^Sign in/.test(x.message)) showStep(); // the session ended: sign in again
     } finally {
       // (back on screen after Razorpay's window, whatever happened there)
       if (!dialog.open) dialog.showModal();
@@ -717,6 +791,7 @@ function setupClaim({ cat, tpl, getData, lan }) {
       }
     };
     drawQR($('#done-qr'), phone);
+    $('#edit-later').hidden = !signIn;
     $('#claim-pick').hidden = true;
     $('#claim-done').hidden = false;
     sub.value = '';
