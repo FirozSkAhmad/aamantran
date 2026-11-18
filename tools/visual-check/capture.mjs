@@ -105,10 +105,18 @@ async function engagement(browser) {
   const rec = new Recorder(page, 'engagement');
   await rec.tick(2.6, { keep: false }); // the flowers settle in
   await rec.still('engagement-palace-start');
-  // (the invitation plays in steps for guests; the film runs through it in one go)
-  const scroll = (p) => page.evaluate((e) => window.__seek(e), p * p * (3 - 2 * p));
+  // The film plays the story at the pace a guest gets: the same legs as STOPS and LEGS in
+  // engagement-palace/js/main.js (units of the story, seconds), at an even pace with a
+  // rest at the first door. An eased sweep through the whole story made the doors, the
+  // walk and the gate rush by.
+  const seek = (units) => page.evaluate((e) => window.__seek(e), units / 100);
+  const leg = (from, to, seconds) => rec.tick(seconds, { each: (p) => seek(from + (to - from) * p) });
   await rec.tick(0.8);
-  await rec.tick(7.6, { each: scroll });
+  await leg(0, 30, 2.4); // the flowers part, to the first door
+  await rec.tick(1.2); // the guest's pause at the door
+  await leg(30, 53, 2.024); // the doors open
+  await leg(53, 84, 4); // through the doors, and the gate opens
+  await leg(84, 100, 3.52); // the invitation
   await rec.tick(2.6); // the petals settle on the finished card
   // the card still is the card alone: a falling petal caught mid-air can sit right over
   // the names or the venue, so the petal layer is hidden for this one picture
