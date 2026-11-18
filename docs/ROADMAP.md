@@ -617,6 +617,11 @@ never change under a customer.
           is live, `https://lovefinch.in` and `https://www.lovefinch.in`. Put the client ID
           in Vercel as `GOOGLE_CLIENT_ID`, add `SESSION_SECRET`, redeploy. The privacy page
           is already there for the consent screen.
+      - **Owner's bypass (18 Nov 2026):** `api/admin/sites.js` publishes or takes down an
+        invitation with no payment, for the people who run Lovefinch. Needs `ADMIN_KEY`
+        (24+ random characters) in Vercel, sent as `Authorization: Bearer <key>`; without
+        it every admin route answers 404. `POST {name, template, plan, data, replace}`,
+        `DELETE ?name=`.
       - **Still to build:** emailing the link (needs the domain and a mail service);
         renewing or extending an ended invitation.
       - **Setting it up (owner):**
