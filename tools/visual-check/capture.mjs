@@ -102,6 +102,8 @@ for i in range(k):
 
 async function engagement(browser) {
   const page = await openPage(browser, `${BASE}/engagement-palace/?tier=high`);
+  // the film is a preview, not the page: the sound button is left out of it (guests still have it)
+  await page.addStyleTag({ content: '#music { display: none !important; }' });
   const rec = new Recorder(page, 'engagement');
   await rec.tick(2.6, { keep: false }); // the flowers settle in
   await rec.still('engagement-palace-start');
