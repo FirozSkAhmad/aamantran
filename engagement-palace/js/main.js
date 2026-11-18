@@ -34,7 +34,7 @@ function deviceTier() {
 function when(d) {
   const date = new Date(d.date);
   const f = (o) => new Intl.DateTimeFormat(d.locale || 'en-IN', { timeZone: d.timezone || 'Asia/Kolkata', ...o }).format(date);
-  return { date, weekday: f({ weekday: 'long' }), dayMonth: f({ day: 'numeric', month: 'long' }), year: f({ year: 'numeric' }), time: f({ hour: 'numeric', minute: '2-digit' }) };
+  return { date, weekday: f({ weekday: 'long' }), dayMonth: f({ day: 'numeric', month: 'long' }), month: f({ month: 'long' }), year: f({ year: 'numeric' }), time: f({ hour: 'numeric', minute: '2-digit' }) };
 }
 
 function calendarFile(d, title) {
@@ -42,7 +42,14 @@ function calendarFile(d, title) {
   const end = new Date(start.getTime() + (d.hours || 4) * 3600e3);
   const stamp = (t) => t.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const esc = (s) => String(s || '').replace(/[\\,;]/g, (m) => `\\${m}`);
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Engagement Invitation//EN', 'BEGIN:VEVENT', `UID:${stamp(start)}-${Math.random().toString(36).slice(2)}@invitation`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`, `SUMMARY:${esc(title)}`, `LOCATION:${esc([d.venue?.name, d.venue?.city].filter(Boolean).join(', '))}`, `DESCRIPTION:${esc(location.href)}`, 'END:VEVENT', 'END:VCALENDAR'];
+  // When time is hidden, make the calendar event date-only as well.
+  const localDay = d.date.slice(0, 10);
+  const nextDay = new Date(`${localDay}T00:00:00Z`);
+  nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+  const slots = d.showTime === false
+    ? [`DTSTART;VALUE=DATE:${localDay.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${nextDay.toISOString().slice(0, 10).replace(/-/g, '')}`]
+    : [`DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Engagement Invitation//EN', 'BEGIN:VEVENT', `UID:${stamp(start)}-${Math.random().toString(36).slice(2)}@invitation`, `DTSTAMP:${stamp(new Date())}`, ...slots, `SUMMARY:${esc(title)}`, `LOCATION:${esc([d.venue?.name, d.venue?.city].filter(Boolean).join(', '))}`, `DESCRIPTION:${esc(location.href)}`, 'END:VEVENT', 'END:VCALENDAR'];
   return new Blob([lines.join('\r\n')], { type: 'text/calendar' });
 }
 
@@ -57,7 +64,7 @@ function fillCard(d, L) {
   $('.t-head').textContent = d.headline || 'are getting engaged';
   const w = when(d);
   $('.t-date .d1').textContent = `${w.dayMonth} ${w.year}`;
-  $('.t-date .d2').replaceChildren(w.weekday, document.createElement('i'), w.time);
+  $('.t-date .d2').replaceChildren(w.weekday, document.createElement('i'), d.showTime === false ? w.month : w.time);
   $('.t-venue').textContent = [d.venue?.name, d.venue?.city].filter(Boolean).join(', ');
   $('#hint span').textContent = L.hint;
   const query = d.venue?.mapQuery || $('.t-venue').textContent;
