@@ -67,21 +67,6 @@ textarea.input { min-height: 70px; resize: vertical; }
 .input[type="date"], .input[type="time"] { color-scheme: light; }
 .input[aria-invalid="true"] { border-bottom-color: var(--bad); }
 
-/* Engagement date: time is optional, with the month shown in its place. */
-.when-settings { display: grid; gap: 12px; }
-.month-preview { display: flex; align-items: center; min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--stone); color: var(--ink); font: 400 17px/1.4 var(--sans); }
-.time-option { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0 0; cursor: pointer; }
-.time-option-copy { display: grid; gap: 3px; min-width: 0; }
-.time-option-title { font-size: 14px; font-weight: 500; color: var(--ink); }
-.time-hint { font-size: 12px; line-height: 1.45; color: var(--ink-3); }
-.time-switch { position: relative; flex: none; display: inline-flex; align-items: center; }
-.time-switch input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 44px; height: 26px; cursor: pointer; }
-.time-track { position: relative; display: block; width: 44px; height: 26px; border: 1px solid var(--stone); border-radius: 999px; background: var(--ivory-2); transition: background .25s var(--ease), border-color .25s var(--ease); }
-.time-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink-3); transition: transform .25s var(--ease), background .25s var(--ease); }
-.time-switch input:checked + .time-track { border-color: var(--bordeaux); background: var(--bordeaux); }
-.time-switch input:checked + .time-track .time-thumb { transform: translateX(18px); background: var(--ivory); }
-.time-switch input:focus-visible + .time-track { outline: 2px solid var(--ink); outline-offset: 3px; }
-
 .themes { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .theme { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; font-size: 15px; color: var(--ink-3); }
 .theme input { position: absolute; opacity: 0; pointer-events: none; }

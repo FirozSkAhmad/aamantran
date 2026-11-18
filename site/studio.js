@@ -39,7 +39,7 @@ const field = (key, label, opts = {}) => ({ key, label, ...opts });
 const FORMS = {
   'engagement-palace': [
     { legend: 'Your names', items: [{ row: [field('couple.0', 'First name', { max: 24, required: true }), field('couple.1', 'Second name', { max: 24, required: true })], amp: true }, field('headline', 'Line under your names', { max: 40 })] },
-    { legend: 'When', items: [{ kind: 'when', key: 'date', required: true, showTimeOption: true }] },
+    { legend: 'When', items: [{ kind: 'when', key: 'date', required: true }] },
     { legend: 'Where', items: [field('venue.name', 'Venue', { max: 60 }), field('venue.city', 'City', { max: 40 })] },
   ],
   'wedding-gatefold': [
@@ -175,38 +175,7 @@ async function boot() {
     };
     date.addEventListener('input', update);
     time.addEventListener('input', update);
-    const dateField = el('label', { class: 'field' }, el('span', { class: 'lbl', text: 'Date' }), date);
-    const timeField = el('label', { class: 'field' }, el('span', { class: 'lbl', text: 'Time' }), time);
-    const row = el('div', { class: 'row' }, dateField, timeField);
-    if (!f.showTimeOption) return row;
-
-    // Keep the entered time when hidden, so switching it back on restores it.
-    const month = el('output', { class: 'month-preview', 'aria-live': 'polite' });
-    const monthField = el('div', { class: 'field' }, el('span', { class: 'lbl', text: 'Month' }), month);
-    row.append(monthField);
-    const showTime = el('input', { type: 'checkbox', role: 'switch', checked: data.showTime !== false, 'aria-label': 'Show time on invitation' });
-    const hint = el('small', { class: 'time-hint' });
-    const syncVisibility = () => {
-      timeField.hidden = !showTime.checked;
-      monthField.hidden = showTime.checked;
-      month.textContent = date.value
-        ? new Intl.DateTimeFormat(data.locale || 'en-IN', { month: 'long', timeZone: 'UTC' }).format(new Date(`${date.value}T00:00:00Z`))
-        : 'Choose a date';
-      hint.textContent = showTime.checked ? 'Guests will see the selected time.' : 'Guests will see the month instead of a time.';
-    };
-    date.addEventListener('input', syncVisibility);
-    showTime.addEventListener('change', () => {
-      data.showTime = showTime.checked;
-      syncVisibility();
-      changed();
-    });
-    syncVisibility();
-    return el('div', { class: 'when-settings' }, row,
-      el('label', { class: 'time-option' },
-        el('span', { class: 'time-option-copy' },
-          el('span', { class: 'time-option-title', text: 'Show time on invitation' }), hint),
-        el('span', { class: 'time-switch' },
-          showTime, el('span', { class: 'time-track', 'aria-hidden': 'true' }, el('span', { class: 'time-thumb' })))));
+    return el('div', { class: 'row' }, el('label', { class: 'field' }, el('span', { class: 'lbl', text: 'Date' }), date), el('label', { class: 'field' }, el('span', { class: 'lbl', text: 'Time' }), time));
   };
   const themeFor = (f) => {
     const box = el('div', { class: 'themes', role: 'radiogroup', 'aria-label': 'Colour' });
