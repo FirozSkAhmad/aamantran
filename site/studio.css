@@ -100,6 +100,21 @@ textarea.input { min-height: 70px; resize: vertical; }
 .input[type="date"], .input[type="time"] { color-scheme: light; }
 .input[aria-invalid="true"] { border-bottom-color: var(--bad); }
 
+/* Engagement invitations: show the time by default; switch it off for month-only. */
+.when-with-choice { display: grid; gap: 12px; }
+.month-readout { display: flex; align-items: center; min-height: 44px; border-bottom: 1px solid var(--stone); color: var(--ink); font: 400 17px/1.4 var(--sans); }
+.time-choice { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 4px; cursor: pointer; }
+.time-choice-copy { display: grid; gap: 3px; min-width: 0; }
+.time-choice-title { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.time-choice-help { font-size: 12px; line-height: 1.5; color: var(--ink-3); }
+.time-choice-switch { position: relative; display: inline-flex; flex: none; width: 44px; height: 26px; }
+.time-choice-switch input { position: absolute; inset: 0; z-index: 1; width: 44px; height: 26px; margin: 0; opacity: 0; cursor: pointer; }
+.time-choice-track { position: relative; display: block; width: 44px; height: 26px; border: 1px solid var(--stone); border-radius: 20px; background: var(--ivory-2); transition: background .25s var(--ease), border-color .25s var(--ease); }
+.time-choice-thumb { position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink-3); transition: transform .25s var(--ease), background .25s var(--ease); }
+.time-choice-switch input:checked + .time-choice-track { border-color: var(--bordeaux); background: var(--bordeaux); }
+.time-choice-switch input:checked + .time-choice-track .time-choice-thumb { transform: translateX(18px); background: var(--ivory); }
+.time-choice-switch input:focus-visible + .time-choice-track { outline: 2px solid var(--ink); outline-offset: 3px; }
+
 .themes { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .theme { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; font-size: 15px; color: var(--ink-3); }
 .theme input { position: absolute; opacity: 0; pointer-events: none; }

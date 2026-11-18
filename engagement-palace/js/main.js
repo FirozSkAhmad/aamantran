@@ -96,12 +96,26 @@ function calendarEvent(d) {
   };
 }
 const utc = (t) => t.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+// Date-only calendar entries when the invitation doesn't show a specific time.
+function calendarRange(d, ev) {
+  if (d.showTime !== false) return { start: utc(ev.start), end: utc(ev.end), allDay: false };
+  const localDate = d.date.slice(0, 10);
+  const tomorrow = new Date(`${localDate}T00:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  return {
+    start: localDate.replace(/-/g, ''),
+    end: tomorrow.toISOString().slice(0, 10).replace(/-/g, ''),
+    allDay: true,
+  };
+}
+
 
 // Apple Calendar and others: an .ics file, which an iPhone opens as "Add event".
 function calendarFile(d) {
   const ev = calendarEvent(d);
   const esc = (s) => String(s || '').replace(/[\\,;]/g, (m) => `\\${m}`).replace(/\n/g, '\\n');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Engagement Invitation//EN', 'BEGIN:VEVENT', `UID:${utc(ev.start)}-${Math.random().toString(36).slice(2)}@invitation`, `DTSTAMP:${utc(new Date())}`, `DTSTART:${utc(ev.start)}`, `DTEND:${utc(ev.end)}`, `SUMMARY:${esc(ev.title)}`, `LOCATION:${esc(ev.location)}`, `DESCRIPTION:${esc(ev.details)}`, 'END:VEVENT', 'END:VCALENDAR'];
+  const range = calendarRange(d, ev);
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Engagement Invitation//EN', 'BEGIN:VEVENT', `UID:${utc(ev.start)}-${Math.random().toString(36).slice(2)}@invitation`, `DTSTAMP:${utc(new Date())}`, ...(range.allDay ? [`DTSTART;VALUE=DATE:${range.start}`, `DTEND;VALUE=DATE:${range.end}`] : [`DTSTART:${range.start}`, `DTEND:${range.end}`]), `SUMMARY:${esc(ev.title)}`, `LOCATION:${esc(ev.location)}`, `DESCRIPTION:${esc(ev.details)}`, 'END:VEVENT', 'END:VCALENDAR'];
   return new Blob([lines.join('\r\n')], { type: 'text/calendar' });
 }
 
@@ -109,7 +123,8 @@ function calendarFile(d) {
 // a tab on a computer).
 function googleCalendarUrl(d) {
   const ev = calendarEvent(d);
-  const q = new URLSearchParams({ action: 'TEMPLATE', text: ev.title, dates: `${utc(ev.start)}/${utc(ev.end)}`, details: ev.details, location: ev.location, ctz: d.timezone || 'Asia/Kolkata' });
+  const range = calendarRange(d, ev);
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: ev.title, dates: `${range.start}/${range.end}`, details: ev.details, location: ev.location, ctz: d.timezone || 'Asia/Kolkata' });
   return `https://calendar.google.com/calendar/render?${q}`;
 }
 
@@ -151,7 +166,7 @@ function fillCard(d, L) {
   $('.t-date .mo').textContent = w.month;
   $('.t-date .wd').textContent = w.weekday;
   $('.t-date .dn').textContent = w.day;
-  $('.t-date .tm').textContent = w.time;
+  $('.t-date .tm').textContent = d.showTime === false ? w.month : w.time;
   $('.t-date .yr').textContent = w.year;
   $('.t-venue .vn').textContent = d.venue?.name || '';
   $('.t-venue .vc').textContent = d.venue?.city || '';
