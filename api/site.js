@@ -11,7 +11,7 @@ const html = (page) =>
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' },
   });
 
-export async function GET(request) {
+async function respond(request, head = false) {
   const url = new URL(request.url);
   const name = (url.searchParams.get('name') || '').toLowerCase();
   const home = `${url.origin}/`;
@@ -19,6 +19,13 @@ export async function GET(request) {
   if (!site) return notice(404, 'No invitation here yet', "This link isn't taken. It could be yours.", '', home);
   if (new Date(site.expiresAt) < new Date()) {
     return notice(410, 'This invitation has ended', 'Thank you for celebrating with us.', coupleNames(site.data), home);
+  }
+
+  // Share images use this existing function too, keeping within the hosting plan.
+  // The renderer is loaded only for the bot's image request, not a guest's page.
+  if (url.searchParams.get('image') === '1') {
+    const { shareImage } = await import('../shared/share-image.js');
+    return shareImage(site, head);
   }
 
   const res = await fetch(new URL(`/${site.template}/index.html`, url.origin));
@@ -31,7 +38,7 @@ export async function GET(request) {
   // The opening card is rendered for any link from its saved details. A new image
   // URL when those details change prevents a crawler reusing an older couple's card.
   const version = createHash('sha256').update(JSON.stringify([site.template, site.data.couple, site.data.headline, site.data.nameFont])).digest('hex').slice(0, 12);
-  const image = escape(`${url.origin}/api/share-image?name=${name}&v=${version}`);
+  const image = escape(`${url.origin}/api/site?name=${name}&image=1&v=${version}`);
   const sharing = `
   <meta property="og:type" content="website">
   <meta property="og:url" content="${escape(`${url.origin}/i/${name}/`)}">
@@ -54,8 +61,12 @@ export async function GET(request) {
   return html(page);
 }
 
+export function GET(request) {
+  return respond(request);
+}
+
 // Link-preview bots sometimes ask with HEAD before fetching the page.
 export async function HEAD(request) {
-  const res = await GET(request);
+  const res = await respond(request, true);
   return new Response(null, { status: res.status, headers: res.headers });
 }

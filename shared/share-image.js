@@ -2,10 +2,9 @@
 // card from the saved details, without a browser, a screenshot or a manual upload.
 import { readFileSync } from 'node:fs';
 import { ImageResponse } from '@vercel/og';
-import { NAME, readSiteFile } from './_lib.js';
-import { nameFont } from '../shared/name-fonts.js';
+import { nameFont } from './name-fonts.js';
 
-const serif = readFileSync(new URL('../shared/fonts/cormorant-italic.ttf', import.meta.url));
+const serif = readFileSync(new URL('./fonts/cormorant-italic.ttf', import.meta.url));
 const fonts = new Map();
 const svg = (body) => `data:image/svg+xml;base64,${Buffer.from(body).toString('base64')}`;
 // The same jali, gold, diamonds and rings as the invitation's opening curtain.
@@ -14,23 +13,13 @@ const rings = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 112"
 const ornament = svg(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="12" viewBox="0 0 120 12"><defs><linearGradient id="line" x1="0" y1="6" x2="104" y2="6" gradientUnits="userSpaceOnUse"><stop stop-color="#b0812a" stop-opacity="0"/><stop offset="1" stop-color="#b0812a"/></linearGradient></defs><path d="M0 6H104" stroke="url(#line)"/><path d="M113 1l5 5-5 5-5-5z" fill="#c99a3d"/><path d="M113 4l2 2-2 2-2-2z" fill="#fff3d6"/></svg>`);
 const el = (type, style, children, props = {}) => ({ type, props: { ...props, style, children } });
 
-async function invitation(request) {
-  const name = (new URL(request.url).searchParams.get('name') || '').toLowerCase();
-  const site = NAME.test(name) ? await readSiteFile(name) : null;
-  if (!site) return { error: 404 };
+export function shareImage(site, head = false) {
   const seconds = Math.floor((new Date(site.expiresAt) - Date.now()) / 1000);
-  if (seconds <= 0) return { error: 410 };
-  return { site, headers: { 'content-type': 'image/png', 'cache-control': `public, max-age=0, s-maxage=${Math.min(300, seconds)}`, 'x-content-type-options': 'nosniff' } };
-}
-
-const unavailable = (status) => new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
-
-export async function GET(request) {
-  const { site, headers, error } = await invitation(request);
-  if (error) return unavailable(error);
+  const headers = { 'content-type': 'image/png', 'cache-control': `public, max-age=0, s-maxage=${Math.max(0, Math.min(300, seconds))}`, 'x-content-type-options': 'nosniff' };
+  if (head) return new Response(null, { headers });
   const data = site.data;
   const font = nameFont(data.nameFont);
-  if (!fonts.has(font.id)) fonts.set(font.id, readFileSync(new URL(`../shared/fonts/${font.id}.ttf`, import.meta.url)));
+  if (!fonts.has(font.id)) fonts.set(font.id, readFileSync(new URL(`./fonts/${font.id}.ttf`, import.meta.url)));
   const names = (data.couple || []).map((n) => typeof n === 'string' ? n : n?.name || '').filter(Boolean);
   const stacked = names.join('').length > 28;
   const letters = stacked ? Math.max(...names.map((n) => n.length), 1) : Math.max(names.join('').length + 3, 1);
@@ -64,8 +53,3 @@ export async function GET(request) {
   return image;
 }
 
-// A bot's HEAD check doesn't need to render the image.
-export async function HEAD(request) {
-  const { headers, error } = await invitation(request);
-  return error ? unavailable(error) : new Response(null, { headers });
-}
