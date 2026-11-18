@@ -717,3 +717,11 @@ These came up in review. Keep them unless the owner says otherwise.
 - Published invitations now open directly at `/<name>`, including `/mubeen-and-shahid`. Generated live links, checkout results and Open Graph canonical URLs use the shorter address.
 - Existing `/i/<name>/` links continue to open the same invitation. The new route keeps static pages and assets in place; application and template names are reserved when choosing a link.
 - The development server accepts the same short paths and preserves relative template assets. Routing and URL generation were checked alongside the existing WhatsApp image.
+
+
+### Exact venue links and mobile calendars (19 November 2026)
+
+- Palace Courtyard preserves Google place-share links (`share.google`) as supplied, alongside Maps short links and full Maps URLs. Mubeen & Shahid’s venue is restored to the owner’s original share link instead of converting its knowledge ID into an unsupported Maps URL.
+- Save the date is a real event link: Android requests Google Calendar with a filled-in web editor as fallback; Apple devices open a standard event file; desktop browsers use the Google Calendar editor. Guests confirm the event in their calendar.
+- Published invitations expose `/<name>/event.ics` through the existing backend function, including the legacy `/i/<name>/event.ics` route. The file includes the exact venue link, correct UTC start/end, stable event ID, escaped text and UTF-8 line folding. Apple uses an inline HTTPS event file rather than a forced Blob download.
+- Button checks cover shared-place URLs, device-specific calendar links, complete event details and native-link gestures; server checks cover event MIME/filename, HEAD and expired/missing invitations.

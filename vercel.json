@@ -2,6 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["bom1"],
   "rewrites": [
+    { "source": "/:name([a-z0-9][a-z0-9-]{1,38}[a-z0-9])/event.ics", "destination": "/api/site?name=:name&calendar=1" },
+    { "source": "/i/:name/event.ics", "destination": "/api/site?name=:name&calendar=1" },
     { "source": "/i/:name", "destination": "/api/site?name=:name" },
     { "source": "/i/:name/", "destination": "/api/site?name=:name" },
     { "source": "/:name([a-z0-9][a-z0-9-]{1,38}[a-z0-9])", "destination": "/api/site?name=:name" },

@@ -5,6 +5,7 @@
 // and a <base> so the template's own files load from its folder.
 import { catalog, coupleNames, escape, liveUrl, notice, readSiteFile, NAME } from './_lib.js';
 import { createHash } from 'node:crypto';
+import { calendarText } from '../shared/invitation-actions.js';
 
 const html = (page) =>
   new Response(page, {
@@ -28,6 +29,12 @@ async function respond(request, head = false) {
     return shareImage(site, head);
   }
 
+  if (url.searchParams.get('calendar') === '1') {
+    return new Response(head ? null : calendarText(site.data, liveUrl(name, request)), {
+      headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `inline; filename="${name}.ics"`, 'Cache-Control': 'no-store' },
+    });
+  }
+
   const res = await fetch(new URL(`/${site.template}/index.html`, url.origin));
   if (!res.ok) return notice(503, 'This invitation is resting', 'Please try again in a moment.', '', home);
   const data = { ...site.data, brand: { name: process.env.SITE_DOMAIN || catalog.brand.domain, url: home } };
@@ -40,6 +47,7 @@ async function respond(request, head = false) {
   const version = createHash('sha256').update(JSON.stringify([site.template, site.data.couple, site.data.headline, site.data.nameFont])).digest('hex').slice(0, 12);
   const image = escape(`${url.origin}/api/site?name=${name}&image=1&v=${version}`);
   const sharing = `
+  <link rel="alternate" type="text/calendar" href="${escape(`${url.origin}/${name}/event.ics`)}">
   <meta property="og:type" content="website">
   <meta property="og:url" content="${escape(liveUrl(name, request))}">
   <meta property="og:site_name" content="${escape(catalog.brand.name)}">

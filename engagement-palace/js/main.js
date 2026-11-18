@@ -40,6 +40,7 @@ const SOUNDS = {
 const CUES = [[1, 29, 'swoosh', 'swoosh'], [30.6, 51, 'deep', 'deep'], [70, 83, 'light', 'light'], [82.5, 92, 'twinkles', null]];
 import { loadInvite, listenToStudio, tellStudio } from '/shared/invite-source.js';
 import { useNameFont } from '/shared/name-fonts.js';
+import { mapsLink, calendarText, calendarPlatform, googleCalendarUrl, googleCalendarAppUrl } from '/shared/invitation-actions.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -82,73 +83,24 @@ function when(d) {
   return { date, weekday: f({ weekday: 'long' }), day: f({ day: 'numeric' }), month: f({ month: 'long' }), year: f({ year: 'numeric' }), time: f({ hour: 'numeric', minute: '2-digit' }) };
 }
 
-// The event as calendars want it: title, start and end, place, and a line with the
-// invitation's own link.
-function calendarEvent(d) {
-  const [a, b] = d.couple;
-  const start = new Date(d.date);
-  return {
-    title: `${a} & ${b} · Engagement`,
-    start,
-    end: new Date(start.getTime() + (d.hours || 4) * 3600e3),
-    location: [d.venue?.name, d.venue?.city].filter(Boolean).join(', '),
-    details: `${a} & ${b} invite you to their engagement.\n${location.href.split('#')[0]}`,
-  };
+// The same event link is used by the card, Google Calendar and the .ics file.
+let calendarObjectUrl;
+function setCalendarLink(data) {
+  const link = $('#cal');
+  const invite = $('meta[property="og:url"]')?.content || location.href.split('#')[0];
+  const platform = calendarPlatform(navigator);
+  if (calendarObjectUrl) { URL.revokeObjectURL(calendarObjectUrl); calendarObjectUrl = null; }
+  if (platform === 'apple') {
+    const hosted = $('link[rel="alternate"][type="text/calendar"]')?.href;
+    calendarObjectUrl = hosted ? null : URL.createObjectURL(new Blob([calendarText(data, invite)], { type: 'text/calendar;charset=utf-8' }));
+    link.href = hosted || calendarObjectUrl;
+    link.removeAttribute('target');
+  } else {
+    link.href = platform === 'android' ? googleCalendarAppUrl(data, invite) : googleCalendarUrl(data, invite);
+    link.target = platform === 'android' ? '_self' : '_blank';
+  }
+  link.rel = 'noopener';
 }
-const utc = (t) => t.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-// Date-only calendar entries when the invitation doesn't show a specific time.
-function calendarRange(d, ev) {
-  if (d.showTime !== false) return { start: utc(ev.start), end: utc(ev.end), allDay: false };
-  const localDate = d.date.slice(0, 10);
-  const tomorrow = new Date(`${localDate}T00:00:00Z`);
-  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-  return {
-    start: localDate.replace(/-/g, ''),
-    end: tomorrow.toISOString().slice(0, 10).replace(/-/g, ''),
-    allDay: true,
-  };
-}
-
-
-// Apple Calendar and others: an .ics file, which an iPhone opens as "Add event".
-function calendarFile(d) {
-  const ev = calendarEvent(d);
-  const esc = (s) => String(s || '').replace(/[\\,;]/g, (m) => `\\${m}`).replace(/\n/g, '\\n');
-  const range = calendarRange(d, ev);
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Engagement Invitation//EN', 'BEGIN:VEVENT', `UID:${utc(ev.start)}-${Math.random().toString(36).slice(2)}@invitation`, `DTSTAMP:${utc(new Date())}`, ...(range.allDay ? [`DTSTART;VALUE=DATE:${range.start}`, `DTEND;VALUE=DATE:${range.end}`] : [`DTSTART:${range.start}`, `DTEND:${range.end}`]), `SUMMARY:${esc(ev.title)}`, `LOCATION:${esc(ev.location)}`, `DESCRIPTION:${esc(ev.details)}`, 'END:VEVENT', 'END:VCALENDAR'];
-  return new Blob([lines.join('\r\n')], { type: 'text/calendar' });
-}
-
-// Google Calendar: opens with the event filled in, ready to save (the app on Android,
-// a tab on a computer).
-function googleCalendarUrl(d) {
-  const ev = calendarEvent(d);
-  const range = calendarRange(d, ev);
-  const q = new URLSearchParams({ action: 'TEMPLATE', text: ev.title, dates: `${range.start}/${range.end}`, details: ev.details, location: ev.location, ctz: d.timezone || 'Asia/Kolkata' });
-  return `https://calendar.google.com/calendar/render?${q}`;
-}
-
-// Directions open Google Maps: the couple's own Maps link when they gave one (only a
-// real Google Maps address is trusted), otherwise directions to whatever they typed, or
-// to the venue by name. Phones open the Maps app; computers open a tab.
-function mapsLink(venue = {}) {
-  const given = String(venue.map || '').trim();
-  try {
-    const u = new URL(given);
-    const host = u.hostname.toLowerCase();
-    const isMaps =
-      u.protocol === 'https:' &&
-      (host === 'maps.app.goo.gl' ||
-        (host === 'goo.gl' && u.pathname.startsWith('/maps')) ||
-        /^maps\.google\.[a-z.]+$/.test(host) ||
-        (/^(www\.)?google\.[a-z.]+$/.test(host) && u.pathname.startsWith('/maps')));
-    if (isMaps) return u.href;
-  } catch {}
-  const place = (given && !/^[a-z]+:/i.test(given) ? given : '') || venue.mapQuery || [venue.name, venue.city].filter(Boolean).join(', ');
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`;
-}
-
-const onIPhone = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 // Fills the card. Customer text only ever goes in through textContent. Runs again
 // whenever the studio sends new details, so it replaces rather than appends.
@@ -179,9 +131,7 @@ function fillCard(d, L) {
   dir.href = mapsLink(d.venue);
   dir.querySelector('span').textContent = L.directions;
   $('#cal span').textContent = L.saveDate;
-  $('#cal-sheet [data-cal="apple"]').textContent = L.appleCalendar;
-  $('#cal-sheet [data-cal="google"]').textContent = L.googleCalendar;
-  $('#cal-sheet [data-cal="close"]').textContent = L.notNow;
+  setCalendarLink(d);
   // "Crafted with love by" and the site's name, underlined so it reads as a link. With
   // no address of its own (the sample invitation) it opens this site's home page; it
   // used to be "#", so a tap went nowhere.
@@ -279,30 +229,7 @@ async function boot() {
   let L = { ...LABELS, ...data.labels };
   let days = fillCard(data, L);
   document.documentElement.classList.toggle('low', deviceTier() === 'low');
-  // Save the date: straight to Google Calendar, or on an iPhone a choice of its own
-  // calendar or Google's.
-  const sheet = $('#cal-sheet');
-  const toGoogle = () => window.open(googleCalendarUrl(data), '_blank', 'noopener');
-  const toApple = () => {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(calendarFile(data));
-    link.download = 'engagement.ics';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-  };
-  $('#cal').addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (onIPhone()) sheet.hidden = !sheet.hidden;
-    else toGoogle();
-  });
-  sheet.addEventListener('click', (e) => {
-    const pick = e.target.closest('[data-cal]')?.dataset.cal;
-    e.stopPropagation();
-    if (pick === 'apple') toApple();
-    if (pick === 'google') toGoogle();
-    if (pick) sheet.hidden = true;
-  });
-  addEventListener('click', () => (sheet.hidden = true));
+  $('#cal').addEventListener('click', (e) => e.stopPropagation());
   // the names' hand, the one the couple chose, before anything is measured
   await useNameFont(data.nameFont);
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]);
