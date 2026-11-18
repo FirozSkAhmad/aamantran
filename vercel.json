@@ -3,6 +3,8 @@
   "regions": ["bom1"],
   "rewrites": [
     { "source": "/i/:name", "destination": "/api/site?name=:name" },
-    { "source": "/i/:name/", "destination": "/api/site?name=:name" }
+    { "source": "/i/:name/", "destination": "/api/site?name=:name" },
+    { "source": "/:name([a-z0-9][a-z0-9-]{1,38}[a-z0-9])", "destination": "/api/site?name=:name" },
+    { "source": "/:name([a-z0-9][a-z0-9-]{1,38}[a-z0-9])/", "destination": "/api/site?name=:name" }
   ]
 }

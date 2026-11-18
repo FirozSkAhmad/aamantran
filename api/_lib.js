@@ -12,7 +12,8 @@ export const sql = neon(process.env.DATABASE_URL);
 
 export const DRAFT_ID = /^[\w-]{4,32}$/;
 export const NAME = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/; // 3 to 40 characters
-const RESERVED = new Set(['www', 'app', 'api', 'admin', 'mail', 'studio', 'help', 'support', 'blog', 'static', 'assets', 'cdn', 'dev', 'test', 'demo', 'shop', 'pay']);
+// Invitation names now share the root with the studio, account and template pages.
+const RESERVED = new Set(['www', 'app', 'api', 'admin', 'mail', 'studio', 'help', 'support', 'blog', 'static', 'assets', 'cdn', 'dev', 'test', 'demo', 'shop', 'pay', 'account', 'privacy', 'site', 'shared', 'data', 'docs', 'db', 'art', 'tools', 'engagement-dawn', 'engagement-royal', 'wedding-gatefold', ...catalog.templates.map((t) => t.id)]);
 const MAX_BODY = 200_000;
 const ready = new Set(catalog.templates.filter((t) => t.ready).map((t) => t.id));
 
@@ -45,7 +46,7 @@ export async function nameProblem(name) {
 // wildcard record) that's its own subdomain; until then a path on this site.
 export function liveUrl(name, request) {
   const domain = process.env.SITE_DOMAIN;
-  return domain ? `https://${name}.${domain}/` : `${new URL(request.url).origin}/i/${name}/`;
+  return domain ? `https://${name}.${domain}/` : `${new URL(request.url).origin}/${name}`;
 }
 
 // The copy of a published site that guests' visits read.

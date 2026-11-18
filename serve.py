@@ -3,7 +3,7 @@
 # Serves the landing page, the studio and the templates; keeps drafts and published
 # invitations as JSON files under data/; and opens each published invitation at its
 # own address: name.localhost:5180 (exactly how name.lovefinch.in will work once a
-# wildcard DNS record points at the real server) or /i/name/ (for phones on the
+# wildcard DNS record points at the real server) or /name/ (for phones on the
 # same Wi-Fi, which can't resolve .localhost names).
 #
 #   python serve.py 5180          this computer only
@@ -29,7 +29,7 @@ DATA = ROOT / "data"
 CATALOG = ROOT / "site" / "catalog.json"
 NAME = re.compile(r"^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$")  # 3 to 40 characters
 DRAFT_ID = re.compile(r"^[\w-]{4,32}$")
-RESERVED = {"www", "app", "api", "admin", "mail", "studio", "help", "support", "blog", "static", "assets", "cdn", "dev", "test", "demo", "shop", "pay"}
+RESERVED = {"www", "app", "api", "admin", "mail", "studio", "help", "support", "blog", "static", "assets", "cdn", "dev", "test", "demo", "shop", "pay", "account", "privacy", "site", "shared", "data", "docs", "db", "art", "tools", "engagement-dawn", "engagement-royal", "wedding-gatefold"}
 MAX_BODY = 200_000
 TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".html": "text/html",
          ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg", ".m4a": "audio/mp4",
@@ -74,7 +74,7 @@ def read_record(folder, key):
 def name_problem(name):
     if not NAME.match(name or ""):
         return "Use 3 to 40 small letters, numbers or hyphens, starting and ending with a letter or number."
-    if name in RESERVED:
+    if name in RESERVED or (ROOT / name).exists() or name in {t["id"] for t in catalog()["templates"]}:
         return "That name is reserved. Try another."
     if (DATA / "sites" / f"{name}.json").exists():
         return "Someone already has that link. Try another."
@@ -208,6 +208,11 @@ p{{margin:0 0 8px}} a{{color:#141210;text-underline-offset:5px}}</style></head>
             if m.group(2) is None:  # keep a trailing slash so the page's relative links resolve
                 return self.send(301, b"", "text/plain", {"Location": f"/i/{m.group(1)}/"})
             return self.serve_site(m.group(1), m.group(2))
+        m = re.match(r"^/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])(/.*)?$", path)
+        if m and m.group(1) not in RESERVED and not (ROOT / m.group(1)).exists():
+            if m.group(2) is None:
+                return self.send(301, b"", "text/plain", {"Location": f"/{m.group(1)}/"})
+            return self.serve_site(m.group(1), m.group(2))
         if path == "/api/orders":
             return self.json(200, {"payments": False})  # no Razorpay on this computer
         if path == "/api/auth":
@@ -222,7 +227,7 @@ p{{margin:0 0 8px}} a{{color:#141210;text-underline-offset:5px}}</style></head>
                 rec = read_record("sites", f.stem)
                 if rec and rec.get("email") == user["email"]:
                     mine.append({"name": rec["name"], "template": rec["template"], "plan": rec["plan"], "couple": couple_names(rec["data"]),
-                                 "expiresAt": rec["expiresAt"], "live": f"https://{rec['name']}.{catalog()['brand']['domain']}/", "path": f"/i/{rec['name']}/"})
+                                 "expiresAt": rec["expiresAt"], "live": f"https://{rec['name']}.{catalog()['brand']['domain']}/", "path": f"/{rec['name']}/"})
             return self.json(200, {"invitations": mine})
         m = re.match(r"^/api/my/([^/]+)$", path)
         if m:
@@ -253,6 +258,7 @@ p{{margin:0 0 8px}} a{{color:#141210;text-underline-offset:5px}}</style></head>
         self.send_file(target)
 
     def serve_site(self, name, rest):
+        self._serving_invitation = True
         record = read_record("sites", name) if NAME.match(name) else None
         if not record:
             return self.notice(404, "No invitation here yet", "This link isn't taken. It could be yours.")
@@ -274,7 +280,7 @@ p{{margin:0 0 8px}} a{{color:#141210;text-underline-offset:5px}}</style></head>
 
     def end_headers(self):
         # invitations are private: shared by link, never listed by search engines
-        if self.site_name() or self.path.startswith("/i/"):
+        if self.site_name() or self.path.startswith("/i/") or getattr(self, "_serving_invitation", False):
             self.send_header("X-Robots-Tag", "noindex, nofollow")
         super().end_headers()
 
@@ -379,7 +385,7 @@ p{{margin:0 0 8px}} a{{color:#141210;text-underline-offset:5px}}</style></head>
                     json.dump(record, f, ensure_ascii=False)
             except FileExistsError:
                 return self.json(409, {"error": "Someone took that link a moment ago. Try another."})
-            return self.json(201, {"name": name, "expiresAt": record["expiresAt"], "path": f"/i/{name}/",
+            return self.json(201, {"name": name, "expiresAt": record["expiresAt"], "path": f"/{name}/",
                                    "local": f"http://{name}.localhost:{PORT}/", "live": f"https://{name}.{cat['brand']['domain']}/"})
         self.not_found()
 

@@ -710,3 +710,10 @@ These came up in review. Keep them unless the owner says otherwise.
 - The image uses the invitation’s ivory opening card, gold double border, diamond rings and heading ornaments, with centered names. The share image leaves out the opening button and sound note.
 - All nine name fonts and their OFL licences are bundled so previews render without a live font download. Long names switch to two centered lines. Image caching lasts up to five minutes and ends with the invitation; the metadata image URL changes when the displayed details change.
 - Verified all nine fonts, long names, an empty headline, PNG size/dimensions, GET/HEAD, missing/expired links, escaped user text and automatic image versioning.
+
+
+### Short invitation links (19 November 2026)
+
+- Published invitations now open directly at `/<name>`, including `/mubeen-and-shahid`. Generated live links, checkout results and Open Graph canonical URLs use the shorter address.
+- Existing `/i/<name>/` links continue to open the same invitation. The new route keeps static pages and assets in place; application and template names are reserved when choosing a link.
+- The development server accepts the same short paths and preserves relative template assets. Routing and URL generation were checked alongside the existing WhatsApp image.

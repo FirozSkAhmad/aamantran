@@ -37,5 +37,5 @@ export async function POST(request) {
 
   await saveSiteFile(name, { name, template: body.template, plan: plan.id, data: body.data, createdAt: created.toISOString(), expiresAt: expires.toISOString() });
   const live = liveUrl(name, request);
-  return json(201, { name, expiresAt: expires.toISOString(), path: `/i/${name}/`, live, local: live });
+  return json(201, { name, expiresAt: expires.toISOString(), path: `/${name}`, live, local: live });
 }

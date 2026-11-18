@@ -3,7 +3,7 @@
 // to a browser. Test keys (rzp_test_…) and live keys work the same way: going live
 // is swapping the keys.
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { catalog, coupleNames, saveSiteFile, sql, token } from './_lib.js';
+import { catalog, coupleNames, liveUrl, saveSiteFile, sql, token } from './_lib.js';
 
 export const keyId = () => process.env.RAZORPAY_KEY_ID || '';
 const keySecret = () => process.env.RAZORPAY_KEY_SECRET || '';
@@ -49,13 +49,9 @@ export async function publishPaid(orderId, paymentId, request) {
   const [order] = await sql`select * from orders where id = ${orderId}`;
   if (!order) return { error: 'We could not find that order.', status: 404 };
   const plan = catalog.plans.find((p) => p.id === order.plan);
-  const live = (name) => {
-    const domain = process.env.SITE_DOMAIN;
-    return domain ? `https://${name}.${domain}/` : `${new URL(request.url).origin}/i/${name}/`;
-  };
   if (order.status === 'paid') {
     const [site] = await sql`select expires_at from sites where name = ${order.name}`;
-    return { name: order.name, expiresAt: site?.expires_at, path: `/i/${order.name}/`, live: live(order.name) };
+    return { name: order.name, expiresAt: site?.expires_at, path: `/${order.name}`, live: liveUrl(order.name, request) };
   }
   // claim the order first: only one of two simultaneous calls gets past this
   const [claimed] = await sql`update orders set status = 'paid', payment_id = ${paymentId}, paid_at = now() where id = ${orderId} and status = 'created' returning id`;
@@ -79,5 +75,5 @@ export async function publishPaid(orderId, paymentId, request) {
   }
   await sql`insert into payments (id, site_name, provider_ref, amount, status) values (${token(9)}, ${order.name}, ${paymentId}, ${order.amount}, 'paid')`;
   await saveSiteFile(order.name, { name: order.name, template: order.template_id, plan: order.plan, data: order.data, createdAt: created.toISOString(), expiresAt: expires.toISOString() });
-  return { name: order.name, expiresAt: expires.toISOString(), path: `/i/${order.name}/`, live: live(order.name), names: coupleNames(order.data) };
+  return { name: order.name, expiresAt: expires.toISOString(), path: `/${order.name}`, live: liveUrl(order.name, request), names: coupleNames(order.data) };
 }

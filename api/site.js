@@ -1,9 +1,9 @@
-// GET /i/:name/ (rewritten here by vercel.json): a guest opens a published invitation.
+// GET /:name (and legacy /i/:name/), rewritten here by vercel.json.
 // Reads only the site's copy in Blob storage, never the database, so a sleeping
 // free-tier database can't slow a guest down. The template page comes with the
 // details inlined (no second request), the title and description WhatsApp shows,
 // and a <base> so the template's own files load from its folder.
-import { catalog, coupleNames, escape, notice, readSiteFile, NAME } from './_lib.js';
+import { catalog, coupleNames, escape, liveUrl, notice, readSiteFile, NAME } from './_lib.js';
 import { createHash } from 'node:crypto';
 
 const html = (page) =>
@@ -41,7 +41,7 @@ async function respond(request, head = false) {
   const image = escape(`${url.origin}/api/site?name=${name}&image=1&v=${version}`);
   const sharing = `
   <meta property="og:type" content="website">
-  <meta property="og:url" content="${escape(`${url.origin}/i/${name}/`)}">
+  <meta property="og:url" content="${escape(liveUrl(name, request))}">
   <meta property="og:site_name" content="${escape(catalog.brand.name)}">
   <meta property="og:image" content="${image}">
   <meta property="og:image:secure_url" content="${image}">
