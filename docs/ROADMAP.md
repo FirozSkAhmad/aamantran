@@ -702,3 +702,11 @@ These came up in review. Keep them unless the owner says otherwise.
 - **Work happens in the GitHub repo** (`FirozSkAhmad/aamantran`). The owner runs it
   locally from `D:\Dev\Projects\aamantran` on Windows, using `git pull` then
   `python serve.py 5180`.
+
+
+### Automatic WhatsApp opening cards (19 November 2026)
+
+- Every published invitation now supplies a 1200 × 630 PNG at `/api/share-image?name=…`, generated from its saved names, headline and chosen name font. Existing and new links use the same automatic route.
+- The image uses the invitation’s ivory opening card, gold double border, diamond rings and heading ornaments, with centered names. The share image leaves out the opening button and sound note.
+- All nine name fonts and their OFL licences are bundled so previews render without a live font download. Long names switch to two centered lines. Image caching lasts up to five minutes and ends with the invitation; the metadata image URL changes when the displayed details change.
+- Verified all nine fonts, long names, an empty headline, PNG size/dimensions, GET/HEAD, missing/expired links, escaped user text and automatic image versioning.

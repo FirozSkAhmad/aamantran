@@ -4,8 +4,9 @@
   "type": "module",
   "description": "The backend for the hosted site (api/ on Vercel, db/ for the database). The website itself has no build step.",
   "dependencies": {
+    "@neondatabase/serverless": "1.2.0",
     "@vercel/blob": "2.8.2",
-    "@neondatabase/serverless": "1.2.0"
+    "@vercel/og": "0.11.1"
   },
   "scripts": {
     "migrate": "node db/migrate.mjs"

@@ -4,6 +4,7 @@
 // details inlined (no second request), the title and description WhatsApp shows,
 // and a <base> so the template's own files load from its folder.
 import { catalog, coupleNames, escape, notice, readSiteFile, NAME } from './_lib.js';
+import { createHash } from 'node:crypto';
 
 const html = (page) =>
   new Response(page, {
@@ -27,11 +28,29 @@ export async function GET(request) {
   const inline = JSON.stringify(data).replace(/</g, '\\u003c');
   const names = escape(coupleNames(site.data));
   const line = escape(site.data.headline || 'You are invited');
+  // The opening card is rendered for any link from its saved details. A new image
+  // URL when those details change prevents a crawler reusing an older couple's card.
+  const version = createHash('sha256').update(JSON.stringify([site.template, site.data.couple, site.data.headline, site.data.nameFont])).digest('hex').slice(0, 12);
+  const image = escape(`${url.origin}/api/share-image?name=${name}&v=${version}`);
+  const sharing = `
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="${escape(`${url.origin}/i/${name}/`)}">
+  <meta property="og:site_name" content="${escape(catalog.brand.name)}">
+  <meta property="og:image" content="${image}">
+  <meta property="og:image:secure_url" content="${image}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${names} — invitation opening card">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${names}">
+  <meta name="twitter:description" content="${line}">
+  <meta name="twitter:image" content="${image}">`;
   const page = (await res.text())
-    .replace(/<head>/i, `<head>\n  <base href="/${site.template}/">\n  <script type="application/json" id="invite-data">${inline}</script>`)
-    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${names}</title>`)
-    .replace(/(<meta property="og:title" content=")[^"]*/i, `$1${names}`)
-    .replace(/(<meta property="og:description" content=")[^"]*/i, `$1${line}`);
+    .replace(/<head>/i, () => `<head>\n  <base href="/${site.template}/">\n  <script type="application/json" id="invite-data">${inline}</script>${sharing}`)
+    .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${names}</title>`)
+    .replace(/(<meta property="og:title" content=")[^"]*/i, (_, tag) => `${tag}${names}`)
+    .replace(/(<meta property="og:description" content=")[^"]*/i, (_, tag) => `${tag}${line}`);
   return html(page);
 }
 
