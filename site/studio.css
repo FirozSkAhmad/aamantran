@@ -100,9 +100,8 @@ textarea.input { min-height: 70px; resize: vertical; }
 .input[type="date"], .input[type="time"] { color-scheme: light; }
 .input[aria-invalid="true"] { border-bottom-color: var(--bad); }
 
-/* Engagement invitations: show the time by default; switch it off for month-only. */
+/* Engagement invitations: time is optional; the month appears only once on the card. */
 .when-with-choice { display: grid; gap: 12px; }
-.month-readout { display: flex; align-items: center; min-height: 44px; border-bottom: 1px solid var(--stone); color: var(--ink); font: 400 17px/1.4 var(--sans); }
 .time-choice { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 4px; cursor: pointer; }
 .time-choice-copy { display: grid; gap: 3px; min-width: 0; }
 .time-choice-title { font-size: 14px; font-weight: 500; color: var(--ink-2); }

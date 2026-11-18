@@ -293,19 +293,12 @@ async function boot() {
     // Time is on for existing and new invitations unless a customer turns it off.
     // Keep the chosen time even while hidden, so it returns if they switch back on.
     const showTime = el('input', { type: 'checkbox', role: 'switch', checked: data.showTime !== false, 'aria-label': 'Show time on invitation' });
-    const month = el('output', { class: 'month-readout', 'aria-live': 'polite' });
-    const monthField = el('div', { class: 'field' }, el('span', { class: 'lbl', text: 'Month' }), month);
     const help = el('small', { class: 'time-choice-help' });
-    row.append(monthField);
     const renderTimeChoice = () => {
       timeField.hidden = !showTime.checked;
-      monthField.hidden = showTime.checked;
-      month.textContent = date.value
-        ? new Intl.DateTimeFormat(data.locale || 'en-IN', { month: 'long', timeZone: 'UTC' }).format(new Date(`${date.value}T00:00:00Z`))
-        : 'Choose a date';
-      help.textContent = showTime.checked ? 'Show the selected time to guests' : 'Show the month instead of the time';
+      dateField.style.gridColumn = showTime.checked ? '' : '1 / -1';
+      help.textContent = showTime.checked ? 'Show the selected time to guests' : 'Guests will see the date without a time';
     };
-    date.addEventListener('input', renderTimeChoice);
     showTime.addEventListener('change', () => {
       data.showTime = showTime.checked;
       renderTimeChoice();

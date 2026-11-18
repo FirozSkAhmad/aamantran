@@ -172,7 +172,9 @@ function fillCard(d, L) {
   $('.t-date .mo').textContent = w.month;
   $('.t-date .wd').textContent = w.weekday;
   $('.t-date .dn').textContent = w.day;
-  $('.t-date .tm').textContent = d.showTime === false ? w.month : w.time;
+  const showTime = d.showTime !== false;
+  $('.t-date .tm').textContent = showTime ? w.time : '';
+  $('.t-date').classList.toggle('no-time', !showTime);
   $('.t-date .yr').textContent = w.year;
   $('.t-venue .vn').textContent = d.venue?.name || '';
   $('.t-venue .vc').textContent = d.venue?.city || '';
