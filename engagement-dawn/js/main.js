@@ -173,7 +173,7 @@ function fillCard(d, L) {
   $('.t-date .wd').textContent = w.weekday;
   $('.t-date .dn').textContent = w.day;
   const showTime = d.showTime !== false;
-  $('.t-date .tm').textContent = showTime ? w.time : '';
+  $('.t-date .tm').textContent = showTime ? w.time : w.month;
   $('.t-date').classList.toggle('no-time', !showTime);
   $('.t-date .yr').textContent = w.year;
   $('.t-venue .vn').textContent = d.venue?.name || '';
