@@ -599,8 +599,26 @@ never change under a customer.
           secret is set; the signature check is covered by the 24 checks).
       - **Test data:** each test order leaves a row in `orders` and the paid one a
         `paytest-…` site; clear them when done (they are harmless).
-      - **Still to build:** emailing the link and the edit access (needs the domain and a
-        mail service), and re-opening an invitation to edit it by email.
+      - **Google sign-in and editing (18 Nov 2026):** before paying, the studio asks the
+        customer to sign in with Google; that account's email owns the invitation
+        (`sites.email`), so it replaces the typed email. `api/auth.js` (GET who/config,
+        POST a Google credential, DELETE sign out) keeps the session in a signed cookie
+        (`api/_auth.js`); `api/my/` lists, reads and saves the signed-in owner's
+        invitations (same link, design and end date; details only); `/account/` lists them
+        and `/studio/?edit=name` changes one. Off until `GOOGLE_CLIENT_ID` and
+        `SESSION_SECRET` (24+ random characters) are set in Vercel; until then the typed
+        email works as before. `serve.py` mirrors it (`GOOGLE_CLIENT_ID`, or `DEV_LOGIN=1`
+        to sign in with any email on this computer). Tested: session signing, forged and
+        expired tokens, wrong audience, cross-origin writes (16 checks, Google mocked);
+        the studio dialog, account page and edit mode in a browser against `serve.py`.
+        **Not yet run against the real database or Google** (no credentials here).
+        - **Google setup (owner):** Cloud Console, Credentials, OAuth client ID (Web).
+          Authorised JavaScript origins: `https://aamantran-studio.vercel.app` and, once it
+          is live, `https://lovefinch.in` and `https://www.lovefinch.in`. Put the client ID
+          in Vercel as `GOOGLE_CLIENT_ID`, add `SESSION_SECRET`, redeploy. The privacy page
+          is already there for the consent screen.
+      - **Still to build:** emailing the link (needs the domain and a mail service);
+        renewing or extending an ended invitation.
       - **Setting it up (owner):**
         1. Razorpay dashboard, switch to **Test Mode**; Account & Settings, API Keys,
            Generate Test Key. This gives a Key ID (`rzp_test_…`) and a Key Secret.
