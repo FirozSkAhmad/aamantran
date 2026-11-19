@@ -1,6 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["bom1"],
+  "headers": [
+    { "source": "/admin/:path*", "headers": [
+      { "key": "Cache-Control", "value": "private, no-store" },
+      { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+      { "key": "Cross-Origin-Opener-Policy", "value": "same-origin-allow-popups" },
+      { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" }
+    ] }
+  ],
   "rewrites": [
     { "source": "/:name([a-z0-9][a-z0-9-]{1,38}[a-z0-9])/event.ics", "destination": "/api/site?name=:name&calendar=1" },
     { "source": "/i/:name/event.ics", "destination": "/api/site?name=:name&calendar=1" },

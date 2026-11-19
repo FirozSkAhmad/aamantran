@@ -14,6 +14,11 @@ const html = (page) =>
 
 async function respond(request, head = false) {
   const url = new URL(request.url);
+  if (url.searchParams.has('admin')) {
+    const { adminGet } = await import('./_analytics.js');
+    try { return await adminGet(request); }
+    catch { return Response.json({ error: 'Analytics is temporarily unavailable. Please try again.' }, { status: 503, headers: { 'Cache-Control': 'private, no-store', 'Vary': 'Cookie' } }); }
+  }
   const name = (url.searchParams.get('name') || '').toLowerCase();
   const home = `${url.origin}/`;
   const site = NAME.test(name) ? await readSiteFile(name) : null;
@@ -61,16 +66,24 @@ async function respond(request, head = false) {
   <meta name="twitter:title" content="${names}">
   <meta name="twitter:description" content="${line}">
   <meta name="twitter:image" content="${image}">`;
-  const page = (await res.text())
+  let page = (await res.text())
     .replace(/<head>/i, () => `<head>\n  <base href="/${site.template}/">\n  <script type="application/json" id="invite-data">${inline}</script>${sharing}`)
     .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${names}</title>`)
     .replace(/(<meta property="og:title" content=")[^"]*/i, (_, tag) => `${tag}${names}`)
     .replace(/(<meta property="og:description" content=")[^"]*/i, (_, tag) => `${tag}${line}`);
+  if (process.env.ANALYTICS_ENABLED === '1') {
+    page = page.replace(/<\/body>/i, () => `<script type="module" src="/shared/invitation-analytics.js" data-invitation-analytics="${name}"></script>\n</body>`);
+  }
   return html(page);
 }
 
 export function GET(request) {
   return respond(request);
+}
+
+export async function POST(request) {
+  const { analyticsPost } = await import('./_analytics.js');
+  return analyticsPost(request);
 }
 
 // Link-preview bots sometimes ask with HEAD before fetching the page.

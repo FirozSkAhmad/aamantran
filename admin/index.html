@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f5f3ef">
+  <title>Owner analytics · Lovefinch</title>
+  <link rel="icon" href="/site/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site/admin-analytics.css">
+  <script type="module" src="/site/admin-analytics.js"></script>
+</head>
+<body>
+  <header class="topbar"><a class="wordmark" href="/">Lovefinch<span>OWNER</span></a><div class="identity"><span id="owner-email"></span><button id="logout" class="text-button" hidden>Sign out</button></div></header>
+  <main>
+    <section id="login" class="gate" hidden>
+      <span class="eyebrow">YOUR PRIVATE WORKSPACE</span><h1>Owner analytics</h1>
+      <p>Sign in to see how your invitations are being opened.</p>
+      <div id="google-signin"></div>
+      <details id="key-login"><summary>Use owner access key</summary><form id="login-form"><label for="owner-key">Owner access key</label><input id="owner-key" type="password" autocomplete="current-password" required maxlength="256" minlength="16"><button type="submit" class="primary">Sign in</button></form></details>
+      <p class="small">This area is reserved for the application owner.</p>
+    </section>
+    <p id="status" class="status" role="status" aria-live="polite">Checking owner access…</p>
+    <section id="dashboard" hidden>
+      <div class="heading"><div><span class="eyebrow">INVITATION INTELLIGENCE</span><h1>Every opening, in view.</h1><p id="updated">Your invitation traffic and guest actions.</p></div><span id="tracking-state" class="badge">OWNER ONLY</span></div>
+      <div class="filters"><label>Invitation<select id="invitation"><option value="">All invitations</option></select></label><label>Period<select id="period"><option value="1">Last 24 hours</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option></select></label><button id="refresh" class="secondary">Refresh</button><a id="export" class="secondary" href="#">Download CSV</a></div>
+      <div class="metrics">
+        <article><span>Page views</span><strong id="views">—</strong><small>Browser page loads</small></article>
+        <article><span>Sessions</span><strong id="sessions">—</strong><small>Distinct browser tabs per link</small></article>
+        <article><span>Invitations opened</span><strong id="opens">—</strong><small>Opening button taps</small></article>
+        <article><span>Directions</span><strong id="directions">—</strong><small>Venue link taps</small></article>
+        <article><span>Save the date</span><strong id="calendar">—</strong><small>Calendar link taps</small></article>
+      </div>
+      <article class="panel timeline"><div class="panel-head"><h2>Views over time</h2><span class="muted">India Standard Time</span></div><div id="timeline" class="chart" aria-label="Page views per day"></div></article>
+      <div class="breakdowns">
+        <article class="panel"><h2>Devices</h2><div id="devices"></div></article>
+        <article class="panel"><h2>Operating systems</h2><div id="systems"></div></article>
+        <article class="panel"><h2>Browsers</h2><div id="browsers"></div></article>
+        <article class="panel"><h2>Countries</h2><div id="countries"></div></article>
+        <article class="panel"><h2>Sources</h2><div id="sources"></div></article>
+        <article class="panel"><h2>Invitations</h2><div id="links"></div></article>
+      </div>
+      <article class="panel visits"><div class="panel-head"><div><h2>Recent page views</h2><p class="muted">50 per page · CSV includes the latest 5,000 views in the selected period.</p></div></div><div class="table-wrap"><table><thead><tr><th>Time · IST</th><th>Invitation</th><th>Device</th><th>System</th><th>Browser</th><th>Approximate location</th><th>IP address</th><th>Source</th></tr></thead><tbody id="visit-rows"></tbody></table></div><div class="pagination"><span id="page-label"></span><div><button id="previous" class="secondary">Previous</button><button id="next" class="secondary">Next</button></div></div></article>
+      <p class="footnote">Locations and device details are estimates. Sessions do not identify individual people. Apps can hide referrers, so some visits appear as direct / unknown. Preview bots are excluded. Calendar taps measure interest, not a confirmed calendar save.</p>
+      <p class="footnote">Only the owner can read these reports. The dashboard covers a rolling 30 days; older analytics is removed on dashboard access.</p>
+    </section>
+  </main>
+</body>
+</html>
