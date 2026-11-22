@@ -50,16 +50,22 @@ async function open(venue, { ua, mobile = true } = {}) {
 }
 
 // --- Directions
+const mapPrefix = o.id === 'engagement-palace' ? 'https://www.google.com/maps/search/' : 'https://www.google.com/maps/dir/';
+const mapParameter = o.id === 'engagement-palace' ? 'query' : 'destination';
+const mapPlace = (u) => new URL(u).searchParams.get(mapParameter);
 const dirCases = [
-  ['no link: directions to the venue by name', {}, (u) => u.startsWith('https://www.google.com/maps/dir/?api=1&destination=') && decodeURIComponent(u.split('destination=')[1]).replace(/\+/g, ' ') === place],
-  ...(o.id === 'engagement-palace' ? [['a shared Google place is preserved', { map: 'https://share.google/JmYhtDxCgWJ5GMwqH' }, (u) => u === 'https://share.google/JmYhtDxCgWJ5GMwqH']] : []),
-  ['a shared Google Maps link is used as is', { map: 'https://maps.app.goo.gl/AbCdEf123' }, (u) => u === 'https://maps.app.goo.gl/AbCdEf123'],
-  ['a full google.com/maps link is used as is', { map: 'https://www.google.com/maps/place/Rambagh+Palace/@26.8973,75.8090,17z' }, (u) => u.startsWith('https://www.google.com/maps/place/Rambagh+Palace')],
-  ['a typed address becomes directions to it', { map: 'Bhawani Singh Rd, Rambagh, Jaipur 302005' }, (u) => u.includes('destination=') && decodeURIComponent(u.split('destination=')[1]).includes('Bhawani Singh Rd')],
-  ['coordinates become directions to them', { map: '26.8973, 75.8090' }, (u) => decodeURIComponent(u.split('destination=')[1]) === '26.8973, 75.8090'],
-  ['a non-Google link is never followed', { map: 'https://evil.example.com/maps/phish' }, (u) => u.startsWith('https://www.google.com/maps/dir/') && !u.includes('evil')],
-  ['a look-alike host is never followed', { map: 'https://maps.app.goo.gl.evil.com/x' }, (u) => u.startsWith('https://www.google.com/maps/dir/') && !u.includes('evil')],
-  ['javascript: is never followed', { map: 'javascript:alert(1)' }, (u) => u.startsWith('https://www.google.com/maps/dir/') && !u.includes('javascript')],
+  ['no link: show the venue by name', {}, (u) => u.startsWith(mapPrefix) && mapPlace(u) === place],
+  ...(o.id === 'engagement-palace' ? [
+    ['a shared Google place is preserved', { map: 'https://share.google/JmYhtDxCgWJ5GMwqH' }, (u) => u === 'https://share.google/JmYhtDxCgWJ5GMwqH'],
+    ['a route loses the sender start', { map: 'https://www.google.com/maps/dir/?api=1&origin=Sender&destination=Exact+Venue&destination_place_id=exact-place' }, (u) => new URL(u).searchParams.get('query_place_id') === 'exact-place' && !u.includes('Sender') && !u.includes('origin=')],
+  ] : []),
+  ['a shared Maps link is preserved until publication', { map: 'https://maps.app.goo.gl/AbCdEf123' }, (u) => u === 'https://maps.app.goo.gl/AbCdEf123'],
+  ['a full place link stays on that place', { map: 'https://www.google.com/maps/place/Rambagh+Palace/@26.8973,75.8090,17z' }, (u) => u.startsWith('https://www.google.com/maps/place/Rambagh+Palace')],
+  ['a typed address selects that venue', { map: 'Bhawani Singh Rd, Rambagh, Jaipur 302005' }, (u) => mapPlace(u).includes('Bhawani Singh Rd')],
+  ['coordinates select that pin', { map: '26.8973, 75.8090' }, (u) => mapPlace(u) === '26.8973, 75.8090'],
+  ['a non-Google link is never followed', { map: 'https://evil.example.com/maps/phish' }, (u) => u.startsWith(mapPrefix) && !u.includes('evil')],
+  ['a look-alike host is never followed', { map: 'https://maps.app.goo.gl.evil.com/x' }, (u) => u.startsWith(mapPrefix) && !u.includes('evil')],
+  ['javascript: is never followed', { map: 'javascript:alert(1)' }, (u) => u.startsWith(mapPrefix) && !u.includes('javascript')],
 ];
 for (const [what, venue, ok] of dirCases) {
   const { ctx, page } = await open(venue, { ua: ANDROID });

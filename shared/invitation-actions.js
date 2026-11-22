@@ -1,20 +1,56 @@
 // Shared by the card and its downloadable event, so both use the same place/time.
-export function mapsLink(venue = {}) {
-  const given = String(venue.map || '').trim();
+export function googleMapsUrl(value) {
   try {
-    const u = new URL(given);
+    const u = new URL(value);
     const host = u.hostname.toLowerCase();
     const googleHost = /^(?:(?:www|maps)\.)?google\.(?:com|[a-z]{2}|(?:co|com)\.[a-z]{2})$/.test(host);
-    const isMaps = u.protocol === 'https:' && (
+    const isMaps = u.protocol === 'https:' && !u.username && !u.password && !u.port && (
       (host === 'share.google' && /^\/[\w-]+\/?$/.test(u.pathname)) ||
       host === 'maps.app.goo.gl' ||
       (host === 'goo.gl' && u.pathname.startsWith('/maps')) ||
       (googleHost && (host.startsWith('maps.') || u.pathname === '/maps' || u.pathname.startsWith('/maps/')))
     );
-    if (isMaps) return u.href;
+    if (isMaps) return u;
   } catch {}
+  return null;
+}
+
+const mapSearch = (place, placeId) => {
+  const q = new URLSearchParams({ api: '1', query: place });
+  if (placeId) q.set('query_place_id', placeId);
+  return `https://www.google.com/maps/search/?${q}`;
+};
+
+export function mapsLink(venue = {}) {
+  const given = String(venue.map || '').trim();
+  const u = googleMapsUrl(given);
+  if (u) {
+    const q = u.searchParams;
+    const route = /\/maps\/dir(?:\/|$)/.test(u.pathname);
+    if (route || q.has('destination') || q.has('daddr')) {
+      let path;
+      try { path = decodeURIComponent(u.pathname); } catch { path = u.pathname; }
+      const destination = q.get('destination') || q.get('daddr');
+      const placeId = q.get('destination_place_id');
+      if (placeId && destination) return mapSearch(destination, placeId);
+      // Google shared routes embed the destination's exact listing ID. Keep it,
+      // rather than the sender's starting coordinate or the route's camera centre.
+      const listings = [...path.matchAll(/!1s0x[\da-f]+:0x([\da-f]{1,16})(?=!|\/|$)/gi)];
+      if (listings.length && typeof BigInt === 'function') return `https://www.google.com/maps?cid=${BigInt('0x' + listings.at(-1)[1])}`;
+      if (destination) return mapSearch(destination);
+      const points = [...path.matchAll(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/g)];
+      if (points.length) return mapSearch(points.at(-1).slice(1).join(','));
+      const places = path.split(/\/maps\/dir\//)[1]?.split('/').filter((s) => s && !s.startsWith('data=') && !s.startsWith('@'));
+      if (places?.length) return mapSearch(places.at(-1).replace(/\+/g, ' '));
+      return mapSearch(venue.mapQuery || [venue.name, venue.city].filter(Boolean).join(', '));
+    }
+    // Even an ordinary place link can carry a sender's old starting-point fields.
+    for (const key of ['origin', 'origin_place_id', 'saddr', 'dir_action']) q.delete(key);
+    return u.href;
+  }
   const place = (given && !/^[a-z]+:/i.test(given) ? given : '') || venue.mapQuery || [venue.name, venue.city].filter(Boolean).join(', ');
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`;
+  // Show the venue first. Guests choose Directions in Maps from their own location.
+  return mapSearch(place);
 }
 
 export function calendarPlatform(device) {

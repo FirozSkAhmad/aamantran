@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { get, put } from '@vercel/blob';
 import catalog from '../site/catalog.json' with { type: 'json' };
+import { normalizeSiteMaps } from './_maps.js';
 
 export { catalog };
 export const sql = neon(process.env.DATABASE_URL);
@@ -51,8 +52,9 @@ export function liveUrl(name, request) {
 
 // The copy of a published site that guests' visits read.
 export const siteFile = (name) => `sites/${name}.json`;
-export function saveSiteFile(name, site) {
-  return put(siteFile(name), JSON.stringify(site), { access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
+export async function saveSiteFile(name, site) {
+  const published = await normalizeSiteMaps(site);
+  return put(siteFile(name), JSON.stringify(published), { access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
 }
 export async function readSiteFile(name) {
   // always the current copy: a cached one would keep showing a taken-down or edited site
